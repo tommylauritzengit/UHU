@@ -1,0 +1,79 @@
+/* ============================================================
+   Uhu: spillisten
+   ------------------------------------------------------------
+   Alle spill i Uhu står her, og bare her. Forsiden og
+   designguiden leser listen. Lastes etter uhu.js.
+
+   status 'live' + file: spillet ligger i games/<id>/index.html
+   status 'soon':        vises som "Kommer snart"
+   art:                  navnet på en tegning i ART under
+   id:                   endres aldri etter at noen har spilt
+   ============================================================ */
+(function () {
+  'use strict';
+  const Uhu = window.Uhu;
+  if (!Uhu) throw new Error('Uhu: last uhu.js før games/liste.js');
+
+  Uhu.GAMES = [
+    { id: 'ugletyven', title: 'Ugletyven', desc: 'Fly gjennom natta, stjel gull og kom deg hjem til ungene før soloppgang.', status: 'live', file: 'games/ugletyven/index.html', art: 'thief', tags: 'tyv gull fly natt' },
+    { id: 'stabletarn', title: 'Uglebarnas stabletårn', desc: 'Hjelp ugleungene å stable et tårn som når helt opp til månen.', status: 'soon', art: 'stack', tags: 'stable tårn klosser barn' },
+    { id: 'diskoparty', title: 'Tante Kajas diskoparty', desc: 'Dans i takt med Tante Kaja når pilene faller.', status: 'soon', art: 'disco', tags: 'disko dans musikk rytme tante kaja pil' },
+    { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' }
+  ];
+
+  /* ---------- Tegningene på spillkortene ----------
+     Papirklipp i 320 x 200, med den ekte ugletegneren. Farger hentes fra tokens. */
+  const K = 'stroke="var(--u-blekk)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+  const owl = function (look, x, y, s) {
+    return Uhu.owlSVG(look).replace('<svg ', '<svg x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" ');
+  };
+  /* Tante Kaja er rosa. Det er en farge spillerne ikke kan velge, så hun tegnes om her. */
+  const kaja = function (x, y, s) {
+    return owl({ plumage: 'rust', eyes: 'wink', beak: 'smile', hat: 'none', shirt: 'none' }, x, y, s)
+      .split('#D85A30').join('#E86AA6').split('#993C1D').join('#B9447F').split('#F5C4B3').join('#FCD6E7');
+  };
+  const svg = function (inner) {
+    return '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner + '</svg>';
+  };
+  const ART = {
+    thief: function () {
+      return svg('<rect width="320" height="200" fill="var(--skumring)"/><circle cx="238" cy="60" r="38" fill="var(--mane)" ' + K + '/><path d="M-10 168q60-44 130-16t120-8 90 12v60H-10z" fill="var(--natt)" ' + K + '/>' +
+        owl({ plumage: 'night', eyes: 'sleepy', beak: 'hook', hat: 'witch', shirt: 'none' }, 44, 40, 132) +
+        '<g ' + K + '><path d="M200 180q-16-42 14-54 30 12 14 54z" fill="var(--gulrot)"/><path d="M205 128l-7-13h30l-7 13" fill="var(--gulrot)"/><circle cx="266" cy="172" r="13" fill="var(--eggeplomme)"/><circle cx="290" cy="150" r="10" fill="var(--eggeplomme)"/></g>');
+    },
+    stack: function () {
+      return svg('<rect width="320" height="200" fill="var(--bekk)"/><path d="M-10 176q170-22 340 0v40H-10z" fill="var(--mose)" ' + K + '/><g ' + K + '><rect x="96" y="128" width="96" height="44" rx="8" fill="var(--tyttebaer)" transform="rotate(-3 144 150)"/><rect x="112" y="86" width="84" height="42" rx="8" fill="var(--eggeplomme)" transform="rotate(4 154 107)"/><rect x="104" y="46" width="72" height="40" rx="8" fill="var(--lyng)" transform="rotate(-5 140 66)"/></g>' +
+        owl({ plumage: 'brown', eyes: 'round', beak: 'small', hat: 'beanie', shirt: 'red' }, 196, 74, 104) +
+        '<circle cx="52" cy="46" r="22" fill="var(--melk)" ' + K + '/><circle cx="76" cy="52" r="16" fill="var(--melk)" ' + K + '/>');
+    },
+    disco: function () {
+      return svg('<rect width="320" height="200" fill="var(--fiol)"/><path d="M160 30L20 210h90zM160 30l140 180h-90z" fill="var(--eggeplomme)" ' + K + '/><path d="M160 -4v20" ' + K + '/><circle cx="160" cy="48" r="32" fill="var(--melk)" ' + K + '/><path d="M130 40h60M132 60h56M148 18v60M172 18v60" fill="none" stroke="var(--u-blekk)" stroke-width="3"/>' +
+        kaja(20, 80, 118) +
+        owl({ plumage: 'brown', eyes: 'stars', beak: 'small', hat: 'cap', shirt: 'star' }, 186, 86, 110));
+    },
+    memory: function () {
+      const pip = { plumage: 'snow', eyes: 'glasses', beak: 'small', hat: 'cap', shirt: 'blue' };
+      return svg('<rect width="320" height="200" fill="var(--mose)"/><g ' + K + '><rect x="34" y="30" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(-6 70 78)"/><rect x="124" y="24" width="72" height="96" rx="12" fill="var(--melk)" transform="rotate(3 160 72)"/><rect x="214" y="34" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(7 250 82)"/><rect x="82" y="112" width="72" height="96" rx="12" fill="var(--melk)" transform="rotate(5 118 160)"/><rect x="172" y="116" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(-4 208 164)"/><path d="M70 60l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="var(--eggeplomme)" stroke-width="4" transform="rotate(-6 70 78)"/></g>' +
+        owl(pip, 128, 34, 66) + owl(pip, 86, 126, 66));
+    }
+  };
+  /* Tegningen til et spill. Ukjent navn gir tegningen til Ugletyven. */
+  Uhu.gameArt = function (name) { return (ART[name] || ART.thief)(); };
+
+  /* Et ferdig spillkort. base er veien fra siden til site/ ('' på forsiden, '../' ett nivå ned). */
+  Uhu.gameCard = function (g, base) {
+    const live = g.status === 'live';
+    const c = document.createElement(live ? 'a' : 'div');
+    c.className = 'u-spillkort' + (live ? '' : ' u-spillkort--snart');
+    if (live) c.href = (base || '') + g.file; else c.setAttribute('aria-disabled', 'true');
+    const art = document.createElement('span'); art.className = 'u-spillkort__bilde'; art.innerHTML = Uhu.gameArt(g.art);
+    const txt = document.createElement('div'); txt.className = 'u-spillkort__tekst';
+    const h = document.createElement('h3'); h.textContent = g.title;
+    const p = document.createElement('p'); p.textContent = g.desc;
+    txt.append(h, p);
+    const m = document.createElement('span'); m.className = 'u-merke ' + (live ? 'u-merke--mose' : 'u-merke--bekk');
+    const ms = document.createElement('span'); ms.textContent = live ? 'Spill nå' : 'Kommer snart'; m.appendChild(ms);
+    c.append(art, txt, m);
+    return c;
+  };
+})();

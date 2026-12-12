@@ -4,7 +4,7 @@ Uhu skal se ut som noe barna kunne ha laget selv ved kjøkkenbordet: farget papi
 
 Den levende guiden ligger i `site/designguide/` og vises på `/designguide/` på nettsiden. Den bruker de ekte byggeklossene, så den er alltid riktig. Dette dokumentet forklarer reglene bak.
 
-Status: **utkast**. Retningen er ikke godkjent ennå. Forsiden og Ugletyven har fortsatt det gamle utseendet.
+Status: retningen er godkjent 2026-12-12, og forsiden er bygget på den. Ugletyven har fortsatt det gamle utseendet.
 
 ## Fem regler
 
@@ -66,9 +66,10 @@ Alle ligger i `site/kit/uhu.css` og vises i den levende guiden.
 | Lapp | `.u-lapp` |
 | Ugleramme og uglevalg | `.u-ramme`, `.u-uglevalg` |
 | Snakkeboble | `.u-snakk`, `.u-boble`, `--feil` |
-| Skrivefelt | `.u-felt`, `.u-merkelapp` |
+| Skrivefelt | `.u-felt`, `.u-merkelapp`, `.u-smatt` for forklaringen under |
+| Valg | `.u-valgrute`, `.u-valg`, `--last` for det som er låst |
 | Faner | `.u-faner`, `.u-fane` |
-| Ark | `.u-ark` (bruk `Uhu.ui.sheet`) |
+| Ark | `.u-ark`, `--bred`, `--smal` (bruk `Uhu.ui.sheet` når arket bare har tekst og knapper) |
 | Talltastatur | `.u-tastatur`, `.u-prikker` |
 | Toppliste | `.u-toppliste` (bruk `spill.showTop`) |
 | Pynt | `.u-teip`, `.u-klippelinje`, `.u-understrek` |
@@ -77,7 +78,8 @@ Noen faste valg:
 
 - Gul knapp er den viktigste på skjermen, og det er bare én av den. Grønn starter noe. Rød sletter.
 - Alt som kan trykkes, er minst 56 punkter høyt (`--u-trykk`).
-- Ugla står alltid på en fargeklatt (`.u-ramme`), aldri rett på papir eller himmel.
+- Ugla står alltid på en fargeklatt (`.u-ramme`), aldri rett på papir eller himmel. `Uhu.ui.blob(id)` gir hver ugle sin faste farge.
+- Papir oppå papir ligger flatt, uten skygge.
 
 ## Bevegelse
 

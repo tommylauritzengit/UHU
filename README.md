@@ -8,14 +8,14 @@ Familiens spillplattform med ugler. Hver i familien lager sin egen ugle med kall
 |---|---|---|
 | Ugletyven | Spillbart | `site/games/ugletyven/` |
 | Uglebarnas stabletårn | Kommer snart | – |
-| Ugletantes diskoparty | Kommer snart | – |
+| Tante Kajas diskoparty | Kommer snart | – |
 | Memory med ugler | Kommer snart | – |
 
 ## Mappene
 
 ```
 site/                 Nettsiden som publiseres (Netlify publiserer denne mappen)
-  index.html          Forsiden: familie, ugleprofiler, spilliste
+  index.html          Forsiden: familie, ugleprofiler, ugleverksted
   uhu.js              Kjernen: profil, lagring, gaver, ugletegner
   kit/                Rammeverket alle spill og sider bygges på
     tokens.css        Alle farger, streker, skrifter og mål på ett sted
@@ -25,6 +25,7 @@ site/                 Nettsiden som publiseres (Netlify publiserer denne mappen)
   designguide/        Den levende designguiden (vises på /designguide/)
   config.js           Adressen og den offentlige nøkkelen til Supabase
   manifest.webmanifest, icons/   App-ikon og hjemskjerm-oppsett
+  games/liste.js      Spillisten: alle spill med navn, status og tegning
   games/<spill>/      Ett spill per mappe
   games/_mal/         Malen nye spill kopieres fra
 supabase/             Databaseoppsettet: schema.sql og nummererte endringer

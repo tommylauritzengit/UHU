@@ -52,6 +52,8 @@ button,input{font:inherit;color:inherit}
   transition:translate var(--u-fart) var(--u-sprett),box-shadow var(--u-fart) var(--u-sprett),rotate var(--u-fart) var(--u-sprett);
 }
 .u-knapp svg{width:1.1em;height:1.1em;flex:none;margin-top:-4px}
+.u-knapp .u-ramme{--_str:40px;margin-top:-4px}
+.u-knapp .u-ramme svg{width:86%;height:86%;margin:0}
 @media (hover:hover){.u-knapp:hover{rotate:-1.5deg}}
 .u-knapp:active{translate:var(--u-skygge-x) var(--u-skygge-y);box-shadow:0 0 0 var(--u-skyggefarge);rotate:0deg}
 .u-knapp:disabled{background:var(--u-papir);color:var(--u-dempet);border-style:dashed;border-color:var(--u-dempet);box-shadow:none;translate:none;cursor:default;rotate:0deg}
@@ -82,6 +84,13 @@ button,input{font:inherit;color:inherit}
 .u-kort--lyng{background-color:var(--lyng)}
 .u-kort--mose{background-color:var(--mose)}
 .u-kort--gulrot{background-color:var(--gulrot)}
+
+/* Papir oppå papir ligger flatt og er lysere. */
+.u-ark .u-kort,.u-kort .u-kort{box-shadow:none;background-color:var(--u-papir-lys)}
+
+/* Liten tekst: forklaringer under felt og lignende. */
+.u-smatt{font-size:var(--u-t-s);line-height:1.4}
+.u-kort .u-smatt,.u-ark .u-smatt{color:var(--u-dempet)}
 
 /* Ting som ligger litt skjevt på bordet. */
 .u-vipp-v{rotate:calc(var(--u-vipp)*-1)}
@@ -226,12 +235,12 @@ button,input{font:inherit;color:inherit}
 
 /* ---------- Ark: vinduet som spretter opp ---------- */
 .u-ark-bak{
-  position:fixed; inset:0; z-index:50; display:grid; place-items:center;
-  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  position:fixed; inset:0; z-index:50; display:flex;
+  padding:max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));
   background:rgb(26 22 71 / .78); overflow-y:auto;
 }
 .u-ark{
-  position:relative; width:min(520px,100%);
+  position:relative; width:min(520px,100%); min-width:0; margin:auto;   /* margin:auto midtstiller, og lar et høyt ark rulles fra toppen */
   background:var(--u-papir) var(--u-korn);
   border:var(--u-strek) solid var(--u-blekk); border-radius:var(--u-klipp-c);
   box-shadow:calc(var(--u-skygge-x)*2) calc(var(--u-skygge-y)*2) 0 var(--natt);
@@ -239,7 +248,12 @@ button,input{font:inherit;color:inherit}
   display:flex; flex-direction:column; align-items:center; gap:var(--u-luft-4); text-align:center;
   animation:u-sprett-inn .32s var(--u-sprett);
 }
+.u-ark>*{min-width:0;max-width:100%}
 .u-ark h2{font-size:var(--u-t-2xl)}
+.u-ark--bred{width:min(760px,100%);align-items:stretch;text-align:left}
+.u-ark--bred>h2{text-align:center}
+.u-ark--smal{width:min(380px,100%)}
+.u-ark .u-fane[aria-selected="true"]{background:var(--u-papir-lys);border-bottom-color:var(--u-papir-lys)}
 .u-ark__valg{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--u-luft-3);margin-top:var(--u-luft-2);width:100%}
 .u-ark__lukk{position:absolute;top:-14px;right:-12px}
 
@@ -277,6 +291,23 @@ button,input{font:inherit;color:inherit}
 .u-prikker{display:flex;gap:var(--u-luft-3);justify-content:center}
 .u-prikker i{width:22px;height:22px;border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klatt);background:var(--u-papir-lys)}
 .u-prikker i.pa{background:var(--u-hoved)}
+
+/* ---------- Valg: en rute å velge mellom, som en hatt til ugla ---------- */
+.u-valgrute{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:var(--u-luft-3)}
+.u-valg{
+  appearance:none; position:relative; display:flex; flex-direction:column; align-items:center; gap:2px;
+  padding:6px 4px 8px; cursor:pointer; touch-action:manipulation;
+  font:800 var(--u-t-xs)/1.2 var(--u-skrift-tittel); color:var(--u-blekk);
+  background:var(--u-papir); border:var(--u-strek) solid var(--u-blekk); border-radius:var(--u-klipp-liten);
+  box-shadow:calc(var(--u-skygge-x)*.6) calc(var(--u-skygge-y)*.6) 0 var(--u-skyggefarge);
+  transition:translate var(--u-fart) var(--u-sprett),box-shadow var(--u-fart) var(--u-sprett);
+}
+.u-valg svg{width:64px;height:64px;display:block}
+.u-valg:active{translate:calc(var(--u-skygge-x)*.6) calc(var(--u-skygge-y)*.6);box-shadow:0 0 0 var(--u-skyggefarge)}
+.u-valg[aria-pressed="true"]{background:var(--u-hoved)}
+.u-valg--last{cursor:default;box-shadow:none;translate:none!important;border-style:dashed;border-color:var(--u-dempet);color:var(--u-dempet)}
+.u-valg--last svg{filter:saturate(.25)}
+.u-valg .u-lapp{position:absolute;top:-10px;right:-8px;min-height:24px;padding:1px 8px 0;font-size:12px}
 
 /* ---------- Toppliste ---------- */
 .u-toppliste{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:var(--u-luft-2);text-align:left}

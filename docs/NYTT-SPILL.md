@@ -33,11 +33,13 @@ Hele listen over kall står i [RAMMEVERK.md](RAMMEVERK.md).
 
 ## 4. Vis spillet på forsiden
 
-I `site/index.html`, i listen `GAMES`:
+I `site/games/liste.js`, i listen `Uhu.GAMES`:
 
 ```js
 { id:'memory', title:'Memory med ugler', desc:'…', status:'live', file:'games/memory/index.html', art:'memory', tags:'memory huske kort par' }
 ```
+
+Spillet står der allerede som `status:'soon'` hvis det er planlagt. Da endres bare `status` til `'live'`, og `file` legges til.
 
 `art` er navnet på en tegning i `ART` i samme fil.
 

@@ -10,7 +10,7 @@ Uhu er en statisk nettside (HTML, CSS og JavaScript uten byggesteg) med Supabase
 
 ## Rammeverket
 
-Alle spill bygges på `site/uhu.js` (kjernen), `site/kit/spill.js` (spillskallet) og `site/kit/uhu.css` med `tokens.css` (utseendet). Se [RAMMEVERK.md](RAMMEVERK.md) og [DESIGNGUIDE.md](DESIGNGUIDE.md). Forsiden og Ugletyven er laget før rammeverket og er ikke flyttet over ennå.
+Alle spill bygges på `site/uhu.js` (kjernen), `site/kit/spill.js` (spillskallet) og `site/kit/uhu.css` med `tokens.css` (utseendet). Se [RAMMEVERK.md](RAMMEVERK.md) og [DESIGNGUIDE.md](DESIGNGUIDE.md). Forsiden er bygget på rammeverket. Ugletyven er laget før rammeverket og er ikke flyttet over ennå.
 
 ## Identitet uten kontoer
 

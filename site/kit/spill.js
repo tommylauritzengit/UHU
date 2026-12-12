@@ -37,8 +37,16 @@
   };
 
   /* ---------- Uhu.ui: felles ting på skjermen ---------- */
+  /* Fargeklatten til en ugle. Samme ugle får samme farge overalt. */
+  const KLATTER = ['bekk', 'eggeplomme', 'lyng', 'mose', 'gulrot', 'fiol'];
+  function blob(id) {
+    let h = 0;
+    String(id || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; });
+    return 'u-ramme--' + KLATTER[h % KLATTER.length];
+  }
+
   const ui = {
-    el, owlFrame,
+    el, owlFrame, blob,
 
     /* Ark: vinduet som spretter opp. Gir tilbake en Promise med id-en til knappen som ble trykket.
        opts: { title, owl (look), sticker, body (tekst eller element), actions:[{id,label,kind}], closable } */
@@ -221,7 +229,7 @@
           rows.slice(0, 12).forEach(function (r, i) {
             const li = el('li', me && r.p.id === me.id ? 'meg' : null);
             li.appendChild(el('span', 'u-toppliste__plass', String(i + 1)));
-            li.appendChild(owlFrame(r.p.look, 'u-ramme--liten'));
+            li.appendChild(owlFrame(r.p.look, 'u-ramme--liten ' + blob(r.p.id)));
             li.appendChild(el('span', 'u-toppliste__navn', r.p.nick));
             li.appendChild(el('span', 'u-toppliste__tall', r.v + (t.unit ? ' ' + t.unit : '')));
             list.appendChild(li);
@@ -254,7 +262,7 @@
       obs.observe(scoreChip, { childList: true, characterData: true, subtree: true });
       info.appendChild(scoreChip);
       const who = el('div', 'u-topp__ugle');
-      who.appendChild(owlFrame(game.look, 'u-ramme--liten'));
+      who.appendChild(owlFrame(game.look, 'u-ramme--liten ' + blob(game.me && game.me.id)));
       who.appendChild(el('span', null, game.nick));
       info.appendChild(who);
       bar.appendChild(info);

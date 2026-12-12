@@ -7,6 +7,7 @@ Alle spill og sider i Uhu bygges på de samme tre lagene. Da er ugla, profilen o
 | Kjernen | `site/uhu.js` | Familie, ugleprofil, lagring, gaver, ugletegneren og uglekatalogen |
 | Spillskallet | `site/kit/spill.js` | `Uhu.startGame`, topplinje, resultat, toppliste, meldinger fra ugla, konfetti |
 | Utseendet | `site/kit/uhu.css` og `site/kit/tokens.css` | Byggeklossene og alle farger, streker, skrifter og mål |
+| Spillisten | `site/games/liste.js` | Alle spill med navn, status og tegning. Forsiden og designguiden leser den |
 
 Uhu har ikke noe byggesteg. Filene lastes rett inn i nettleseren.
 
@@ -80,11 +81,15 @@ Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti
 
 ## Vise spillet på forsiden
 
-I `site/index.html`, i listen `GAMES`:
+I `site/games/liste.js`, i listen `Uhu.GAMES`:
 
 ```js
 { id:'memory', title:'Memory med ugler', desc:'…', status:'live', file:'games/memory/index.html', art:'memory', tags:'memory huske kort par' }
 ```
+
+Spillet står der allerede som `status:'soon'` hvis det er planlagt. Da endres bare `status` til `'live'`, og `file` legges til.
+
+`art` er navnet på en tegning i `ART` i samme fil. Tegningene er papirklipp i 320 x 200 med farger fra tokens.
 
 ## Sjekkliste før et spill legges ut
 
@@ -101,5 +106,4 @@ I `site/index.html`, i listen `GAMES`:
 | Spørsmål | Status |
 |---|---|
 | Felles gull på tvers av spill | Ugletyven har egen lommebok i dag. Rammeverket har ingen felles lommebok ennå. Bør avgjøres før spill nummer to får gull |
-| Forsiden og Ugletyven over på `kit/` | Venter til designretningen er godkjent. De virker som før i mellomtiden |
-| Spillisten i egen fil | `GAMES` og tegningene ligger i `site/index.html`. Flyttes når forsiden bygges om |
+| Ugletyven over på `kit/` | Forsiden er bygget om. Ugletyven har fortsatt sitt gamle utseende og henter en skrift fra Google. Flyttes over uten at gull og rekorder går tapt |

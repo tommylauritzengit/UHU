@@ -10,7 +10,7 @@ Uhu er en families spillplattform med ugler, for barn på iPad. Statisk nettside
 
 ## Alltid
 
-- Nye spill kopieres fra `site/games/_mal/` og bruker `Uhu.startGame` fra `site/kit/spill.js`.
+- Nye spill kopieres fra `site/games/_mal/` og bruker `Uhu.startGame` fra `site/kit/spill.js`. De føres opp i `site/games/liste.js`.
 - Utseende hentes fra `site/kit/uhu.css` og `site/kit/tokens.css`. Skriv aldri farger, strektykkelser, hjørner eller skrifter som tall i et spill eller en side. Mangler noe, legges det til i `kit/` og vises i `site/designguide/`.
 - Endringer i utseendet gjøres i `tokens.css`, ikke i hver komponent.
 - Lagrede data skal overleve alle endringer. Et spills `id` endres aldri. Nye felt får standardverdi. Gull, rekorder og kjøp skal aldri gå tapt.
