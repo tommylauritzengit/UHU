@@ -17,7 +17,7 @@
   Uhu.GAMES = [
     { id: 'ugletyven', title: 'Ugletyven', desc: 'Fly gjennom natta, stjel gull og kom deg hjem til ungene før soloppgang.', status: 'live', file: 'games/ugletyven/index.html', art: 'thief', tags: 'tyv gull fly natt' },
     { id: 'stabletarn', title: 'Uglebarnas stabletårn', desc: 'Hjelp ugleungene å stable et tårn som når helt opp til månen.', status: 'soon', art: 'stack', tags: 'stable tårn klosser barn' },
-    { id: 'diskoparty', title: 'Tante Kajas diskoparty', desc: 'Dans i takt med Tante Kaja når pilene faller.', status: 'soon', art: 'disco', tags: 'disko dans musikk rytme tante kaja pil' },
+    { id: 'diskoparty', title: 'Tante Kajas diskoparty', desc: 'Dans med Tante Kaja i stua hennes. Treff pilene i takt, eller trykk på rutene som lyser.', status: 'live', file: 'games/diskoparty/index.html', art: 'disco', tags: 'disko dans musikk rytme tante kaja pil ruter gulv' },
     { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' }
   ];
 

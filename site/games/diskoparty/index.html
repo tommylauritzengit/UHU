@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tante Kajas diskoparty</title>
+<meta name="claude:search" content="Diskoparty hjemme hos Tante Kaja, en rosa ugle, der spillerens egen ugle danser med henne. To dansespill: Pilshow, der piler faller ned mot en linje med fire piler, og Blinkegulvet, et fargerikt dansegulv på 4 ganger 4 ruter der man trykker på rutene som lyser. Klippet papir, tykk strek og musikk i takt.">
+<link rel="stylesheet" href="../../kit/uhu.css">
+<style>
+/* Tante Kajas diskoparty. Bare det som er spesielt for spillet. Farger, strek og skrift kommer fra tokens. */
+#scene{overflow:hidden}
+
+/* ---------- Stua: kulisser klippet i papir. De står stille. ---------- */
+.kulisse{position:absolute;inset:0;pointer-events:none}
+.kulisse svg{position:absolute;display:block}
+.vimpler{left:0;top:0;width:100%;height:56px}
+.kule{left:50%;top:0;width:clamp(64px,9vw,96px);translate:-50% 0}
+.vindu{left:3%;top:64px;width:clamp(90px,13vw,150px)}
+.bilde{right:3%;top:76px;width:clamp(70px,10vw,120px);rotate:4deg}
+
+/* ---------- Stua: velg dans ---------- */
+.stua{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:var(--u-luft-5);padding:72px var(--u-luft-4) var(--u-luft-5)}
+.festen{display:flex;align-items:flex-end;justify-content:center;gap:var(--u-luft-5);flex-wrap:wrap}
+.festen .u-snakk{max-width:560px}
+.festen .u-ramme{--_str:clamp(110px,18vw,170px)}
+.valg{display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:var(--u-luft-5);justify-content:center;width:100%}
+.valg .u-spillkort{appearance:none;font:inherit;text-align:left;padding:0}
+.valg .u-merke{width:84px}
+.under{display:flex;gap:var(--u-luft-3);flex-wrap:wrap;justify-content:center}
+@media (max-width:620px){.valg{grid-template-columns:minmax(0,340px)}.festen .u-boble{font-size:var(--u-t-s)}}
+
+/* ---------- Dansen ---------- */
+.arena{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,var(--_midt,480px)) minmax(0,1fr);gap:var(--u-luft-4);padding:84px max(var(--u-luft-4),env(safe-area-inset-right)) max(var(--u-luft-4),env(safe-area-inset-bottom)) max(var(--u-luft-4),env(safe-area-inset-left))}
+.side{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:var(--u-luft-2);padding-bottom:var(--u-luft-5);position:relative}
+.side .u-ramme{--_str:clamp(96px,17vw,190px);overflow:visible}
+.side b{font:800 var(--u-t-m)/1.1 var(--u-skrift-tittel);text-align:center}
+.danser{display:block;width:86%;height:86%;transform-origin:50% 90%}
+.danser svg{width:100%;height:100%;display:block;overflow:visible}
+.side .u-boble{position:absolute;bottom:calc(100% - 40px);left:0;font-size:var(--u-t-s);max-width:22ch}
+.brett{position:relative;display:grid;place-items:center;min-height:0}
+.flate{position:relative;background:var(--natt);border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klipp-b);box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--u-blekk);overflow:hidden;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+.ruter{position:absolute;inset:var(--u-luft-3);display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:var(--u-luft-2)}
+.rute{--_f:var(--mose);appearance:none;position:relative;padding:0;cursor:pointer;touch-action:none;
+ background:color-mix(in srgb,var(--_f) 50%,var(--natt));border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klipp-liten);
+ transition:translate var(--u-fart) var(--u-sprett),box-shadow var(--u-fart) var(--u-sprett),background-color var(--u-fart)}
+.rute svg{position:absolute;inset:22%;width:56%;height:56%;display:none}
+.rute.lys{background:var(--_f);translate:calc(var(--u-skygge-x)*-.6) calc(var(--u-skygge-y)*-.6);box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--u-blekk)}
+.rute.lys svg{display:block;animation:u-vugg .9s ease-in-out infinite}
+.rute.lys::after{content:"";position:absolute;left:12%;right:12%;bottom:9%;height:9%;background:var(--u-blekk);border-radius:999px;transform-origin:left center;animation:krymp var(--_liv,2s) linear forwards}
+.rute.tatt{background:var(--_f);animation:u-hopp .45s var(--u-sprett)}
+#scene.pause .rute.lys::after,#scene.pause .rute.lys svg{animation-play-state:paused}
+@keyframes krymp{to{transform:scaleX(0)}}
+.dom{position:absolute;left:50%;top:34%;translate:-50% 0;z-index:3;min-height:52px;padding:4px 22px 0;font-size:var(--u-t-xl);pointer-events:none;animation:u-sprett-inn .3s var(--u-sprett)}
+.rekke{position:absolute;left:0;right:0;top:calc(34% + 78px);z-index:3;text-align:center;font:800 var(--u-t-l)/1 var(--u-skrift-tittel);color:var(--u-tekst-himmel);text-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--natt);pointer-events:none}
+.telle{position:absolute;inset:0;z-index:3;display:grid;place-items:center;font:900 var(--u-t-3xl)/1 var(--u-skrift-tittel);color:var(--eggeplomme);text-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--u-blekk);pointer-events:none}
+.tid{position:absolute;left:var(--u-luft-4);right:calc(var(--u-luft-4) + var(--u-trykk) + var(--u-luft-3));top:62px;height:14px;z-index:2;border:var(--u-strek) solid var(--u-blekk);border-radius:999px;background:var(--u-himmel-dyp);overflow:hidden}
+.tid i{display:block;height:100%;width:100%;background:var(--lyng);transform-origin:left center;transform:scaleX(0)}
+.pauseknapp{position:absolute;right:max(var(--u-luft-4),env(safe-area-inset-right));top:42px;z-index:4}
+@media (orientation:portrait) and (max-width:900px){
+ .arena{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);padding-top:110px}
+ .kulisse .vindu,.kulisse .bilde{display:none}
+ .brett{grid-column:1/3;grid-row:2}
+ .side{flex-direction:row;padding-bottom:0;justify-content:center}
+ .side .u-ramme{--_str:clamp(72px,16vw,120px)}
+ .side .u-boble{display:none}
+}
+@media (orientation:portrait) and (max-width:600px){.side b{display:none}}
+
+/* ---------- Valg før dansen (i arket) ---------- */
+.innstilling{display:flex;flex-direction:column;gap:var(--u-luft-3);width:100%;text-align:left}
+.knapperad{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--u-luft-2)}
+.knapperad .u-knapp{padding-left:8px;padding-right:8px}
+</style>
+</head>
+<body>
+<main class="u-scene" id="scene">
+  <div class="kulisse" aria-hidden="true" id="kulisse"></div>
+
+  <section class="stua" id="stua">
+    <div class="festen">
+      <div class="u-snakk">
+        <span class="u-ramme u-ramme--stor"><span class="danser" id="stuaKaja"></span></span>
+        <p class="u-boble" id="hei"></p>
+      </div>
+      <span class="u-ramme u-ramme--stor" id="stuaMegRamme"><span class="danser" id="stuaMeg"></span></span>
+    </div>
+    <div class="valg">
+      <button class="u-spillkort" id="velgPil" type="button">
+        <span class="u-spillkort__bilde" id="bildePil"></span>
+        <span class="u-spillkort__tekst"><h3>Pilshow</h3><p id="tekstPil">Trykk på pilene når de treffer linjen.</p></span>
+      </button>
+      <button class="u-spillkort u-kort--b" id="velgRuter" type="button">
+        <span class="u-spillkort__bilde" id="bildeRuter"></span>
+        <span class="u-spillkort__tekst"><h3>Blinkegulvet</h3><p id="tekstRuter">Trykk på rutene som lyser.</p></span>
+      </button>
+    </div>
+    <div class="under"><button class="u-knapp u-knapp--papir" id="toppKnapp" type="button">Toppliste</button></div>
+  </section>
+
+  <section class="arena" id="arena" hidden>
+    <div class="tid"><i id="tid"></i></div>
+    <div class="side">
+      <p class="u-boble" id="kajaSier" hidden></p>
+      <span class="u-ramme"><span class="danser" id="dansKaja"></span></span>
+      <b>Tante Kaja</b>
+    </div>
+    <div class="brett" id="brett">
+      <div class="flate" id="flate">
+        <canvas id="cv"></canvas>
+        <div class="ruter" id="ruter" hidden></div>
+      </div>
+      <span class="u-lapp dom" id="dom" hidden></span>
+      <div class="rekke" id="rekke"></div>
+      <div class="telle" id="telle"></div>
+    </div>
+    <div class="side">
+      <span class="u-ramme" id="dansMegRamme"><span class="danser" id="dansMeg"></span></span>
+      <b id="megNavn"></b>
+    </div>
+    <button class="u-knapp u-knapp--rund u-knapp--papir pauseknapp" id="pauseKnapp" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  </section>
+</main>
+
+<script src="../../config.js"></script>
+<script src="../../uhu.js"></script>
+<script src="../../kit/spill.js"></script>
+<script>
+/* ---------- Likt i alle spill ---------- */
+const spill = Uhu.startGame({
+  id: 'diskoparty',                     // endres aldri etter at noen har spilt
+  title: 'Tante Kajas diskoparty',
+  defaults: { pil: {}, ruter: {}, valg: { pil: 'lett', fart: 'rolig', ruter: 'lett' }, runder: 0 },
+  pub: d => {
+    const alle = [...Object.values(d.pil), ...Object.values(d.ruter)];
+    return { best: Math.max(0, ...alle.map(x => x.best || 0)), stjerner: alle.reduce((s, x) => s + (x.stjerner || 0), 0) };
+  }
+});
+
+/* ---------- SPILLET STARTER HER ---------- */
+{
+const $ = id => document.getElementById(id);
+const css = getComputedStyle(document.documentElement);
+const farge = n => css.getPropertyValue(n).trim();
+const ui = Uhu.ui;
+
+/* ===== Tante Kaja: rosa ugle med sløyfe og fjærboa ===== */
+function kajaSVG() {
+  const s = 'stroke="var(--u-blekk)" stroke-width="3" stroke-linejoin="round"';
+  const boa = [30, 39, 48, 57, 66, 75, 84, 92].map((x, i) => '<circle cx="' + x + '" cy="' + (79 + (i % 2) * 3) + '" r="6.5" fill="var(--fiol)" ' + s.replace('3"', '2"') + '/>').join('');
+  const oye = x => '<circle cx="' + x + '" cy="54" r="11" fill="var(--melk)" ' + s + '/><circle cx="' + (x + 1.5) + '" cy="55" r="5.5" fill="var(--u-blekk)"/><circle cx="' + (x + 3.3) + '" cy="52.6" r="1.8" fill="var(--melk)"/>' +
+    '<path d="M' + (x - 9) + ' 45l-4-5M' + (x - 3) + ' 42.5l-2-6M' + (x + 3) + ' 42.5l1-6" stroke="var(--u-blekk)" stroke-width="2.5" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<path d="M34 36l-5-21 17 12zM86 36l5-21-17 12z" fill="var(--lyng)" ' + s + '/>' +
+    '<ellipse cx="27" cy="82" rx="11" ry="23" fill="var(--lyng)" ' + s + ' transform="rotate(14 27 82)"/><ellipse cx="93" cy="82" rx="11" ry="23" fill="var(--lyng)" ' + s + ' transform="rotate(-14 93 82)"/>' +
+    '<ellipse cx="60" cy="74" rx="33" ry="38" fill="var(--lyng)" ' + s + '/>' +
+    '<ellipse cx="60" cy="93" rx="18" ry="16" fill="var(--melk)"/>' +
+    '<path d="M52 112l-4 5M56 112v6M64 112v6M68 112l4 5" stroke="var(--gulrot)" stroke-width="3.5" stroke-linecap="round"/>' +
+    boa +
+    '<circle cx="35" cy="67" r="4.5" fill="var(--tyttebaer)"/><circle cx="85" cy="67" r="4.5" fill="var(--tyttebaer)"/>' +
+    oye(45) + oye(75) +
+    '<path d="M54 62h12l-6 9z" fill="var(--gulrot)" ' + s.replace('3"', '2"') + '/>' +
+    '<path d="M60 25l-15-10v20zM60 25l15-10v20z" fill="var(--eggeplomme)" ' + s + '/><circle cx="60" cy="25" r="4.5" fill="var(--gulrot)" ' + s.replace('3"', '2"') + '/>' +
+    '</svg>';
+}
+
+/* ===== Kulissene i stua ===== */
+(function kulisse() {
+  const F = ['--lyng', '--eggeplomme', '--bekk', '--mose', '--gulrot', '--tyttebaer'];
+  let v = '<svg class="vimpler" viewBox="0 0 1000 56" preserveAspectRatio="none"><path d="M0 8Q500 34 1000 8" fill="none" stroke="var(--u-blekk)" stroke-width="3"/>';
+  for (let i = 0; i < 20; i++) { const x = 12 + i * 50, y = 8 + Math.sin(i / 19 * Math.PI) * 13; v += '<path d="M' + x + ' ' + y + 'h28l-14 ' + (30 - (i % 2) * 6) + 'z" fill="var(' + F[i % 6] + ')" stroke="var(--u-blekk)" stroke-width="3" stroke-linejoin="round"/>'; }
+  v += '</svg>';
+  const kule = '<svg class="kule" viewBox="0 0 100 120"><path d="M50 0v22" stroke="var(--u-blekk)" stroke-width="3"/><circle cx="50" cy="66" r="40" fill="var(--mane)" stroke="var(--u-blekk)" stroke-width="3"/>' +
+    '<g stroke="var(--dus)" stroke-width="2" fill="none"><path d="M12 54h76M10 66h80M12 78h76M20 42h60M20 90h60M50 26v80M34 30q-12 36 0 72M66 30q12 36 0 72"/></g>' +
+    '<path d="M30 44h10v10H30zM62 70h10v10H62zM44 84h8v8h-8z" fill="var(--bekk)"/><path d="M64 40h8v8h-8zM24 70h8v8h-8z" fill="var(--lyng)"/></svg>';
+  const vindu = '<svg class="vindu" viewBox="0 0 120 150"><rect x="4" y="4" width="112" height="142" rx="10" fill="var(--natt)" stroke="var(--u-blekk)" stroke-width="5"/><circle cx="84" cy="40" r="14" fill="var(--mane)"/><circle cx="78" cy="36" r="12" fill="var(--natt)"/><path d="M60 6v138M6 76h108" stroke="var(--gulrot)" stroke-width="6"/><path d="M24 26l2 5 5 .5-4 3 1 5-4-3-4 3 1-5-4-3 5-.5z" fill="var(--mane)"/></svg>';
+  const bilde = '<svg class="bilde" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" fill="var(--eggeplomme)" stroke="var(--u-blekk)" stroke-width="4"/><rect x="16" y="16" width="68" height="68" fill="var(--fiol)" stroke="var(--u-blekk)" stroke-width="3"/><path d="M50 70C30 56 30 38 42 36c5-1 8 3 8 6 0-3 3-7 8-6 12 2 12 20-8 34z" fill="var(--lyng)" stroke="var(--u-blekk)" stroke-width="3" stroke-linejoin="round"/></svg>';
+  $('kulisse').innerHTML = v + kule + vindu + bilde;
+})();
+
+/* ===== Spillkortene ===== */
+const PILER = [
+  { rot: -90, f: '--lyng', n: 'venstre' }, { rot: 180, f: '--bekk', n: 'ned' },
+  { rot: 0, f: '--mose', n: 'opp' }, { rot: 90, f: '--eggeplomme', n: 'høyre' }
+];
+const PILSTI = 'M0-10L10 0H4.2V9H-4.2V0H-10Z';
+$('bildePil').innerHTML = '<svg viewBox="0 0 160 100">' + PILER.map((p, i) =>
+  '<g transform="translate(' + (26 + i * 36) + ' ' + (i % 2 ? 62 : 40) + ') rotate(' + p.rot + ') scale(1.5)"><path d="' + PILSTI + '" fill="var(' + p.f + ')" stroke="var(--u-blekk)" stroke-width="1.6" stroke-linejoin="round"/></g>').join('') + '</svg>';
+const RUTEFARGER = ['--eggeplomme', '--tyttebaer', '--mose', '--bekk', '--lyng', '--gulrot'];
+const ruteFarge = (r, k) => RUTEFARGER[(r * 3 + k) % 6];
+{
+  let g = '<svg viewBox="0 0 160 100"><g stroke="var(--u-blekk)" stroke-width="2">';
+  const lys = [5, 10, 3];
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+    const i = r * 4 + k, on = lys.includes(i);
+    g += '<rect x="' + (38 + k * 22) + '" y="' + (6 + r * 22) + '" width="20" height="20" rx="4" fill="' + (on ? 'var(' + ruteFarge(r, k) + ')' : 'var(--natt)') + '"/>';
+  }
+  $('bildeRuter').innerHTML = g + '</g></svg>';
+}
+
+/* ===== Ugler i stua ===== */
+const HEI = ['Hei, kjære deg! Velkommen hjem til meg. Skal vi danse?', 'Diskokula henger oppe, og musikken er klar!', 'Jeg har bakt muffins. Men først: dans!', 'Ta på deg danseføttene, vennen min!'];
+$('hei').textContent = HEI[Math.floor(Math.random() * HEI.length)];
+function tegnUgler() {
+  $('stuaKaja').innerHTML = kajaSVG(); $('dansKaja').innerHTML = kajaSVG();
+  $('stuaMeg').innerHTML = spill.owlSVG(); $('dansMeg').innerHTML = spill.owlSVG();
+  $('megNavn').textContent = spill.nick;
+  /* Samme ugle får samme fargeklatt overalt i Uhu */
+  const klatt = ui.blob ? ui.blob(spill.me && spill.me.id) : 'u-ramme--bekk';
+  $('stuaMegRamme').className = 'u-ramme u-ramme--stor ' + klatt;
+  $('dansMegRamme').className = 'u-ramme ' + klatt;
+}
+function visRekorder() {
+  const tekst = (d, std) => { const v = Object.values(d); if (!v.length) return std;
+    return 'Rekord: ' + Math.max(...v.map(x => x.best || 0)) + ' poeng · ' + v.reduce((s, x) => s + (x.stjerner || 0), 0) + ' av 9 stjerner'; };
+  $('tekstPil').textContent = tekst(spill.data.pil, 'Trykk på pilene når de treffer linjen.');
+  $('tekstRuter').textContent = tekst(spill.data.ruter, 'Trykk på rutene som lyser.');
+}
+tegnUgler(); visRekorder();
+spill.ready.then(() => { tegnUgler(); visRekorder(); });
+
+/* ===== Valg ===== */
+const NIVA = {
+  pil: [{ id: 'lett', n: 'Lett', bpm: 96 }, { id: 'middels', n: 'Middels', bpm: 108 }, { id: 'vanskelig', n: 'Vanskelig', bpm: 120 }],
+  ruter: [{ id: 'lett', n: 'Lett', bpm: 92 }, { id: 'middels', n: 'Middels', bpm: 104 }, { id: 'vanskelig', n: 'Vanskelig', bpm: 116 }]
+};
+const FART = [{ id: 'rolig', n: 'Rolig', f: .42 }, { id: 'rask', n: 'Rask', f: .65 }, { id: 'lyn', n: 'Lynrask', f: .95 }];
+
+function knapperad(liste, valgt, sett) {
+  const rad = ui.el('div', 'knapperad');
+  liste.forEach(o => {
+    const b = ui.el('button', 'u-knapp u-knapp--liten ' + (o.id === valgt ? 'u-knapp--bekk' : 'u-knapp--papir'), o.n);
+    b.type = 'button'; b.setAttribute('aria-pressed', o.id === valgt);
+    b.onclick = () => { sett(o.id); [...rad.children].forEach(c => { const p = c === b; c.className = 'u-knapp u-knapp--liten ' + (p ? 'u-knapp--bekk' : 'u-knapp--papir'); c.setAttribute('aria-pressed', p); }); };
+    rad.appendChild(b);
+  });
+  return rad;
+}
+async function velg(type) {
+  lydPa();
+  const v = spill.data.valg;
+  const body = ui.el('div', 'innstilling');
+  body.appendChild(ui.el('p', null, type === 'pil'
+    ? 'Pilene faller ned. Trykk på samme pil nede på linjen når de treffer. Du kan også bruke piltastene.'
+    : 'Rutene på dansegulvet lyser opp. Trykk på dem før lyset slukker. Jo kjappere, jo flere poeng!'));
+  body.appendChild(ui.el('span', 'u-merkelapp', 'Hvor vanskelig?'));
+  body.appendChild(knapperad(NIVA[type], v[type], id => { v[type] = id; }));
+  if (type === 'pil') {
+    body.appendChild(ui.el('span', 'u-merkelapp', 'Hvor fort faller pilene?'));
+    body.appendChild(knapperad(FART, v.fart, id => { v.fart = id; }));
+  }
+  const svar = await ui.sheet({ title: type === 'pil' ? 'Pilshow' : 'Blinkegulvet', body, closable: true, tape: 'bekk',
+    actions: [{ id: 'start', label: 'Start dansen', kind: 'bra' }, { id: 'nei', label: 'Tilbake', kind: 'papir' }] });
+  spill.save();
+  if (svar === 'start') start(type);
+}
+$('velgPil').onclick = () => velg('pil');
+$('velgRuter').onclick = () => velg('ruter');
+$('toppKnapp').onclick = () => spill.showTop({ field: 'best', title: 'Beste dans', unit: 'poeng' });
+
+/* ===== Lyd: diskomusikk laget i nettleseren ===== */
+let ac = null, master = null, sus = null;
+function lydPa() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = new AC();
+    const komp = ac.createDynamicsCompressor(); komp.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = .55; master.connect(komp);
+    sus = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = sus.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function kurve(g, t, a, topp, ned) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(topp, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + ned); }
+function tromme(t) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .15); kurve(g, t, .003, .9, .28); o.connect(g).connect(master); o.start(t); o.stop(t + .35); }
+function stoy(t, type, f, q, topp, ned) { const s = ac.createBufferSource(); s.buffer = sus; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); kurve(g, t, .002, topp, ned); s.connect(fl).connect(g).connect(master); s.start(t); s.stop(t + ned + .05); }
+function tone(t, f, type, topp, ned, kutt) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; let n = o; if (kutt) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = kutt; o.connect(fl); n = fl; } kurve(g, t, .005, topp, ned); n.connect(g).connect(master); o.start(t); o.stop(t + ned + .05); }
+const LAT = {
+  pil: { prog: [[110, [220, 261.63, 329.63]], [87.31, [174.61, 220, 261.63]], [130.81, [261.63, 329.63, 392]], [98, [196, 246.94, 293.66]]], mel: [659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25, 587.33] },
+  ruter: { prog: [[130.81, [261.63, 329.63, 392]], [110, [220, 261.63, 329.63]], [87.31, [174.61, 220, 261.63]], [98, [196, 246.94, 293.66]]], mel: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 783.99, 880] }
+};
+function spillSteg(steg, t) {
+  const takt = Math.floor(steg / 16), s = steg % 16, L = LAT[runde.type], ak = L.prog[takt % 4];
+  const intro = takt < 2, slutt = takt >= runde.takter - 1;
+  if (s % 4 === 0) tromme(t);
+  if (!intro && (s === 4 || s === 12)) stoy(t, 'bandpass', 1500, .8, .5, .12);
+  if (s % 4 === 2) stoy(t, 'highpass', 7000, .5, intro ? .15 : .22, .07);
+  if (intro || slutt) return;
+  if (s % 2 === 0) tone(t, ak[0] * (s % 4 === 2 ? 2 : 1), 'sawtooth', .28, .16, 600);
+  if (s % 4 === 2) ak[1].forEach(f => tone(t, f, 'square', .05, .12, 2200));
+  if (takt >= 10 && takt < runde.takter - 2 && s % 4 === 0) tone(t, L.mel[(s / 4 + takt * 2) % 8], 'triangle', .12, .25);
+}
+
+/* ===== Noter ===== */
+function tilfeldig(fro) { return () => { fro = (fro * 1664525 + 1013904223) >>> 0; return fro / 4294967296; }; }
+const TAKTER = 26;
+function lagPiler(niva) {
+  const r = tilfeldig(niva.bpm * 7 + 3), slag = 60 / niva.bpm, noter = []; let sist = -1, likt = 0;
+  const velgBane = () => { let b; do { b = Math.floor(r() * 4); } while (b === sist && likt >= 1); likt = b === sist ? likt + 1 : 0; sist = b; return b; };
+  for (let takt = 2; takt < TAKTER - 1; takt++) {
+    const del = takt < 8 ? 0 : takt < 18 ? 1 : 2; let slagene;
+    if (niva.id === 'lett') slagene = del === 0 ? [0, 2] : [0, 1, 2, 3];
+    else if (niva.id === 'middels') slagene = del === 0 ? [0, 1, 2, 3] : (takt % 2 ? [0, 1, 2, 2.5, 3] : [0, 1, 1.5, 2, 3]);
+    else slagene = del === 0 ? [0, 1, 2, 3, 3.5] : (takt % 2 ? [0, .5, 1, 1.5, 2, 2.5, 3, 3.5] : [0, 1, 1.5, 2, 2.5, 3]);
+    if (takt % 4 === 3 && niva.id !== 'vanskelig') slagene = slagene.filter(b => b < 3);
+    slagene.forEach(b => {
+      const t = (takt * 4 + b) * slag; noter.push({ t, b: velgBane() });
+      if (niva.id === 'vanskelig' && del > 0 && b === 0 && takt % 4 === 0) { let b2; do { b2 = Math.floor(r() * 4); } while (b2 === sist); noter.push({ t, b: b2 }); }
+    });
+  }
+  return noter;
+}
+function lagRuter(niva) {
+  const r = tilfeldig(niva.bpm * 11 + 5), slag = 60 / niva.bpm, noter = []; let sist = -1;
+  const liv = { lett: 3, middels: 2.5, vanskelig: 2 }[niva.id];
+  const ny = opptatt => { let c; do { c = Math.floor(r() * 16); } while (c === sist || opptatt.includes(c)); sist = c; return c; };
+  for (let takt = 2; takt < TAKTER - 2; takt++) {
+    const del = takt < 8 ? 0 : 1; let slagene;
+    if (niva.id === 'lett') slagene = del === 0 ? [0] : [0, 2];
+    else if (niva.id === 'middels') slagene = del === 0 ? [0, 2] : [0, 1, 2, 3];
+    else slagene = del === 0 ? [0, 1, 2, 3] : (takt % 2 ? [0, 1, 1.5, 2, 3] : [0, .5, 1, 2, 2.5, 3]);
+    slagene.forEach(b => {
+      const t = (takt * 4 + b) * slag;
+      const opptatt = noter.filter(n => n.t + n.liv > t).map(n => n.c);
+      noter.push({ t, c: ny(opptatt), liv: liv * slag });
+      if (niva.id !== 'lett' && del > 0 && b === 0 && takt % 2 === 0) noter.push({ t, c: ny(opptatt.concat(sist)), liv: liv * slag });
+    });
+  }
+  return noter;
+}
+
+/* ===== Runden ===== */
+const VURDERING = {
+  pil: { perfekt: { t: 'Perfekt!', k: 'gull', p: 100, v: 1 }, bra: { t: 'Bra!', k: 'mose', p: 70, v: .75 }, ok: { t: 'OK', k: 'bekk', p: 40, v: .45 } },
+  ruter: { lyn: { t: 'Lynrask!', k: 'gull', p: 100, v: 1 }, kjapt: { t: 'Kjapt!', k: 'mose', p: 75, v: .8 }, bra: { t: 'Bra!', k: 'bekk', p: 50, v: .6 } }
+};
+const BOM = { t: 'Bom', k: '', p: 0, v: 0 };
+const VINDU = { perfekt: .055, bra: .105, ok: .16 };
+let runde = null, raf = 0, neste = 0, planlegger = 0;
+const tid = () => ac.currentTime - runde.t0 - (ac.outputLatency || 0);
+
+function start(type) {
+  lydPa(); if (!ac) { spill.say('Denne iPaden kan ikke spille musikk her.', { error: true }); return; }
+  const niva = NIVA[type].find(n => n.id === spill.data.valg[type]) || NIVA[type][0];
+  const slag = 60 / niva.bpm;
+  const noter = (type === 'pil' ? lagPiler(niva) : lagRuter(niva)).map(n => ({ ...n, ferdig: false }));
+  runde = { type, niva, slag, takter: TAKTER, slutt: TAKTER * 4 * slag, noter, t0: ac.currentTime + .25,
+    poeng: 0, rekke: 0, lengst: 0, sum: 0, trykk: [0, 0, 0, 0], blink: [0, 0, 0, 0],
+    meg: { m: -1, ved: -9 }, kaja: { m: -1, ved: -9 }, kIdx: 0, over: false, fart: (FART.find(f => f.id === spill.data.valg.fart) || FART[0]).f, sistSlag: -1 };
+  $('stua').hidden = true; $('arena').hidden = false; $('scene').classList.remove('pause');
+  $('cv').hidden = type !== 'pil'; $('ruter').hidden = type !== 'ruter';
+  $('dom').hidden = true; $('rekke').textContent = ''; spill.setScore('0 poeng');
+  if (type === 'ruter') byggRuter();
+  storrelse();
+  master.gain.cancelScheduledValues(ac.currentTime); master.gain.setValueAtTime(.55, ac.currentTime);
+  neste = 0; clearInterval(planlegger); planlegger = setInterval(pump, 25); pump();
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(bilde);
+}
+function pump() {
+  if (!runde || ac.state !== 'running') return;
+  const alle = runde.takter * 16, dt = runde.slag / 4;
+  while (neste < alle && runde.t0 + neste * dt < ac.currentTime + .15) { spillSteg(neste, runde.t0 + neste * dt); neste++; }
+}
+function stopp() {
+  clearInterval(planlegger); cancelAnimationFrame(raf); runde = null;
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); master.gain.cancelScheduledValues(ac.currentTime); master.gain.setValueAtTime(0, ac.currentTime); }
+}
+function tilStua() { stopp(); $('arena').hidden = true; $('stua').hidden = false; spill.setScore(''); visRekorder(); }
+
+/* ===== Størrelse på brettet ===== */
+function storrelse() {
+  if (!runde) return;
+  const a = $('arena'), b = $('brett');
+  const portrett = matchMedia('(orientation:portrait) and (max-width:900px)').matches;
+  if (runde.type === 'pil') a.style.setProperty('--_midt', Math.min(480, innerWidth * .6) + 'px');
+  else a.style.setProperty('--_midt', Math.min(a.clientHeight - 40, innerWidth * .6, 620) + 'px');
+  requestAnimationFrame(() => {
+    const W = b.clientWidth, H = b.clientHeight;
+    let w, h;
+    if (runde && runde.type === 'ruter') { w = h = Math.min(W, H, portrett ? 720 : 620); }
+    else { w = Math.min(W, 480); h = H; }
+    $('flate').style.width = w + 'px'; $('flate').style.height = h + 'px';
+    malCanvas();
+  });
+}
+addEventListener('resize', storrelse);
+let W = 0, H = 0, baneB = 0, linjeY = 0, dpr = 1;
+const cv = $('cv'), cx = cv.getContext('2d');
+function malCanvas() {
+  const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
+  W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; baneB = W / 4; linjeY = H - Math.min(baneB * .75, 110);
+}
+
+/* ===== Trykk ===== */
+function vis(v) {
+  const d = $('dom'); d.hidden = false; d.textContent = v.t;
+  d.className = 'u-lapp dom' + (v.k ? ' u-lapp--' + v.k : '');
+  d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
+  clearTimeout(vis.t); vis.t = setTimeout(() => { d.hidden = true; }, 600);
+}
+const ROS = { 10: 'Ti på rad! Du er jo en diskostjerne!', 25: 'Tjuefem! Nå danser vi, vennen!', 50: 'Femti på rad! Jeg blir helt svimmel!', 100: 'Hundre på rad! Legendarisk!' };
+function treff(v) {
+  runde.sum += v.v;
+  if (v === BOM) runde.rekke = 0;
+  else { runde.rekke++; runde.lengst = Math.max(runde.lengst, runde.rekke); runde.poeng += Math.round(v.p * (1 + Math.min(runde.rekke, 50) / 50)); }
+  spill.setScore(runde.poeng + ' poeng'); vis(v);
+  $('rekke').textContent = runde.rekke >= 3 ? runde.rekke + ' på rad' : '';
+  if (ROS[runde.rekke]) kajaSier(ROS[runde.rekke]);
+}
+function kajaSier(t) { const b = $('kajaSier'); b.textContent = t; b.hidden = false; clearTimeout(kajaSier.t); kajaSier.t = setTimeout(() => { b.hidden = true; }, 2200); }
+
+function trykkPil(bane) {
+  if (!runde || runde.over || ac.state !== 'running' || runde.type !== 'pil') return;
+  const na = tid(); runde.trykk[bane] = performance.now();
+  let best = null;
+  for (const n of runde.noter) { if (n.ferdig || n.b !== bane) continue; const d = Math.abs(n.t - na); if (d <= VINDU.ok && (!best || d < Math.abs(best.t - na))) best = n; if (n.t - na > VINDU.ok) break; }
+  if (!best) return;
+  const d = Math.abs(best.t - na), V = VURDERING.pil;
+  best.ferdig = true; treff(d <= VINDU.perfekt ? V.perfekt : d <= VINDU.bra ? V.bra : V.ok);
+  runde.blink[bane] = performance.now(); runde.meg = { m: bane, ved: performance.now() };
+}
+$('flate').addEventListener('pointerdown', e => {
+  if (!runde || runde.type !== 'pil') return;
+  e.preventDefault(); const r = $('flate').getBoundingClientRect();
+  trykkPil(Math.max(0, Math.min(3, Math.floor((e.clientX - r.left) / (r.width / 4)))));
+});
+const TASTER = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
+addEventListener('keydown', e => {
+  if (!runde) return;
+  if (e.code in TASTER) { e.preventDefault(); if (!e.repeat) trykkPil(TASTER[e.code]); }
+  else if (e.code === 'Escape' || e.code === 'KeyP') pause();
+});
+
+function byggRuter() {
+  const R = $('ruter'); R.innerHTML = '';
+  const stjerne = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" fill="var(--melk)" stroke="var(--u-blekk)" stroke-width="2" stroke-linejoin="round"/></svg>';
+  for (let i = 0; i < 16; i++) {
+    const b = ui.el('button', 'rute'); b.type = 'button';
+    b.style.setProperty('--_f', 'var(' + ruteFarge(Math.floor(i / 4), i % 4) + ')');
+    b.setAttribute('aria-label', 'Rute ' + (i + 1)); b.innerHTML = stjerne;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); trykkRute(i, b); });
+    R.appendChild(b);
+  }
+}
+function trykkRute(i, b) {
+  if (!runde || runde.over || ac.state !== 'running') return;
+  const n = b._note; if (!n || n.ferdig) return;
+  const dt = tid() - n.t, V = VURDERING.ruter;
+  n.ferdig = true; slukk(b);
+  b.classList.remove('tatt'); void b.offsetWidth; b.classList.add('tatt'); clearTimeout(b._tatt); b._tatt = setTimeout(() => b.classList.remove('tatt'), 450);
+  treff(dt < .45 ? V.lyn : dt < .9 ? V.kjapt : V.bra);
+  const r = Math.floor(i / 4), k = i % 4;
+  runde.meg = { m: k === 0 ? 0 : k === 3 ? 3 : r < 2 ? 2 : 1, ved: performance.now() };
+}
+function slukk(b) { b.classList.remove('lys'); b._note = null; }
+
+/* ===== Dans ===== */
+function stilling(el, slag, mv, ms) {
+  const bob = -Math.abs(Math.sin(Math.PI * slag)) * 7, vugg = Math.sin(Math.PI * slag) * (Math.floor(slag) % 2 ? 1 : -1) * 4;
+  let x = 0, y = bob, r = vugg, sx = 1, sy = 1; const a = (ms - mv.ved) / 260;
+  if (mv.m >= 0 && a < 1) {
+    const e = Math.sin(Math.PI * Math.min(1, a));
+    if (mv.m === 0) { x -= 18 * e; r -= 16 * e; } else if (mv.m === 3) { x += 18 * e; r += 16 * e; }
+    else if (mv.m === 2) { y -= 28 * e; sx = 1 - .05 * e; sy = 1 + .08 * e; } else { sy = 1 - .16 * e; sx = 1 + .1 * e; y += 6 * e; }
+  }
+  el.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + r + 'deg) scale(' + sx + ',' + sy + ')';
+}
+const rolig = matchMedia('(prefers-reduced-motion:reduce)');
+(function stuedans() {
+  requestAnimationFrame(stuedans);
+  if ($('stua').hidden || rolig.matches) return;
+  const s = performance.now() / 600;
+  stilling($('stuaKaja'), s, { m: -1, ved: -9 }, 0); stilling($('stuaMeg'), s + .5, { m: -1, ved: -9 }, 0);
+})();
+
+function bilde() {
+  raf = requestAnimationFrame(bilde); if (!runde) return;
+  const na = tid(), ms = performance.now(), slag = Math.max(0, na) / runde.slag;
+  /* Bom, og lys som tennes og slukkes */
+  if (runde.type === 'pil') {
+    for (const n of runde.noter) { if (n.t > na + .01) break; if (!n.ferdig && na - n.t > VINDU.ok) { n.ferdig = true; treff(BOM); } }
+  } else {
+    const ruter = $('ruter').children;
+    for (const n of runde.noter) {
+      if (n.t > na) break; if (n.ferdig) continue;
+      const b = ruter[n.c];
+      if (na > n.t + n.liv) { n.ferdig = true; if (b._note === n) slukk(b); treff(BOM); }
+      else if (!b._note) { b._note = n; b.style.setProperty('--_liv', (n.t + n.liv - na) + 's'); b.classList.add('lys'); }
+    }
+  }
+  /* Tante Kaja danser hver pil og hver rute når den kommer */
+  while (runde.kIdx < runde.noter.length && runde.noter[runde.kIdx].t <= na) {
+    const n = runde.noter[runde.kIdx++];
+    runde.kaja = { m: runde.type === 'pil' ? n.b : [0, 2, 3, 1][Math.floor(n.t / runde.slag) % 4], ved: ms };
+  }
+  if (!rolig.matches) { stilling($('dansKaja'), slag, runde.kaja, ms); stilling($('dansMeg'), slag, runde.meg, ms); }
+  $('tid').style.transform = 'scaleX(' + Math.min(1, Math.max(0, na / runde.slutt)) + ')';
+  const s = Math.floor(slag);
+  $('telle').textContent = na < 0 ? '' : s >= 4 && s < 8 ? (s < 7 ? String(7 - s) : 'Dans!') : '';
+  if (runde.type === 'pil') tegnPiler(na, ms);
+  if (!runde.over && na > runde.slutt + .3) ferdig();
+}
+
+function tegnPiler(na, ms) {
+  const c = cx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const str = parseFloat(farge('--u-strek')) || 3, sx = parseFloat(farge('--u-skygge-x')) || 4, sy = parseFloat(farge('--u-skygge-y')) || 6;
+  const blekk = farge('--u-blekk'), mane = farge('--mane'), linje = farge('--skumring');
+  const s = Math.min(baneB * .36, 52), px = H * runde.fart;
+  c.strokeStyle = linje; c.lineWidth = str;
+  for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(baneB * i, 0); c.lineTo(baneB * i, H); c.stroke(); }
+  const pil = (x, y, i, skala, fyll, strek, skygge) => {
+    c.save(); c.translate(x, y); c.rotate(PILER[i].rot * Math.PI / 180); c.scale(skala, skala);
+    const sti = () => { c.beginPath(); c.moveTo(0, -s); c.lineTo(s, 0); c.lineTo(s * .42, 0); c.lineTo(s * .42, s * .9); c.lineTo(-s * .42, s * .9); c.lineTo(-s * .42, 0); c.lineTo(-s, 0); c.closePath(); };
+    c.lineJoin = 'round'; c.lineWidth = str / skala;
+    if (skygge) { c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.translate(x + sx, y + sy); c.rotate(PILER[i].rot * Math.PI / 180); c.scale(skala, skala); sti(); c.fillStyle = skygge; c.fill(); c.restore(); }
+    sti(); if (fyll) { c.fillStyle = fyll; c.fill(); } c.strokeStyle = strek; c.stroke(); c.restore();
+  };
+  for (let i = 0; i < 4; i++) {
+    const x = baneB * (i + .5), trykket = ms - runde.trykk[i] < 160, blink = ms - runde.blink[i] < 220;
+    pil(x, linjeY, i, trykket ? .9 : 1, blink ? farge(PILER[i].f) : trykket ? linje : null, blink ? blekk : mane, null);
+  }
+  for (const n of runde.noter) {
+    const y = linjeY - (n.t - na) * px; if (y < -s * 2) break; if (n.ferdig || y > H + s) continue;
+    pil(baneB * (n.b + .5), y, n.b, 1, farge(PILER[n.b].f), blekk, blekk);
+  }
+}
+
+/* ===== Ferdig ===== */
+const KAJA_SLUTT = ['Vi øver litt til, så sitter det!', 'Du har rytme i fjærene!', 'For en dans! Nå fortjener vi en muffins.', 'Du er en ekte diskostjerne!'];
+async function ferdig() {
+  runde.over = true; clearInterval(planlegger);
+  const R = runde, del = Math.max(1, R.noter.length), riktig = R.sum / del;
+  const stj = riktig >= .95 ? 3 : riktig >= .8 ? 2 : riktig >= .55 ? 1 : 0;
+  const lager = spill.data[R.type], gml = lager[R.niva.id] || { best: 0, stjerner: 0 };
+  const rekord = R.poeng > gml.best && R.poeng > 0;
+  lager[R.niva.id] = { best: Math.max(gml.best, R.poeng), stjerner: Math.max(gml.stjerner, stj), riktig: Math.max(gml.riktig || 0, Math.round(riktig * 100)), rekke: Math.max(gml.rekke || 0, R.lengst) };
+  spill.data.runder++;
+  const svar = await spill.finish({
+    title: stj === 3 ? 'Diskostjerne!' : stj === 2 ? 'Så fint du danser!' : stj === 1 ? 'Hurra, du klarte det!' : 'Godt forsøk!',
+    score: R.poeng, unit: 'poeng', record: rekord,
+    text: '★'.repeat(stj) + '☆'.repeat(3 - stj) + '  ' + Math.round(riktig * 100) + ' % riktig, ' + R.lengst + ' på rad. Tante Kaja sier: «' + KAJA_SLUTT[stj] + '»'
+  });
+  if (svar === 'again') start(R.type);
+}
+
+/* ===== Pause ===== */
+async function pause() {
+  if (!runde || runde.over || $('scene').classList.contains('pause')) return;
+  ac.suspend(); $('scene').classList.add('pause');
+  const svar = await ui.sheet({ title: 'Pause', closable: false,
+    actions: [{ id: 'fortsett', label: 'Fortsett', kind: 'bra' }, { id: 'igjen', label: 'Start på nytt', kind: 'papir' }, { id: 'stua', label: 'Til stua', kind: 'papir' }] });
+  $('scene').classList.remove('pause');
+  if (!runde) return;
+  if (svar === 'fortsett') ac.resume();
+  else if (svar === 'igjen') { const t = runde.type; stopp(); start(t); }
+  else tilStua();
+}
+$('pauseKnapp').onclick = pause;
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+}
+/* ---------- SPILLET SLUTTER HER ---------- */
+</script>
+</body>
+</html>
