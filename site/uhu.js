@@ -23,11 +23,20 @@ function owlSVG(look,opt){look=cleanLook(look);const P=CAT.plumage.items[look.pl
  o.push('<ellipse cx="27" cy="80" rx="11" ry="24" fill="'+P.w+'" transform="rotate(14 27 80)"/><ellipse cx="93" cy="80" rx="11" ry="24" fill="'+P.w+'" transform="rotate(-14 93 80)"/>');
  o.push('<ellipse cx="60" cy="74" rx="33" ry="38" fill="'+P.b+'"/><ellipse cx="60" cy="88" rx="20" ry="21" fill="'+P.y+'"/>');
  o.push('<path d="M52 112l-4 5M56 112v6M64 112v6M68 112l4 5" stroke="#EF9F27" stroke-width="3" stroke-linecap="round"/>');
- if(look.shirt!=='none'){const S=CAT.shirt.items[look.shirt];o.push('<g clip-path="url(#'+id+')"><path d="M20 80h28l12 10 12-10h28v40H20z" fill="'+S.c+'"/>');
-  if(look.shirt==='stripes')o.push('<path d="M20 94h80M20 103h80M20 112h80" stroke="#E24B4A" stroke-width="4"/>');
-  if(look.shirt==='star')o.push('<path d="M60 95l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FAC775"/>');
-  if(look.shirt==='moon')o.push('<circle cx="60" cy="102" r="8" fill="#FAEEDA"/><circle cx="64" cy="99" r="7" fill="'+S.c+'"/>');
-  o.push('</g><path d="M22 82c4-2 9-2 14 0M84 82c4-2 9-2 14 0" stroke="'+S.c+'" stroke-width="9" stroke-linecap="round"/>')}
+ /* T-skjorta: skuldre helt opp under ansiktet, rund hals under nebbet, korte ermer øverst på vingene
+    og en kant nederst, så magen stikker ut under. */
+ if(look.shirt!=='none'){const S=CAT.shirt.items[look.shirt],D=shade(S.c,.78),st=look.shirt==='stripes';
+  const sleeve='<g clip-path="url(#'+id+'w)"><path d="M0 40H50V85.2L0 72.8z" fill="'+S.c+'"/>'+(st?'<path d="M0 63.6l50 12.5" stroke="#E24B4A" stroke-width="4"/>':'')+'<path d="M0 71l50 12.5" stroke="'+D+'" stroke-width="3.5"/></g>';
+  o.push('<defs><clipPath id="'+id+'w"><ellipse cx="27" cy="80" rx="11" ry="24" transform="rotate(14 27 80)"/></clipPath><clipPath id="'+id+'s"><path d="M20 58H46V70Q60 96 74 70V58H100V98Q60 107 20 98z"/></clipPath></defs>');
+  o.push(sleeve+'<g transform="translate(120 0) scale(-1 1)">'+sleeve+'</g>');
+  o.push('<g clip-path="url(#'+id+')"><g clip-path="url(#'+id+'s)"><rect x="20" y="56" width="80" height="54" fill="'+S.c+'"/>');
+  if(st)o.push('<path d="M20 76h80M20 86h80M20 96h80" stroke="#E24B4A" stroke-width="4"/>');
+  if(look.shirt==='star')o.push('<path d="M60.0 85.2L61.9 90.3L67.4 90.6L63.1 94.0L64.6 99.3L60.0 96.3L55.4 99.3L56.9 94.0L52.6 90.6L58.1 90.3z" fill="#FAC775"/>');
+  if(look.shirt==='moon')o.push('<circle cx="60" cy="93" r="6.6" fill="#FAEEDA"/><circle cx="63.4" cy="90.6" r="5.8" fill="'+S.c+'"/>');
+  o.push('<path d="M20 96Q60 105 100 96" fill="none" stroke="'+D+'" stroke-width="4"/></g>');
+  o.push('<path d="M46 70Q60 96 74 70" fill="none" stroke="'+D+'" stroke-width="4" stroke-linecap="round"/></g>');
+  /* Ansiktet ligger oppå skjorta. Uten denne ville skjortefargen skinne gjennom de lyse feltene rundt øynene. */
+  o.push('<circle cx="45" cy="56" r="15" fill="'+P.b+'"/><circle cx="75" cy="56" r="15" fill="'+P.b+'"/>')}
  o.push('<circle cx="45" cy="56" r="15" fill="'+P.y+'" opacity=".55"/><circle cx="75" cy="56" r="15" fill="'+P.y+'" opacity=".55"/>');
  const E=look.eyes,eye=(x)=>{if(E==='sleepy')return '<circle cx="'+x+'" cy="56" r="11" fill="#FAEEDA"/><circle cx="'+x+'" cy="59" r="5" fill="#2C2C2A"/><path d="M'+(x-11)+' 55a11 11 0 0 1 22 0z" fill="'+P.b+'"/><path d="M'+(x-11)+' 55h22" stroke="#2C2C2A" stroke-width="1.5"/>';
   if(E==='stars')return '<circle cx="'+x+'" cy="56" r="11" fill="#FAEEDA"/><path d="M'+x+' 49l2 5 5 .5-4 3.5 1 5-4-2.6-4 2.6 1-5-4-3.5 5-.5z" fill="#EF9F27"/>';
@@ -45,6 +54,8 @@ function owlSVG(look,opt){look=cleanLook(look);const P=CAT.plumage.items[look.pl
  else if(H==='crown')o.push('<path d="M42 34V16l9 9 9-13 9 13 9-9v18z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5"/><circle cx="60" cy="27" r="2.5" fill="#E24B4A"/>');
  else if(H==='witch')o.push('<path d="M32 34h56l-4-5H36z" fill="#26215C"/><path d="M42 30q10-6 16-28q6 12 22 28z" fill="#3C3489"/><path d="M44 27h34" stroke="#FAC775" stroke-width="3"/>');
  o.push('</svg>');return o.join('')}
+/* En mørkere utgave av en farge, til kanter på klær. */
+function shade(hex,f){const n=parseInt(hex.slice(1),16);return '#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*f).toString(16).padStart(2,'0')).join('')}
 function cleanLook(l){const r={};ORDER.forEach(k=>{const v=l&&l[k];r[k]=typeof v==='string'&&CAT[k].items[v]?v:DEFAULT_LOOK[k]});return r}
 
 
