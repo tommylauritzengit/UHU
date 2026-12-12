@@ -3,7 +3,7 @@
 -- Tabellene er låst for direkte tilgang. Appen snakker bare med databasen
 -- gjennom funksjonene under, som alltid sjekker familiekode og eventuell PIN.
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists uhu_families (
   code text primary key,
