@@ -154,6 +154,7 @@ td.lead{color:var(--gold);font-weight:600}
 </div>
 <script src="../../config.js"></script>
 <script src="../../uhu.js"></script>
+<script src="../../kit/spill.js"></script>
 <script>
 {
 if(!window.Uhu||!Uhu.me()){location.replace("../../index.html")}
@@ -503,7 +504,7 @@ function draw(){
  {const bx=114,bw=142;c.fillStyle='rgba(14,18,48,0.6)';c.fillRect(bx-8,10,bw+16,20);c.fillStyle='rgba(250,238,218,0.25)';c.fillRect(bx,19,bw,3);c.fillStyle='#FAC775';c.fillRect(bx,19,bw*p,3);c.fillStyle='#FAEEDA';c.beginPath();c.arc(bx-2,20,3,0,7);c.fill();c.fillStyle='#EF9F27';c.beginPath();c.arc(bx+bw+2,20,4,0,7);c.fill();c.fillStyle='#BA7517';c.beginPath();c.arc(bx+bw*p,20,5,0,7);c.fill()}
  if(test.on){c.fillStyle='rgba(226,75,74,0.85)';c.fillRect(W-74,10,64,20);c.fillStyle='#FAEEDA';c.font='600 12px Fredoka,sans-serif';c.textAlign='center';c.fillText('TEST',W-42,24)}
  if(invis>0){c.fillStyle='rgba(14,18,48,0.6)';c.fillRect(10,36,92,22);c.fillStyle='#AFA9EC';c.fillRect(14,50,84*invis/invisMax,4);c.fillStyle='#FAEEDA';c.font='500 11px Fredoka,sans-serif';c.textAlign='left';c.fillText('Usynlig',14,47)}
- if(banner){c.globalAlpha=Math.min(1,banner.l/30);c.fillStyle='rgba(14,18,48,0.75)';c.fillRect(60,96,220,40);c.fillStyle='#FAC775';c.font='600 18px Fredoka,sans-serif';c.textAlign='center';c.fillText(banner.txt,W/2,122);c.globalAlpha=1;if(state==='play')banner.l--;if(banner.l<=0)banner=null}
+ if(banner){c.globalAlpha=Math.min(1,banner.l/30);c.fillStyle='rgba(14,18,48,0.75)';c.fillRect(60,96,220,40);c.fillStyle='#FAC775';c.font='600 18px Fredoka,sans-serif';c.textAlign='center';c.fillText(banner.txt,W/2,122);c.globalAlpha=1}
 }
 
 /* ---------- lyd ---------- */
@@ -513,8 +514,9 @@ const bass=[45,0,52,0,45,0,48,0,38,0,45,0,40,0,43,0];
 const mel=[69,0,72,0,76,75,76,0,74,0,72,0,71,0,0,0,69,0,72,0,76,0,79,77,76,0,74,72,71,0,69,0,64,0,69,0,72,0,71,69,68,0,71,0,76,0,0,0,69,0,72,0,76,75,74,0,72,0,71,0,69,0,0,0];
 function tone(f,tm,d,type,g){const o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(0,tm);v.gain.linearRampToValueAtTime(g,tm+0.01);v.gain.exponentialRampToValueAtTime(0.0001,tm+d);o.connect(v).connect(master);o.start(tm);o.stop(tm+d+0.05)}
 function hoot(tm){[0,0.38].forEach(o=>{const s=A.createOscillator(),v=A.createGain();s.type='sine';s.frequency.setValueAtTime(420,tm+o);s.frequency.exponentialRampToValueAtTime(330,tm+o+0.3);v.gain.setValueAtTime(0,tm+o);v.gain.linearRampToValueAtTime(0.18,tm+o+0.06);v.gain.exponentialRampToValueAtTime(0.0001,tm+o+0.34);s.connect(v).connect(master);s.start(tm+o);s.stop(tm+o+0.4)})}
-function sched(){const sp=0.19;while(nextT<A.currentTime+0.2){const i=stepI%64;const b=bass[i%16];if(b)tone(mf(b),nextT,0.25,'triangle',0.16);if(mel[i]&&state==='play')tone(mf(mel[i]),nextT,0.14,'square',0.035);if(i%4===2)tone(5000,nextT,0.03,'sine',0.015);if(i===0&&stepI%128===0)hoot(nextT+0.05);nextT+=sp;stepI++}}
-function audioStart(){if(!A){try{A=new (window.AudioContext||window.webkitAudioContext)();master=A.createGain();master.gain.value=muted?0:0.8;master.connect(A.destination);nextT=A.currentTime+0.05;setInterval(sched,40)}catch(e){}}else if(A.state==='suspended'){A.resume().catch(()=>{})}}
+function sched(){const sp=0.19;if(A.state!=='running')return;if(nextT<A.currentTime-0.1)nextT=A.currentTime+0.05;while(nextT<A.currentTime+0.2){const i=stepI%64;const b=bass[i%16];if(b)tone(mf(b),nextT,0.25,'triangle',0.16);if(mel[i]&&state==='play')tone(mf(mel[i]),nextT,0.14,'square',0.035);if(i%4===2)tone(5000,nextT,0.03,'sine',0.015);if(i===0&&stepI%128===0)hoot(nextT+0.05);nextT+=sp;stepI++}}
+/* Uhu.audio gir lyden, så den spiller selv om iPaden står på stille, og vekkes ved hvert trykk. */
+function audioStart(){if(!A){A=Uhu.audio();if(!A)return;master=A.createGain();master.gain.value=muted?0:0.8;master.connect(A.destination);nextT=A.currentTime+0.05;setInterval(sched,40)}else Uhu.audio()}
 function blip(v){if(!A)return;const n=A.currentTime;if(v===1)tone(1320,n,0.12,'sine',0.12);else if(v===5){tone(1320,n,0.1,'sine',0.12);tone(1760,n+0.08,0.15,'sine',0.12)}else[1047,1319,1568,2093].forEach((f,i)=>tone(f,n+i*0.07,0.18,'sine',0.12))}
 function zap(){if(!A)return;const n=A.currentTime;tone(660,n,0.1,'sine',0.08);tone(990,n+0.08,0.15,'sine',0.08)}
 function kaching(){audioStart();if(!A)return;const n=A.currentTime;tone(1568,n,0.1,'sine',0.1);tone(2093,n+0.09,0.25,'sine',0.1)}
@@ -531,7 +533,7 @@ function sad(){if(!A)return;const n=A.currentTime;[64,60,57,52].forEach((m,i)=>t
 $('mu').onclick=()=>{muted=!muted;$('mu').textContent=muted?'Lyd: av':'Lyd: på';if(master)master.gain.value=muted?0:0.8};
 $('md').onclick=()=>{if(state==='play'||state==='pause')return;mode=mode==='fast'?'rnd':'fast';$('md').textContent=mode==='fast'?'Kampanje':'Tilfeldig bane';state='idle';reset();showMenu(menuIntro(),'idle')};
 function pause(){if(state!=='play')return;state='pause';holding=false;showMenu('Pause','pause');$('pz').textContent='Fortsett';capeUI()}
-function resume(){if(state!=='pause')return;state='play';hideMenu();$('pz').textContent='Pause';capeUI()}
+function resume(){if(state!=='pause')return;state='play';hideMenu();$('pz').textContent='Pause';capeUI();if(A)Uhu.audio()}
 $('pz').onclick=()=>{if(state==='play')pause();else if(state==='pause')resume()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('keydown',e=>{if((e.code==='KeyP'||e.code==='Escape')&&!(e.target instanceof HTMLInputElement)){if(state==='play')pause();else if(state==='pause')resume()}});
@@ -549,7 +551,7 @@ function press(){if(state!=='play')return;audioStart();holding=true}
 function release(){holding=false}
 const stop=e=>e.preventDefault();
 wrap.addEventListener('touchstart',e=>{e.preventDefault();press()},{passive:false});
-wrap.addEventListener('touchend',e=>{e.preventDefault();release()},{passive:false});
+wrap.addEventListener('touchend',e=>{e.preventDefault();release();if(A)Uhu.audio()},{passive:false});
 wrap.addEventListener('touchcancel',release);
 wrap.addEventListener('touchmove',stop,{passive:false});
 wrap.addEventListener('mousedown',e=>{e.preventDefault();press()});
@@ -561,9 +563,11 @@ window.addEventListener('keyup',e=>{if(e.code==='Space')release()});
 window.addEventListener('keydown',e=>{if(e.code==='KeyK'&&!(e.target instanceof HTMLInputElement))useCape()});
 $('capeBtn').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();useCape()},{passive:false});
 $('capeBtn').addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();useCape()});
-function loop(){if(state==='play')step();else if(state==='cut')cutStep();draw();requestAnimationFrame(loop)}
+/* Spillet regner i steg på 1/60 sekund. Uhu.loop kaller tick 60 ganger i sekundet uansett hvor mange
+   bilder skjermen viser, så farten er lik på alle enheter. Alt som endrer spillet, ligger i tick. draw bare tegner. */
+function tick(){if(state==='play'){step();if(banner&&state==='play'&&--banner.l<=0)banner=null}else if(state==='cut')cutStep()}
 
-cur=meProf();reset();renderAll();if(!unlocked(night))night=1;setNight(night);showMenu(menuIntro()+'<small>Hold inne for å fly opp, slipp for å stupe</small>','idle');loop();
+cur=meProf();reset();renderAll();if(!unlocked(night))night=1;setNight(night);showMenu(menuIntro()+'<small>Hold inne for å fly opp, slipp for å stupe</small>','idle');Uhu.loop({step:tick,draw:draw});
 uhuInit();
 }
 </script>

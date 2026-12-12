@@ -5,7 +5,7 @@ Alle spill og sider i Uhu bygges på de samme tre lagene. Da er ugla, profilen o
 | Lag | Fil | Hva det gir |
 |---|---|---|
 | Kjernen | `site/uhu.js` | Familie, ugleprofil, lagring, gaver, ugletegneren og uglekatalogen |
-| Spillskallet | `site/kit/spill.js` | `Uhu.startGame`, topplinje, resultat, toppliste, meldinger fra ugla, konfetti |
+| Spillskallet | `site/kit/spill.js` | `Uhu.startGame`, topplinje, resultat, toppliste, meldinger fra ugla, konfetti, spilløkka (`Uhu.loop`) og lyden (`Uhu.audio`) |
 | Utseendet | `site/kit/uhu.css` og `site/kit/tokens.css` | Byggeklossene og alle farger, streker, skrifter og mål |
 | Spillisten | `site/games/liste.js` | Alle spill med navn, status og tegning. Forsiden og designguiden leser den |
 | Hva er nytt | `site/endringer.js` | Endringshistorikken spillerne ser, for Uhu og hvert spill. Reglene står i [VERSJONER.md](VERSJONER.md) |
@@ -22,6 +22,8 @@ Uhu har ikke noe byggesteg. Filene lastes rett inn i nettleseren.
 | Hvor og når det lagres | Hva familien får se: `pub` |
 | Topplinje, resultat, toppliste, meldinger | Lyd og effekter i selve spillet |
 | Farger, strek, skrift, knapper | |
+| Klokka spillet går etter: `Uhu.loop` | |
+| Veien ut for lyden, også når enheten står på stille: `Uhu.audio` | |
 
 ## Et spill fra start til slutt
 
@@ -67,10 +69,45 @@ const spill = Uhu.startGame({
 | `spill.showTop({ field, title, unit, low })` | Familiens toppliste, hentet fra `pub` |
 | `spill.unlock('hat', 'crown')` | Gir ugla en ny ting fra katalogen, med konfetti |
 | `Uhu.unlock('shirt', 'stabletarn')` | Det samme uten feiring, når spillet feirer på sin egen måte. Gir `true` hvis tingen var ny. Ting som bare kan vinnes, får `how` i katalogen (`Uhu.CAT`): teksten ugleverkstedet viser når man trykker på den låste tingen |
+| `Uhu.loop({ step, draw, hz })` | Spilløkka. `step()` kalles 60 ganger i sekundet uansett skjerm, `draw(dt)` én gang per bilde med sekunder siden forrige bilde. Gir `{ stop() }`. Se «Fart og lyd» |
+| `Uhu.audio()` | Sidens ene `AudioContext`, satt opp så lyden spiller selv om enheten står på stille. Kalles fra et trykk. Gir `null` hvis nettleseren ikke kan lage lyd |
 | `spill.showNews()` | Viser hva som er nytt i spillet. Skallet legger også versjonen som en knapp øverst |
 | `spill.exit()` | Sender ulagrede endringer og går til forsiden |
 
 Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti` direkte. Designguiden gjør det. `Uhu.ui.copy(tekst)` kopierer til utklippstavla og må kalles rett fra et trykk.
+
+## Fart og lyd
+
+To ting er like i alle spill, fordi enhetene ikke er like.
+
+**Spillet går etter klokka, ikke etter skjermen.** En skjerm viser 60 bilder i sekundet på de fleste enheter, 120 på noen, og bare 30 når iPhone eller iPad sparer strøm. Et spill som flytter seg et fast stykke per bilde, går da i halv eller dobbel fart. `Uhu.loop` løser det på to måter, og spillet velger én:
+
+```js
+// 1. Regn med tid. dt er sekunder siden forrige bilde.
+Uhu.loop({ draw: dt => { brikke.x += fart * dt; tegn(); } });
+
+// 2. Tell steg. step kalles 60 ganger i sekundet uansett skjerm. draw bare tegner.
+Uhu.loop({ step: () => { runde++; ugle.y += ugle.vy; }, draw: tegn });
+```
+
+- Alt som endrer spillet, ligger i `step` eller regnes med `dt`. `draw` skal kunne kalles 30 eller 120 ganger i sekundet uten at spillet endrer fart.
+- Spill som følger musikk, bruker lydklokka (`ac.currentTime`), slik Diskopartyet gjør.
+- `requestAnimationFrame` brukes ikke direkte til noe som endrer spillet.
+
+**Lyden går gjennom `Uhu.audio()`.** Den gir sidens ene `AudioContext`.
+
+```js
+function pling() {
+  const ac = Uhu.audio(); if (!ac) return;   // kalles fra et trykk
+  …
+}
+```
+
+- Lyden i spillene spiller selv om iPaden eller telefonen står på stille. Volumknappene virker som før. Musikk fra andre apper stopper når spillet lager lyd.
+- Spill lager aldri sin egen `AudioContext`.
+- Første kall må komme fra et trykk (`click`, `pointerup`, `touchend` eller en tast). Kall den igjen ved senere trykk: da vekkes lyden hvis nettleseren har stoppet den.
+- Når siden legges bort, stopper `Uhu.audio` lyden. Den starter igjen ved neste trykk som kaller `Uhu.audio()`.
+- Safari eldre enn 16.4 kan ikke overstyre stillebryteren. Der følger lyden bryteren.
 
 ## Regler
 
@@ -83,6 +120,8 @@ Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti
 7. **Det spillerne merker, skrives ned.** Hver slik endring får ny versjon og et innslag i `site/endringer.js`. Se [VERSJONER.md](VERSJONER.md).
 8. **Bare kallenavn, ugleutseende og spillfremgang lagres.** Ingen ekte navn, alder, bilder eller fritekst fra barna utover kallenavnet.
 9. **Ingenting hentes fra andre nettsteder.** Skrifter og kode ligger i repoet. Det eneste Uhu snakker med, er sin egen database.
+10. **Spillet går etter klokka.** All bevegelse og all tidtaking går gjennom `Uhu.loop` eller lydklokka. Ingen spill teller bilder. Se «Fart og lyd».
+11. **Lyden går gjennom `Uhu.audio()`** og spiller selv om enheten står på stille. Se «Fart og lyd».
 
 ## Vise spillet på forsiden
 
@@ -102,6 +141,8 @@ Spillet står der allerede som `status:'soon'` hvis det er planlagt. Da endres b
 - Virker på iPad, stående og liggende
 - Alt som kan trykkes er minst 56 punkter høyt
 - Ingen lyd før første trykk (Safari krever det)
+- Lyden lages med `Uhu.audio()`, og høres på en iPhone eller iPad som står på stille
+- Går like fort med strømsparing på (30 bilder i sekundet) som uten
 - Lagrer underveis med `spill.save()`
 - Testet i demomodus (tomme verdier i `config.js` lokalt, ikke i Git)
 - Testet med en ugle som har gamle data fra forrige versjon av spillet
@@ -112,4 +153,4 @@ Spillet står der allerede som `status:'soon'` hvis det er planlagt. Da endres b
 | Spørsmål | Status |
 |---|---|
 | Felles gull på tvers av spill | Ugletyven har egen lommebok i dag. Rammeverket har ingen felles lommebok ennå. Bør avgjøres før spill nummer to får gull |
-| Ugletyven over på `kit/` | Forsiden er bygget om. Ugletyven har fortsatt sitt gamle utseende og henter en skrift fra Google. Flyttes over uten at gull og rekorder går tapt |
+| Ugletyven over på `kit/` | Forsiden er bygget om. Ugletyven har fortsatt sitt gamle utseende og henter en skrift fra Google. Flyttes over uten at gull og rekorder går tapt. Den bruker allerede `Uhu.loop` og `Uhu.audio` |

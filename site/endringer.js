@@ -21,6 +21,11 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.6', date: '2026-12-12', title: 'Lyd selv på stille', items: [
+        'Lyden i spillene høres nå selv om iPaden eller telefonen står på stille.',
+        'Bruk volumknappene for å skru lyden opp eller ned.',
+        'Lyden stopper når du legger iPaden bort.'
+      ] },
       { v: '2.5', date: '2026-12-12', title: 'Nytt spill på vei', items: [
         'Klossekampen har fått et kort på forsiden. Der skal to ugler spille mot hverandre med klosser.',
         'Spillet er ikke ferdig ennå, og navnet kan bli et annet.'
@@ -56,6 +61,10 @@
     ],
 
     ugletyven: [
+      { v: '1.1', date: '2026-12-12', title: 'Riktig fart overalt', items: [
+        'Ugletyven går nå like fort på alle iPader og telefoner.',
+        'Før gikk spillet sakte når iPaden eller telefonen sparte strøm.'
+      ] },
       { v: '1.0', date: '2026-12-12', title: 'Ugletyven flytter inn i Uhu', items: [
         'Du spiller som ugla di fra Uhu.',
         'Gull, rekorder og topplista deles med familien.',

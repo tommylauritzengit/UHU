@@ -197,6 +197,72 @@
   };
   Uhu.ui = ui;
 
+  /* ---------- Uhu.loop: spillet går etter klokka, ikke etter skjermen ----------
+     Skjermer viser ulikt antall bilder i sekundet: 60 på de fleste, 120 på noen, og bare 30 når
+     iPhone eller iPad sparer strøm. Et spill som flytter seg et fast stykke per bilde, går da i
+     feil fart. Alle spill i Uhu bruker derfor denne løkka (regel i docs/RAMMEVERK.md):
+
+       const lokke = Uhu.loop({ step, draw, hz });
+
+     step():    ett steg i spillet. Kalles hz ganger i sekundet (60 hvis ikke annet er sagt), uansett skjerm.
+     draw(dt):  tegner. Kalles én gang per bilde. dt er sekunder siden forrige bilde, aldri mer enn 0,1.
+     lokke.stop() stopper løkka.
+
+     Spill som regner med dt selv, trenger bare draw. Spill som teller steg, legger alt som endrer
+     spillet i step, og bare tegning i draw. */
+  Uhu.loop = function (opts) {
+    opts = opts || {};
+    const steg = 1000 / (opts.hz || 60);
+    let forrige = null, rest = 0, raf = 0, stoppet = false;
+    function bilde(na) {
+      if (stoppet) return;
+      raf = requestAnimationFrame(bilde);
+      let ms = forrige === null ? steg : na - forrige;
+      forrige = na;
+      /* Lang stans, for eksempel når siden har ligget i bakgrunnen: fortsett rolig, ikke ta igjen alt på en gang. */
+      if (!(ms >= 0) || ms > 250) ms = steg;
+      if (opts.step) {
+        rest += ms;
+        /* 1 ms slingringsmonn, så en skjerm med 60 bilder i sekundet gir nøyaktig ett steg per bilde. */
+        let n = Math.floor((rest + 1) / steg);
+        rest -= n * steg;
+        /* En enhet som ikke henger med, får heller et roligere spill enn et som hakker seg videre. */
+        if (n > 8) { n = 8; rest = 0; }
+        while (n-- > 0 && !stoppet) opts.step();
+      }
+      if (opts.draw && !stoppet) opts.draw(Math.min(ms, 100) / 1000);
+    }
+    raf = requestAnimationFrame(bilde);
+    return { stop: function () { stoppet = true; cancelAnimationFrame(raf); } };
+  };
+
+  /* ---------- Uhu.audio: lyden i alle spill ----------
+     Gir sidens ene AudioContext. Kall den fra et trykk hver gang spillet skal lage lyd: første
+     gang lages den, senere vekkes den hvis nettleseren har stoppet den.
+
+     Regel i Uhu: lyden i spillene spiller selv om iPaden eller telefonen står på stille.
+     Volumknappene virker som før. Safari eldre enn 16.4 kan ikke dette, og der følger lyden bryteren.
+     Når siden legges bort, stoppes lyden. Den starter igjen ved neste trykk som kaller Uhu.audio().
+     Gir null hvis nettleseren ikke kan lage lyd. */
+  let lyd = null;
+  Uhu.audio = function () {
+    if (!lyd) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      /* 'playback' sier til Safari at dette er lyd man har bedt om, slik som musikk og film. Da følger den ikke stillebryteren. */
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* lyden følger bryteren */ }
+      try { lyd = new AC(); } catch (e) { return null; }
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden || lyd.state !== 'running') return;
+        try { const p = lyd.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* stopper av seg selv */ }
+      });
+    }
+    if (lyd.state !== 'running' && lyd.state !== 'closed' && !document.hidden) {
+      try { const p = lyd.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* prøver igjen ved neste trykk */ }
+    }
+    return lyd;
+  };
+
   /* Ugla som bilde, til spill som tegner på <canvas>. */
   Uhu.owlImage = function (look, px) {
     return new Promise(function (resolve, reject) {

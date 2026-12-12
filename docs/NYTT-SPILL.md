@@ -28,6 +28,8 @@ Da har spillet topplinje, ugla som spiller, lagring og vei tilbake til forsiden.
 - Avslutt en runde med `spill.finish({ score, unit, record })`.
 - Vis topplista med `spill.showTop({ field: 'best' })`.
 - Bruk byggeklossene fra `kit/uhu.css` til knapper, kort og bobler. Farger hentes med `var(--mose)` og lignende.
+- La spillet gå med `Uhu.loop`, så det går like fort på alle enheter. Regn med tid (`dt`) eller tell steg i `step`, aldri bilder.
+- Lag lyd med `Uhu.audio()`, kalt fra et trykk. Da høres lyden også når enheten står på stille.
 
 Hele listen over kall står i [RAMMEVERK.md](RAMMEVERK.md).
 
@@ -52,6 +54,8 @@ Legg spillet inn i `site/endringer.js` med versjon `1.0` og noen korte setninger
 - Virker på iPad, stående og liggende
 - Alt som kan trykkes er minst 56 punkter høyt
 - Ingen lyd før første trykk (Safari krever det)
+- Lyden lages med `Uhu.audio()`, og høres på en iPhone eller iPad som står på stille
+- Går like fort med strømsparing på (30 bilder i sekundet) som uten
 - Lagrer underveis med `spill.save()`
 - Følger de fem reglene i designguiden
 - Testet i demomodus (tomme verdier i `config.js` lokalt, ikke i Git)

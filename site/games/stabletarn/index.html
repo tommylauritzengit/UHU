@@ -291,14 +291,13 @@ function flyttUgla(dt, straks) {
   sett(fl.el, fl.x - FLYR / 2, fl.y + (still ? 0 : Math.sin(t * 2.3) * 7), still ? '' : ' rotate(' + Math.max(-10, Math.min(10, fl.vx * .05)).toFixed(2) + 'deg)');
 }
 
-/* ===== Lyd: små papirlyder laget i nettleseren. Ingen lyd før første trykk. ===== */
+/* ===== Lyd: små papirlyder laget i nettleseren. Ingen lyd før første trykk. =====
+   Uhu.audio gir lyden, så den spiller selv om iPaden står på stille, og vekkes ved hvert trykk. */
 let ac = null, ut = null;
 function lydPa() {
-  if (!ac) {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ac = new AC(); ut = ac.createGain(); ut.gain.value = .5; ut.connect(ac.destination);
-  }
-  if (ac.state === 'suspended') ac.resume().catch(() => {});
+  const forste = !ac;
+  ac = Uhu.audio(); if (!ac) return;
+  if (forste) { ut = ac.createGain(); ut.gain.value = .5; ut.connect(ac.destination); }
 }
 function tone(f, type, topp, ned, vent, f2) {
   if (!ac || ac.state !== 'running') return;

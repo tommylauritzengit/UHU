@@ -59,7 +59,7 @@ const $ = id => document.getElementById(id);
 const scene = $('scene');
 const SEKUNDER = 20;
 const FARGER = ['--eggeplomme', '--tyttebaer', '--mose', '--bekk', '--lyng', '--gulrot'];
-let poeng = 0, slutt = 0, neste = 0, igang = false;
+let poeng = 0, igjen = 0, neste = 0, igang = false, lokke = null;
 
 $('startUgle').innerHTML = spill.owlSVG();
 $('ugla').innerHTML = spill.owlSVG();
@@ -79,7 +79,7 @@ function fjaer() {
     if (!igang || f.classList.contains('tatt')) return;
     f.style.translate = getComputedStyle(f).translate;   // frys der den er
     f.classList.add('tatt');
-    poeng++; spill.setScore(poeng + ' fjær');
+    poeng++; spill.setScore(poeng + ' fjær'); plopp();
     $('ugla').classList.remove('u-hopp'); void $('ugla').offsetWidth; $('ugla').classList.add('u-hopp');
     setTimeout(() => f.remove(), 220);
   });
@@ -87,21 +87,31 @@ function fjaer() {
   scene.appendChild(f);
 }
 
+/* Lyd lages med Uhu.audio(). Da spiller den selv om iPaden står på stille. Lyden må vekkes fra et trykk,
+   derfor kalles Uhu.audio() også i start(). */
+function plopp() {
+  const ac = Uhu.audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(880, t + .08);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .16);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .2);
+}
+
 function start() {
   poeng = 0; igang = true;
   spill.setScore('0 fjær');
   $('start').hidden = true; $('tid').hidden = false; $('ugla').hidden = false;
-  slutt = performance.now() + SEKUNDER * 1000; neste = 0;
-  requestAnimationFrame(tikk);
+  Uhu.audio();
+  igjen = SEKUNDER; neste = 0;
+  lokke = Uhu.loop({ draw: tikk });   // spillet går etter klokka, ikke etter skjermen
 }
 
-function tikk(naa) {
-  if (!igang) return;
-  const igjen = Math.max(0, slutt - naa);
-  $('tid').firstElementChild.style.transform = 'scaleX(' + (igjen / (SEKUNDER * 1000)) + ')';
-  if (naa >= neste) { fjaer(); neste = naa + 380 + Math.random() * 320; }
-  if (igjen > 0) { requestAnimationFrame(tikk); return; }
-  ferdig();
+/* dt er sekunder siden forrige bilde. Regn alltid med tid, aldri med antall bilder. */
+function tikk(dt) {
+  igjen = Math.max(0, igjen - dt); neste -= dt;
+  $('tid').firstElementChild.style.transform = 'scaleX(' + (igjen / SEKUNDER) + ')';
+  if (neste <= 0) { fjaer(); neste = .38 + Math.random() * .32; }
+  if (igjen <= 0) { lokke.stop(); ferdig(); }
 }
 
 async function ferdig() {
