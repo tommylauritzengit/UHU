@@ -21,6 +21,10 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.5', date: '2026-12-12', title: 'Nytt spill på vei', items: [
+        'Klossekampen har fått et kort på forsiden. Der skal to ugler spille mot hverandre med klosser.',
+        'Spillet er ikke ferdig ennå, og navnet kan bli et annet.'
+      ] },
       { v: '2.4', date: '2026-12-12', title: 'Vinn en t-skjorte', items: [
         'Uglebarnas stabletårn er et nytt spill på forsiden.',
         'Det har kommet en ny t-skjorte med et lite stabletårn på. Den vinner du i spillet.',
