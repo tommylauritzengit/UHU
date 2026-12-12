@@ -48,4 +48,4 @@ I `site/index.html`, i listen `GAMES`:
 - Ingen lyd før første trykk (Safari krever det)
 - Lagrer underveis med `spill.save()`
 - Følger de fem reglene i designguiden
-- Testet i demomodus (tom `config.js`)
+- Testet i demomodus (tomme verdier i `config.js` lokalt, ikke i Git)

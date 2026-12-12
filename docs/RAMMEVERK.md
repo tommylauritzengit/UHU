@@ -93,7 +93,7 @@ I `site/index.html`, i listen `GAMES`:
 - Alt som kan trykkes er minst 56 punkter høyt
 - Ingen lyd før første trykk (Safari krever det)
 - Lagrer underveis med `spill.save()`
-- Testet i demomodus (tom `config.js`)
+- Testet i demomodus (tomme verdier i `config.js` lokalt, ikke i Git)
 - Testet med en ugle som har gamle data fra forrige versjon av spillet
 
 ## Ikke bestemt ennå

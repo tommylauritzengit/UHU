@@ -27,7 +27,7 @@ site/                 Nettsiden som publiseres (Netlify publiserer denne mappen)
   manifest.webmanifest, icons/   App-ikon og hjemskjerm-oppsett
   games/<spill>/      Ett spill per mappe
   games/_mal/         Malen nye spill kopieres fra
-supabase/schema.sql   Databaseoppsettet (tabeller og funksjoner)
+supabase/             Databaseoppsettet: schema.sql og nummererte endringer
 docs/                 Oppsett, rammeverk, designguide og arkitektur
 netlify.toml          Forteller Netlify at site/ skal publiseres
 CLAUDE.md             Faste regler for Claude når det jobbes i repoet
@@ -43,7 +43,7 @@ CLAUDE.md             Faste regler for Claude når det jobbes i repoet
 
 ## Teste lokalt
 
-Uten utfylt `site/config.js` kjører Uhu i demomodus og lagrer bare i nettleseren. Start en enkel webserver i `site/`:
+`site/config.js` peker på familiens ekte database. Tøm verdiene `url` og `anonKey` lokalt mens du tester, så kjører Uhu i demomodus og lagrer bare i nettleseren. Legg ikke den tomme filen i Git. Start en enkel webserver i `site/`:
 
 ```
 cd site

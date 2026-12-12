@@ -17,7 +17,8 @@ Uhu er en families spillplattform med ugler, for barn på iPad. Statisk nettside
 - Bare kallenavn, ugleutseende og spillfremgang lagres. Ingen ekte navn, alder, e-post eller bilder.
 - Ingenting lastes fra andre nettsteder (skrifter, skript, bilder). Alt ligger i repoet.
 - All tekst på skjermen er norsk bokmål, kort og skrevet for barn. Kode-API-et (`Uhu.*`) har engelske navn. CSS-klasser og kommentarer er norske, uten æ, ø og å i klassenavn og variabler.
-- Test i demomodus (tom `site/config.js`) med `cd site && python3 -m http.server`, på iPad-størrelse, før noe legges ut.
+- Test lokalt med `cd site && python3 -m http.server`, på iPad-størrelse, før noe legges ut. `site/config.js` peker på familiens ekte database. Tøm verdiene lokalt mens du tester (demomodus), og legg aldri den tomme filen i Git. Lag ikke testfamilier i den ekte databasen uten å slette dem etterpå.
+- `main` publiseres automatisk til https://uhu-familien.netlify.app. Større endringer gjøres på en egen gren og flettes inn når de er godkjent.
 - `site/config.js` får bare Project URL og den offentlige nøkkelen. Aldri `secret` eller `service_role`.
 
 ## Aldri
