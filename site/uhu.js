@@ -1,0 +1,128 @@
+/* Uhu: felles kode for plattformen og alle spillene.
+   Gir: Uhu.CAT, Uhu.owlSVG(look), profil, familie, lagring, gaver.
+   Med tom config.js kjører alt i demomodus (lagres bare på denne enheten). */
+(function(){
+'use strict';
+/* ====== UGLEKATALOG ====== */
+const CAT={
+ plumage:{label:'Fjærdrakt',start:['brown'],items:{brown:{n:'Brun',b:'#BA7517',w:'#854F0B',y:'#FAC775'},snow:{n:'Snøugle',b:'#F1EFE8',w:'#D3D1C7',y:'#FFFFFF'},grey:{n:'Grå',b:'#888780',w:'#5F5E5A',y:'#D3D1C7'},rust:{n:'Rustrød',b:'#D85A30',w:'#993C1D',y:'#F5C4B3'},night:{n:'Nattblå',b:'#3C3489',w:'#26215C',y:'#AFA9EC'}}},
+ eyes:{label:'Øyne',start:['round','sleepy'],items:{round:{n:'Store'},sleepy:{n:'Søvnige'},stars:{n:'Stjerneøyne'},glasses:{n:'Briller'},wink:{n:'Blunk'}}},
+ beak:{label:'Nebb',start:['small','hook'],items:{small:{n:'Lite'},hook:{n:'Krokete'},smile:{n:'Smil'},gold:{n:'Gullnebb'}}},
+ hat:{label:'Hatt',start:['none','cap','beanie'],items:{none:{n:'Ingen'},cap:{n:'Caps'},beanie:{n:'Lue'},top:{n:'Flosshatt'},crown:{n:'Krone'},witch:{n:'Trollhatt'}}},
+ shirt:{label:'T-skjorte',start:['none','red','blue'],items:{none:{n:'Ingen'},red:{n:'Rød',c:'#E24B4A'},blue:{n:'Blå',c:'#378ADD'},stripes:{n:'Striper',c:'#FAEEDA'},star:{n:'Stjerne',c:'#534AB7'},moon:{n:'Måne',c:'#0C447C'}}}
+};
+const ORDER=['plumage','eyes','beak','hat','shirt'];
+const DEFAULT_LOOK={plumage:'brown',eyes:'round',beak:'small',hat:'none',shirt:'none'};
+const startOwned=()=>Object.fromEntries(ORDER.map(k=>[k,[...CAT[k].start]]));
+
+/* ====== UGLETEGNER ====== */
+let uid=0;
+function owlSVG(look,opt){look=cleanLook(look);const P=CAT.plumage.items[look.plumage],id='o'+(++uid);const o=[];
+ o.push('<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="'+id+'"><ellipse cx="60" cy="74" rx="33" ry="38"/></clipPath></defs>');
+ o.push('<path d="M34 34l-4-20 16 12zM86 34l4-20-16 12z" fill="'+P.b+'"/>');
+ o.push('<ellipse cx="27" cy="80" rx="11" ry="24" fill="'+P.w+'" transform="rotate(14 27 80)"/><ellipse cx="93" cy="80" rx="11" ry="24" fill="'+P.w+'" transform="rotate(-14 93 80)"/>');
+ o.push('<ellipse cx="60" cy="74" rx="33" ry="38" fill="'+P.b+'"/><ellipse cx="60" cy="88" rx="20" ry="21" fill="'+P.y+'"/>');
+ o.push('<path d="M52 112l-4 5M56 112v6M64 112v6M68 112l4 5" stroke="#EF9F27" stroke-width="3" stroke-linecap="round"/>');
+ if(look.shirt!=='none'){const S=CAT.shirt.items[look.shirt];o.push('<g clip-path="url(#'+id+')"><path d="M20 80h28l12 10 12-10h28v40H20z" fill="'+S.c+'"/>');
+  if(look.shirt==='stripes')o.push('<path d="M20 94h80M20 103h80M20 112h80" stroke="#E24B4A" stroke-width="4"/>');
+  if(look.shirt==='star')o.push('<path d="M60 95l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FAC775"/>');
+  if(look.shirt==='moon')o.push('<circle cx="60" cy="102" r="8" fill="#FAEEDA"/><circle cx="64" cy="99" r="7" fill="'+S.c+'"/>');
+  o.push('</g><path d="M22 82c4-2 9-2 14 0M84 82c4-2 9-2 14 0" stroke="'+S.c+'" stroke-width="9" stroke-linecap="round"/>')}
+ o.push('<circle cx="45" cy="56" r="15" fill="'+P.y+'" opacity=".55"/><circle cx="75" cy="56" r="15" fill="'+P.y+'" opacity=".55"/>');
+ const E=look.eyes,eye=(x)=>{if(E==='sleepy')return '<circle cx="'+x+'" cy="56" r="11" fill="#FAEEDA"/><circle cx="'+x+'" cy="59" r="5" fill="#2C2C2A"/><path d="M'+(x-11)+' 55a11 11 0 0 1 22 0z" fill="'+P.b+'"/><path d="M'+(x-11)+' 55h22" stroke="#2C2C2A" stroke-width="1.5"/>';
+  if(E==='stars')return '<circle cx="'+x+'" cy="56" r="11" fill="#FAEEDA"/><path d="M'+x+' 49l2 5 5 .5-4 3.5 1 5-4-2.6-4 2.6 1-5-4-3.5 5-.5z" fill="#EF9F27"/>';
+  if(E==='wink'&&x>60)return '<path d="M'+(x-9)+' 57q9 7 18 0" stroke="#2C2C2A" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  return '<circle cx="'+x+'" cy="56" r="11" fill="#FAEEDA"/><circle cx="'+(x+1.5)+'" cy="56" r="5.5" fill="#2C2C2A"/><circle cx="'+(x+3.5)+'" cy="53.5" r="1.8" fill="#fff"/>'};
+ o.push(eye(45)+eye(75));
+ if(E==='glasses')o.push('<circle cx="45" cy="56" r="13" fill="none" stroke="#2C2C2A" stroke-width="3"/><circle cx="75" cy="56" r="13" fill="none" stroke="#2C2C2A" stroke-width="3"/><path d="M58 55h4" stroke="#2C2C2A" stroke-width="3"/>');
+ const B=look.beak;if(B==='hook')o.push('<path d="M54 64h12q0 9-6 13q-2-5-6-13z" fill="#EF9F27"/><path d="M60 77q3-2 3-5" stroke="#BA7517" stroke-width="1.5" fill="none"/>');
+ else if(B==='smile')o.push('<path d="M54 64h12l-6 8z" fill="#EF9F27"/><path d="M50 76q10 7 20 0" stroke="#2C2C2A" stroke-width="2" fill="none" stroke-linecap="round"/>');
+ else if(B==='gold')o.push('<path d="M53 63h14l-7 11z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5"/><circle cx="57" cy="66" r="1.3" fill="#fff"/>');
+ else o.push('<path d="M55 64h10l-5 8z" fill="#EF9F27"/>');
+ const H=look.hat;if(H==='cap')o.push('<path d="M38 33q22-20 44 0z" fill="#E24B4A"/><path d="M78 31q16 0 20 6l-22 0z" fill="#A32D2D"/><circle cx="60" cy="20" r="2.5" fill="#FAEEDA"/>');
+ else if(H==='beanie')o.push('<path d="M37 36q23-30 46 0z" fill="#1D9E75"/><rect x="36" y="31" width="48" height="8" rx="4" fill="#9FE1CB"/><circle cx="60" cy="10" r="6" fill="#9FE1CB"/>');
+ else if(H==='top')o.push('<rect x="36" y="30" width="48" height="5" rx="2" fill="#0b0b0b"/><rect x="45" y="6" width="30" height="26" fill="#0b0b0b"/><rect x="45" y="24" width="30" height="5" fill="#E24B4A"/>');
+ else if(H==='crown')o.push('<path d="M42 34V16l9 9 9-13 9 13 9-9v18z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5"/><circle cx="60" cy="27" r="2.5" fill="#E24B4A"/>');
+ else if(H==='witch')o.push('<path d="M32 34h56l-4-5H36z" fill="#26215C"/><path d="M42 30q10-6 16-28q6 12 22 28z" fill="#3C3489"/><path d="M44 27h34" stroke="#FAC775" stroke-width="3"/>');
+ o.push('</svg>');return o.join('')}
+function cleanLook(l){const r={};ORDER.forEach(k=>{const v=l&&l[k];r[k]=typeof v==='string'&&CAT[k].items[v]?v:DEFAULT_LOOK[k]});return r}
+
+
+const cfg=window.UHU_CONFIG||{};
+const cloud=!!(cfg.url&&cfg.anonKey);
+const LSK={sess:'uhu-session',me:'uhu-me',demo:'uhu-demo-db'};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ---------- demomodus: samme funksjoner som i databasen, lagret lokalt ---------- */
+function demoDB(){return ls.get(LSK.demo)||{fam:{},prof:{},gifts:[]}}
+function uuid(){return (crypto.randomUUID?crypto.randomUUID():'p'+Date.now().toString(36)+Math.random().toString(36).slice(2))}
+function err(code){const e=new Error(code);e.code=code;return e}
+const demo={
+ uhu_create_family(){const d=demoDB();let c;do{const r=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();c=r.slice(0,4)+'-'+r.slice(4,8)+'-'+r.slice(8,12)}while(d.fam[c]);d.fam[c]=1;ls.set(LSK.demo,d);return c},
+ uhu_family_exists(a){return !!demoDB().fam[String(a.p_code).toUpperCase()]},
+ uhu_list_profiles(a){const d=demoDB(),f=String(a.p_code).toUpperCase();return Object.entries(d.prof).filter(([,p])=>p.family===f).map(([id,p])=>({id,nick:p.nick,look:p.data.look||null,has_pin:!!p.pin,pub:p.data.pub||{}})).sort((x,y)=>x.nick.localeCompare(y.nick,'no'))},
+ _check(d,a,id){const p=d.prof[id];if(!p||p.family!==String(a.p_code).toUpperCase())throw err('ukjent-profil');if(p.pin&&p.pin!==a.p_pin)throw err('feil-pin');return p},
+ uhu_create_profile(a){const d=demoDB(),f=String(a.p_code).toUpperCase();if(!d.fam[f])throw err('ukjent-familie');if(Object.values(d.prof).filter(p=>p.family===f).length>=12)throw err('for-mange');const id=uuid();d.prof[id]={family:f,nick:String(a.p_nick).slice(0,16),pin:a.p_pin||null,data:a.p_data||{},updated:Date.now()};ls.set(LSK.demo,d);return id},
+ uhu_get_profile(a){const d=demoDB(),p=demo._check(d,a,a.p_id);return{id:a.p_id,nick:p.nick,data:p.data,updated:p.updated}},
+ uhu_save_profile(a){const d=demoDB(),p=demo._check(d,a,a.p_id);p.nick=String(a.p_nick).slice(0,16);p.data=a.p_data;p.updated=Date.now();ls.set(LSK.demo,d);return p.updated},
+ uhu_send_gift(a){const d=demoDB();demo._check(d,a,a.p_from);const t=d.prof[a.p_to];if(!t||t.family!==String(a.p_code).toUpperCase())throw err('ukjent-mottaker');d.gifts.push({to:a.p_to,game:a.p_game,amount:a.p_amount,claimed:false});ls.set(LSK.demo,d)},
+ uhu_claim_gifts(a){const d=demoDB();demo._check(d,a,a.p_id);let s=0;d.gifts.forEach(g=>{if(g.to===a.p_id&&g.game===a.p_game&&!g.claimed){g.claimed=true;s+=g.amount}});ls.set(LSK.demo,d);return s},
+ uhu_delete_profile(a){const d=demoDB();demo._check(d,a,a.p_id);delete d.prof[a.p_id];ls.set(LSK.demo,d)}
+};
+
+async function rpc(fn,args){
+ if(!cloud){await new Promise(r=>setTimeout(r,30));return demo[fn](args||{})}
+ const r=await fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'apikey':cfg.anonKey,'Content-Type':'application/json'},/^eyJ/.test(cfg.anonKey)?{'Authorization':'Bearer '+cfg.anonKey}:{}),body:JSON.stringify(args||{})});
+ const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+ if(!r.ok){const m=(j&&(j.message||j.hint))||('http-'+r.status);const known=['feil-pin','ukjent-profil','ukjent-familie','for-mange','pin-format','ukjent-mottaker','for-stor'].find(k=>String(m).includes(k));throw err(known||'nett')}
+ return j}
+
+/* ---------- økt og egen profil ---------- */
+const sess=()=>ls.get(LSK.sess)||{};
+function setSess(s){ls.set(LSK.sess,s)}
+let me=ls.get(LSK.me);
+if(me&&me.id!==sess().pid)me=null;
+const listeners=[];
+function emit(){listeners.forEach(f=>{try{f(me)}catch(e){}})}
+function freshData(look){return{look:cleanLook(look),owned:startOwned(),games:{},pub:{}}}
+function normData(d){d=d&&typeof d==='object'?d:{};const owned={};ORDER.forEach(k=>{const a=Array.isArray(d.owned&&d.owned[k])?d.owned[k].filter(v=>CAT[k].items[v]):[];owned[k]=[...new Set([...CAT[k].start,...a])]});const look=cleanLook(d.look);ORDER.forEach(k=>{if(!owned[k].includes(look[k]))look[k]=CAT[k].start[0]});
+ return{look,owned,games:d.games&&typeof d.games==='object'?d.games:{},pub:d.pub&&typeof d.pub==='object'?d.pub:{}}}
+
+let pushTimer=null,pushing=Promise.resolve();
+function cacheMe(dirty){if(!me)return;if(dirty)me.dirty=true;ls.set(LSK.me,me)}
+function schedulePush(){clearTimeout(pushTimer);pushTimer=setTimeout(push,700)}
+function push(){if(!me||!me.dirty)return pushing;const s=sess(),snap=JSON.parse(JSON.stringify(me));
+ pushing=pushing.then(()=>rpc('uhu_save_profile',{p_code:s.family,p_id:snap.id,p_pin:s.pin||null,p_nick:snap.nick,p_data:snap.data})).then(t=>{if(me&&me.id===snap.id&&JSON.stringify(me.data)===JSON.stringify(snap.data)&&me.nick===snap.nick){me.dirty=false;me.updated=+t||Date.now();cacheMe(false)}Uhu.online=true}).catch(e=>{Uhu.online=false;Uhu.lastError=e.code});return pushing}
+window.addEventListener('pagehide',()=>{if(me&&me.dirty)push()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&me&&me.dirty)push()});
+
+const Uhu={
+ CAT,ORDER,DEFAULT_LOOK,owlSVG,cleanLook,startOwned,
+ cloud,online:null,lastError:null,
+ hubUrl:null,
+ family(){return sess().family||null},
+ async createFamily(){const c=await rpc('uhu_create_family');setSess({family:c});return c},
+ async joinFamily(code){code=String(code||'').toUpperCase().replace(/[^0-9A-F]/g,'');if(code.length!==12)return false;const c=code.slice(0,4)+'-'+code.slice(4,8)+'-'+code.slice(8);const ok=await rpc('uhu_family_exists',{p_code:c});if(ok)setSess({family:c});return ok},
+ leaveFamily(){ls.del(LSK.sess);ls.del(LSK.me);me=null;emit()},
+ async listProfiles(){const f=Uhu.family();if(!f)return[];const l=await rpc('uhu_list_profiles',{p_code:f});return (l||[]).map(p=>({id:p.id,nick:String(p.nick||'').slice(0,16),look:cleanLook(p.look),has_pin:!!p.has_pin,pub:p.pub&&typeof p.pub==='object'?p.pub:{}}))},
+ async createProfile(nick,pin,look){const f=Uhu.family();const data=freshData(look);const id=await rpc('uhu_create_profile',{p_code:f,p_nick:nick,p_pin:pin||null,p_data:data});setSess({family:f,pid:id,pin:pin||null});me={id,nick,data,updated:Date.now(),dirty:false};cacheMe(false);emit();return me},
+ async login(id,pin){const f=Uhu.family();const r=await rpc('uhu_get_profile',{p_code:f,p_id:id,p_pin:pin||null});setSess({family:f,pid:id,pin:pin||null});me={id,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};cacheMe(false);emit();return me},
+ logout(){const f=Uhu.family();if(me&&me.dirty)push();setSess({family:f});ls.del(LSK.me);me=null;emit()},
+ me(){return me},
+ /* hent nyeste versjon fra databasen; lokale endringer som ikke er sendt, vinner */
+ async refresh(){const s=sess();if(!s.pid)return null;try{const r=await rpc('uhu_get_profile',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null});Uhu.online=true;
+   if(me&&me.dirty){await push();return me}
+   me={id:s.pid,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};cacheMe(false);emit();return me}
+  catch(e){Uhu.online=false;if(e.code==='feil-pin'||e.code==='ukjent-profil'){Uhu.logout();return null}if(me)me.data=normData(me.data);return me}},
+ save(changes){if(!me)return;if(changes){if('nick'in changes)me.nick=String(changes.nick).slice(0,16);if(changes.look)me.data.look=cleanLook(changes.look)}me.data=normData(me.data);cacheMe(true);schedulePush();emit()},
+ game(id){if(!me)return null;return me.data.games[id]||null},
+ saveGame(id,data,pub){if(!me)return;me.data.games[id]=data;if(pub)me.data.pub[id]=pub;cacheMe(true);schedulePush()},
+ flush(){clearTimeout(pushTimer);return push()},
+ async sendGift(to,game,amount){const s=sess();await rpc('uhu_send_gift',{p_code:s.family,p_from:s.pid,p_pin:s.pin||null,p_to:to,p_game:game,p_amount:amount})},
+ async claimGifts(game){const s=sess();if(!s.pid)return 0;try{return +(await rpc('uhu_claim_gifts',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:game}))||0}catch(e){return 0}},
+ async deleteMe(){const s=sess();await rpc('uhu_delete_profile',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null});setSess({family:s.family});ls.del(LSK.me);me=null;emit()},
+ onChange(f){listeners.push(f)},
+ errText(e){const c=e&&e.code;return c==='feil-pin'?'Feil PIN. Prøv igjen.':c==='for-mange'?'Familien har allerede 12 ugler.':c==='ukjent-familie'?'Fant ikke den familiekoden.':c==='pin-format'?'PIN må være fire tall.':c==='nett'?'Får ikke kontakt med Uhu. Sjekk nettet og prøv igjen.':'Noe gikk galt. Prøv igjen.'}
+};
+window.Uhu=Uhu;
+})();

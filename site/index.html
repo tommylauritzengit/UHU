@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Uhu</title>
+<meta name="description" content="Uhu er familiens spillplattform med ugler: lag din egen ugle og spill ugle-spill.">
+<meta name="theme-color" content="#0b1030">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Uhu">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1030;--panel:#161c42;--panel2:#20285a;--ink:#FAEEDA;--soft:#c3bdd6;--gold:#FAC775;--line:rgba(250,199,117,.28);--red:#F09595}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Fredoka',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+.page{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(4vw,16px) max(28px,env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px}
+.logo{display:flex;align-items:center;gap:10px;font-size:28px;font-weight:600;color:var(--gold);line-height:1}
+.logo img{width:42px;height:42px;border-radius:11px}
+.me{display:flex;align-items:center;gap:8px;background:rgba(22,28,66,.85);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 4px;min-height:48px;cursor:pointer}
+.mini{width:40px;height:40px;border-radius:50%;background:var(--panel2);overflow:hidden;display:grid;place-items:center;flex:none}
+.mini svg{width:40px;height:40px}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 16px;cursor:pointer}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#3a2203;font-weight:500}
+.btn.danger{border-color:rgba(240,149,149,.5);color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.me:focus-visible,input:focus-visible,.card:focus-visible,.opt:focus-visible,.pick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+.err{color:var(--red);font-size:14px;min-height:1.2em;margin:6px 0 0}
+input.txt{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:50px;padding:0 14px;font-size:18px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<style>
+.center{min-height:calc(100vh - 120px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px 0}
+.center h1{margin:0;font-size:clamp(32px,7vw,52px);line-height:1.05;font-weight:600;text-wrap:balance}
+.center p{margin:0;color:var(--soft);max-width:440px}
+.bigOwl{width:150px;height:150px}
+.stack{display:flex;flex-direction:column;gap:10px;width:min(340px,100%)}
+.code{font-size:32px;letter-spacing:3px;color:var(--gold);background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:12px 18px;font-variant-numeric:tabular-nums}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,140px);justify-content:center;gap:12px;width:min(760px,100%)}
+.pick{background:rgba(22,28,66,.9);border:1px solid var(--line);border-radius:18px;padding:10px 8px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:17px}
+.pick svg{width:96px;height:96px}
+.pick small{color:var(--soft);font-size:12px}
+.pick.add{border-style:dashed;justify-content:center;color:var(--gold)}
+.pick.add span{font-size:46px;line-height:1}
+.demo{position:relative;z-index:1;text-align:center;font-size:12px;color:#3a2203;background:var(--gold);padding:4px 8px}
+</style>
+<div class="demo" id="demoBar" hidden>Demomodus: lagres bare på denne enheten. Fyll inn config.js for å koble til databasen.</div>
+<div class="page">
+  <header class="top">
+    <div class="logo"><img src="icons/icon-180.png" alt="">Uhu</div>
+    <button class="me" id="meBtn" hidden aria-label="Meny for ugla di"><span class="mini" id="meMini"></span><span id="meName"></span></button>
+  </header>
+
+  <!-- 1: familie -->
+  <section id="scrFam" class="center" hidden>
+    <div class="bigOwl" id="famOwl"></div>
+    <h1>Velkommen til Uhu</h1>
+    <p>Uhu er familiens ugle-plattform. Først kobler vi denne enheten til familien deres.</p>
+    <div class="stack" id="famStart">
+      <button class="btn pri" id="famNew">Lag ny familie</button>
+      <button class="btn" id="famHave">Vi har allerede en familiekode</button>
+    </div>
+    <form class="stack" id="famJoin" hidden>
+      <input class="txt" id="famCode" placeholder="ABCD-1234-EF56" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiekode">
+      <button class="btn pri" type="submit">Koble til</button>
+      <button class="btn" type="button" id="famBack">Tilbake</button>
+      <p class="err" id="famErr"></p>
+    </form>
+    <div class="stack" id="famMade" hidden>
+      <p>Dette er familiekoden deres. Skriv den ned. Den trengs for å koble flere iPader til familien.</p>
+      <div class="code" id="famShow"></div>
+      <button class="btn pri" id="famGo">Jeg har skrevet den ned</button>
+    </div>
+  </section>
+
+  <!-- 2: velg ugle -->
+  <section id="scrPick" class="center" hidden>
+    <h1>Hvem skal spille?</h1>
+    <div class="picks" id="picks"></div>
+    <p class="err" id="pickErr"></p>
+  </section>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:24px 0 18px}
+.hero h1{margin:0;font-size:clamp(30px,6vw,48px);line-height:1.05;font-weight:600;text-wrap:balance}
+.hero p{margin:8px 0 0;color:var(--soft);max-width:520px}
+.heroOwl{width:clamp(110px,22vw,170px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2a336e,#161c42 70%);border:1px solid var(--line);display:grid;place-items:center;cursor:pointer;padding:0}
+.heroOwl svg{width:84%;height:84%}
+.search{display:flex;align-items:center;gap:10px;background:rgba(22,28,66,.9);border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:52px;max-width:560px}
+.search input{flex:1;background:none;border:0;outline:none;font-size:17px;min-height:50px}
+.sec{margin-top:28px}.sec h2{font-size:22px;font-weight:500;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;background:rgba(22,28,66,.92);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.card .art{aspect-ratio:16/10;display:block;background:#1b2250}.card .art svg{width:100%;height:100%;display:block}
+.card .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{margin:0;font-size:18px;font-weight:500;line-height:1.2}
+.card p{margin:0;font-size:14px;color:var(--soft);line-height:1.4;flex:1}
+.pill{align-self:flex-start;font-size:13px;border-radius:999px;padding:3px 10px;margin-top:4px}
+.pill.live{background:var(--gold);color:#3a2203;font-weight:500}.pill.soon{background:rgba(250,238,218,.1);color:var(--soft)}
+.card.soon .art{opacity:.7}
+.owls{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.owlc{background:rgba(22,28,66,.85);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+.owlc svg{width:72px;height:72px}.owlc div{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.heroOwl{display:none}}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card h3{font-size:16px}.card p{display:none}}
+</style>
+  <!-- 3: plattformen -->
+  <section id="scrHub" hidden>
+    <div class="hero">
+      <div><h1 id="hello">Hei!</h1><p>Velg et spill, eller gjør ugla di enda finere. Nye spill flyr inn etter hvert.</p></div>
+      <button class="heroOwl" id="heroOwl" aria-label="Endre ugla di"></button>
+    </div>
+    <label class="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="#FAC775" stroke-width="2"/><path d="M13 13l5 5" stroke="#FAC775" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Søk etter spill, for eksempel memory" autocomplete="off" aria-label="Søk etter spill"></label>
+    <section class="sec"><h2>Spill</h2><div class="grid" id="games"></div><p class="note" id="noGames" hidden>Ingen spill heter det ennå. Prøv et annet ord.</p></section>
+    <section class="sec" id="owlSec" hidden><h2>Familiens ugler</h2><div class="owls" id="owls"></div></section>
+    <p class="note" id="syncNote"></p>
+  </section>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;z-index:10;background:rgba(5,8,25,.78);display:none;align-items:flex-end;justify-content:center}
+.dlg.on{display:flex}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:22px 22px 0 0;width:min(720px,100%);max-height:94vh;overflow-y:auto;padding:16px 16px max(18px,env(safe-area-inset-bottom))}
+@media(min-width:720px){.dlg{align-items:center}.sheet{border-radius:22px}}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sh h2{margin:0;font-size:24px;font-weight:600;color:var(--gold);line-height:1.1}
+.ed{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;margin-top:12px}
+.prev{background:radial-gradient(circle at 50% 40%,#2a336e,#11173a 72%);border-radius:18px;aspect-ratio:1;display:grid;place-items:center}
+.prev svg{width:90%;height:90%}
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.fld small{color:var(--soft)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs .btn{flex:none;min-height:38px;padding:0 12px;font-size:15px}
+.tabs .btn.sel{background:var(--gold);color:#3a2203;border-color:var(--gold)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
+.opt{position:relative;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:6px 4px 8px;cursor:pointer;text-align:center;font-size:13px;line-height:1.2}
+.opt svg{width:64px;height:64px;display:block;margin:0 auto 4px}
+.opt.sel{border-color:var(--gold)}.opt.lock{cursor:default;opacity:.45}
+.opt .lk{position:absolute;top:6px;right:6px;font-size:11px;background:rgba(250,238,218,.15);border-radius:999px;padding:1px 6px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.menu{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin:14px 0}
+.pad button{height:64px;border-radius:16px;font-size:26px}
+.dots{display:flex;gap:12px;justify-content:center;margin-top:10px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold)}
+.dots i.on{background:var(--gold)}
+@media(max-width:600px){.ed{grid-template-columns:1fr}.prev{width:170px;margin:0 auto}}
+</style>
+<div class="dlg" id="dEd" role="dialog" aria-modal="true" aria-labelledby="edT">
+  <div class="sheet">
+    <div class="sh"><h2 id="edT">Din ugle</h2><button class="btn" data-x>Lukk</button></div>
+    <div class="ed">
+      <div class="prev" id="prev"></div>
+      <div>
+        <div class="fld"><label for="nick">Kallenavn</label><input class="txt" id="nick" maxlength="16" placeholder="Natteugla" autocomplete="off"><small>Ditt ekte navn eller et ugle-navn. Familien kan se det.</small></div>
+        <div class="fld" id="pinFld"><label for="pin">PIN (valgfritt)</label><input class="txt" id="pin" inputmode="numeric" maxlength="4" placeholder="4 tall" autocomplete="off"><small>Med PIN kan ingen andre spille som deg. La feltet stå tomt for å slippe.</small></div>
+        <p class="err" id="edErr"></p>
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <div class="opts" id="opts"></div>
+        <p class="note">Låste ting kan vinnes i spillene etter hvert.</p>
+      </div>
+    </div>
+    <div class="acts"><button class="btn pri" id="edSave">Lagre ugla</button></div>
+  </div>
+</div>
+<div class="dlg" id="dMenu" role="dialog" aria-modal="true" aria-labelledby="menuT">
+  <div class="sheet">
+    <div class="sh"><h2 id="menuT">Ugla di</h2><button class="btn" data-x>Lukk</button></div>
+    <div class="menu">
+      <button class="btn pri" id="mEdit">Endre ugla</button>
+      <button class="btn" id="mSwitch">Bytt ugle</button>
+      <p class="note">Familiekode: <b id="mCode"></b>. Bruk den for å koble flere iPader til familien.</p>
+      <p class="note" id="mMode"></p>
+      <button class="btn danger" id="mDel">Slett ugla mi</button>
+      <button class="btn danger" id="mLeave">Koble denne enheten fra familien</button>
+    </div>
+  </div>
+</div>
+<div class="dlg" id="dPin" role="dialog" aria-modal="true" aria-labelledby="pinT">
+  <div class="sheet" style="width:min(380px,100%)">
+    <div class="sh"><h2 id="pinT">Skriv PIN</h2><button class="btn" data-x>Avbryt</button></div>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad"></div>
+    <p class="err" id="pinErr" style="text-align:center"></p>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="uhu.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const U=window.Uhu;
+
+/* ====== SPILLREGISTER: legg til nye spill her ======
+   status 'live' + file: spillet ligger i games/<id>/index.html i denne mappen.
+   status 'soon': vises som "Kommer snart". art: tegning fra ART. */
+const GAMES=[
+ {id:'ugletyven',title:'Ugletyven',desc:'Fly gjennom natta, stjel gull og kom deg hjem til ungene før soloppgang.',status:'live',file:'games/ugletyven/index.html',art:'thief',tags:'tyv gull fly natt'},
+ {id:'stabletarn',title:'Uglebarnas stabletårn',desc:'Hjelp ugleungene å stable et tårn som når helt opp til månen.',status:'soon',art:'stack',tags:'stable tårn klosser barn'},
+ {id:'diskoparty',title:'Ugletantes diskoparty',desc:'Dans i takt med ugletante på det glitrende diskoparty i eika.',status:'soon',art:'disco',tags:'disko dans musikk rytme tante'},
+ {id:'memory',title:'Memory med ugler',desc:'Snu kortene og finn ugleparene. Hvem husker best?',status:'soon',art:'memory',tags:'memory huske kort par'}
+];
+const ART={
+ thief:'<svg viewBox="0 0 160 100"><rect width="160" height="100" fill="#1a1f3a"/><circle cx="128" cy="24" r="12" fill="#FAEEDA"/><circle cx="123" cy="20" r="11" fill="#1a1f3a"/><path d="M0 100V74h22v-8h18v34zM44 100V70l14-10 14 10v30zM78 100V78h26v22zM108 100V66h20v34zM132 100V76h28v24z" fill="#2C2C2A"/><path d="M118 66l-30 -40 8-2z" fill="rgba(250,199,117,.35)"/><g transform="translate(58 44) rotate(-8)"><ellipse cx="-14" cy="2" rx="6" ry="12" fill="#854F0B"/><ellipse cx="14" cy="2" rx="6" ry="12" fill="#854F0B"/><ellipse cx="0" cy="0" rx="13" ry="16" fill="#BA7517"/><rect x="-13" y="-10" width="26" height="8" fill="#2C2C2A"/><circle cx="-6" cy="-6" r="4" fill="#FAEEDA"/><circle cx="6" cy="-6" r="4" fill="#FAEEDA"/><path d="M-2 0h4l-2 4z" fill="#EF9F27"/></g><circle cx="88" cy="56" r="5" fill="#EF9F27"/><circle cx="100" cy="46" r="5" fill="#EF9F27"/><circle cx="112" cy="40" r="5" fill="#EF9F27"/></svg>',
+ stack:'<svg viewBox="0 0 160 100"><rect width="160" height="100" fill="#1b2250"/><circle cx="130" cy="22" r="11" fill="#FAEEDA"/><rect x="46" y="84" width="68" height="12" rx="2" fill="#5DCAA5"/><rect x="52" y="72" width="60" height="12" rx="2" fill="#F0997B"/><rect x="56" y="60" width="52" height="12" rx="2" fill="#FAC775"/><rect x="61" y="48" width="44" height="12" rx="2" fill="#85B7EB"/><rect x="66" y="36" width="36" height="12" rx="2" fill="#ED93B1"/><g transform="translate(84 24)"><ellipse cx="0" cy="0" rx="9" ry="11" fill="#BA7517"/><path d="M-8-7l-2-7 6 4zM8-7l2-7-6 4z" fill="#BA7517"/><circle cx="-4" cy="-2" r="3.5" fill="#FAEEDA"/><circle cx="4" cy="-2" r="3.5" fill="#FAEEDA"/><circle cx="-3.5" cy="-2" r="1.6" fill="#2C2C2A"/><circle cx="4.5" cy="-2" r="1.6" fill="#2C2C2A"/><path d="M-1.5 2h3l-1.5 3z" fill="#EF9F27"/></g></svg>',
+ disco:'<svg viewBox="0 0 160 100"><rect width="160" height="100" fill="#26215C"/><path d="M80 12L30 100h18L80 18zM80 12l50 88h-18L80 18z" fill="rgba(237,147,177,.25)"/><path d="M80 12L60 100h10zM80 12l20 88H90z" fill="rgba(133,183,235,.25)"/><line x1="80" y1="0" x2="80" y2="8" stroke="#D3D1C7"/><circle cx="80" cy="16" r="9" fill="#D3D1C7"/><path d="M71 16h18M80 7v18M73 11h14M73 21h14" stroke="#888780" stroke-width=".8"/><g transform="translate(80 70)"><ellipse cx="-17" cy="-2" rx="7" ry="14" fill="#993556" transform="rotate(-30)"/><ellipse cx="17" cy="-2" rx="7" ry="14" fill="#993556" transform="rotate(30)"/><ellipse cx="0" cy="0" rx="15" ry="18" fill="#D4537E"/><ellipse cx="0" cy="6" rx="9" ry="9" fill="#F4C0D1"/><circle cx="-6" cy="-6" r="5" fill="#FAEEDA"/><circle cx="6" cy="-6" r="5" fill="#FAEEDA"/><circle cx="-6" cy="-6" r="2.2" fill="#2C2C2A"/><circle cx="6" cy="-6" r="2.2" fill="#2C2C2A"/><path d="M-2 0h4l-2 4z" fill="#EF9F27"/><path d="M-12-20q12-10 24 0" stroke="#FAC775" stroke-width="3" fill="none"/></g><circle cx="24" cy="30" r="2" fill="#FAC775"/><circle cx="136" cy="40" r="2" fill="#85B7EB"/><circle cx="120" cy="20" r="1.6" fill="#ED93B1"/></svg>',
+ memory:'<svg viewBox="0 0 160 100"><rect width="160" height="100" fill="#0C447C"/><g fill="#185FA5" stroke="#85B7EB" stroke-width="1.5"><rect x="14" y="12" width="28" height="36" rx="4"/><rect x="50" y="12" width="28" height="36" rx="4"/><rect x="118" y="12" width="28" height="36" rx="4"/><rect x="14" y="54" width="28" height="36" rx="4"/><rect x="82" y="54" width="28" height="36" rx="4"/><rect x="118" y="54" width="28" height="36" rx="4"/></g><g fill="#FAEEDA"><rect x="82" y="12" width="28" height="36" rx="4"/><rect x="50" y="54" width="28" height="36" rx="4"/></g><g id="mf"><ellipse cx="96" cy="32" rx="9" ry="11" fill="#BA7517"/><circle cx="92" cy="29" r="3.2" fill="#FAEEDA"/><circle cx="100" cy="29" r="3.2" fill="#FAEEDA"/><circle cx="92" cy="29" r="1.5" fill="#2C2C2A"/><circle cx="100" cy="29" r="1.5" fill="#2C2C2A"/><path d="M94.5 33h3l-1.5 3z" fill="#EF9F27"/></g><use href="#mf" x="-32" y="42"/></svg>'
+};
+
+
+/* ====== skjermer ====== */
+function show(id){['scrFam','scrPick','scrHub'].forEach(s=>$(s).hidden=s!==id);$('meBtn').hidden=id!=='scrHub'}
+function openDlg(id){$(id).classList.add('on')}
+function closeDlg(id){$(id).classList.remove('on')}
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const d=b.closest('.dlg');if(d.id==='dEd'&&!U.me())return show('scrPick'),closeDlg('dEd');closeDlg(d.id)});
+$('demoBar').hidden=U.cloud;
+
+/* ====== familie ====== */
+$('famOwl').innerHTML=U.owlSVG(U.DEFAULT_LOOK);
+$('famNew').onclick=async()=>{$('famNew').disabled=true;try{const c=await U.createFamily();$('famShow').textContent=c;$('famStart').hidden=true;$('famMade').hidden=false}catch(e){$('famErr').textContent=U.errText(e);$('famJoin').hidden=false;$('famStart').hidden=true}finally{$('famNew').disabled=false}};
+$('famHave').onclick=()=>{$('famStart').hidden=true;$('famJoin').hidden=false;$('famErr').textContent='';$('famCode').focus()};
+$('famBack').onclick=()=>{$('famStart').hidden=false;$('famJoin').hidden=true};
+$('famCode').oninput=()=>$('famErr').textContent='';
+$('famJoin').onsubmit=async e=>{e.preventDefault();try{const ok=await U.joinFamily($('famCode').value);if(!ok){$('famErr').textContent='Fant ikke den familiekoden. Sjekk at alle tolv tegnene er med.';return}route()}catch(er){$('famErr').textContent=U.errText(er)}};
+$('famGo').onclick=()=>route();
+
+/* ====== velg ugle ====== */
+let pickList=[];
+async function renderPicks(){const P=$('picks');P.textContent='';$('pickErr').textContent='';
+ try{pickList=await U.listProfiles()}catch(e){$('pickErr').textContent=U.errText(e);pickList=[]}
+ pickList.forEach(p=>{const b=el('button','pick');const s=el('span');s.innerHTML=U.owlSVG(p.look);b.append(s,el('div',null,p.nick));if(p.has_pin)b.appendChild(el('small',null,'Med PIN'));b.onclick=()=>choose(p);P.appendChild(b)});
+ const a=el('button','pick add');a.append(el('span',null,'+'),el('div',null,'Ny ugle'));a.onclick=()=>openEditor(true);P.appendChild(a)}
+async function choose(p){if(p.has_pin){askPin(p);return}try{await U.login(p.id,null);route()}catch(e){$('pickErr').textContent=U.errText(e)}}
+
+/* ====== PIN ====== */
+let pinFor=null,pinVal='';
+function askPin(p){pinFor=p;pinVal='';$('pinT').textContent='PIN for '+p.nick;$('pinErr').textContent='';dots();openDlg('dPin')}
+function dots(){[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i<pinVal.length))}
+['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{const b=el('button','btn',k);if(!k){b.style.visibility='hidden'}b.onclick=async()=>{if(k==='⌫'){pinVal=pinVal.slice(0,-1);dots();return}if(pinVal.length>=4)return;pinVal+=k;dots();$('pinErr').textContent='';
+ if(pinVal.length===4){try{await U.login(pinFor.id,pinVal);closeDlg('dPin');route()}catch(e){$('pinErr').textContent=U.errText(e);pinVal='';setTimeout(dots,250)}}};$('pad').appendChild(b)});
+
+/* ====== redigering ====== */
+let draft=null,tab='plumage',creating=false;
+function openEditor(isNew){creating=isNew;const m=U.me();draft=isNew?{nick:'',look:{...U.DEFAULT_LOOK},owned:U.startOwned()}:{nick:m.nick,look:{...m.data.look},owned:JSON.parse(JSON.stringify(m.data.owned))};
+ $('nick').value=draft.nick;$('pin').value='';$('pinFld').hidden=!isNew;$('edErr').textContent='';$('edT').textContent=isNew?'Lag ny ugle':'Endre ugla';$('edSave').textContent=isNew?'Fly inn i Uhu':'Lagre ugla';tab='plumage';renderEd();openDlg('dEd')}
+function renderEd(){$('prev').innerHTML=U.owlSVG(draft.look);const T=$('tabs');T.textContent='';
+ U.ORDER.forEach(k=>{const b=el('button','btn'+(tab===k?' sel':''),U.CAT[k].label);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(tab===k));b.onclick=()=>{tab=k;renderEd()};T.appendChild(b)});
+ const O=$('opts');O.textContent='';Object.entries(U.CAT[tab].items).forEach(([v,it])=>{const own=draft.owned[tab].includes(v);const b=el('button','opt'+(draft.look[tab]===v?' sel':'')+(own?'':' lock'));const s=el('span');s.innerHTML=U.owlSVG({...draft.look,[tab]:v});b.append(s,el('div',null,it.n));if(!own){b.appendChild(el('span','lk','Låst'));b.setAttribute('aria-disabled','true')}b.onclick=()=>{if(!own)return;draft.look[tab]=v;renderEd()};O.appendChild(b)})}
+$('nick').oninput=$('pin').oninput=()=>$('edErr').textContent='';
+$('edSave').onclick=async()=>{const n=$('nick').value.trim(),pin=$('pin').value.trim();if(!n){$('edErr').textContent='Gi ugla et kallenavn først.';$('nick').focus();return}
+ if(creating&&pin&&!/^\d{4}$/.test(pin)){$('edErr').textContent='PIN må være fire tall, eller tomt.';return}
+ if(creating&&pickList.some(p=>p.nick.toLowerCase()===n.toLowerCase())){$('edErr').textContent='Det kallenavnet er allerede tatt i familien.';return}
+ $('edSave').disabled=true;try{if(creating)await U.createProfile(n,pin,draft.look);else U.save({nick:n,look:draft.look});closeDlg('dEd');route()}catch(e){$('edErr').textContent=U.errText(e)}finally{$('edSave').disabled=false}};
+
+/* ====== meny ====== */
+$('meBtn').onclick=()=>{$('mCode').textContent=U.family();$('mMode').textContent=U.cloud?'Ugla lagres i familiens database og følger med til alle enheter.':'Demomodus: ugla lagres bare på denne enheten.';resetArm();openDlg('dMenu')};
+$('heroOwl').onclick=()=>openEditor(false);
+$('mEdit').onclick=()=>{closeDlg('dMenu');openEditor(false)};
+$('mSwitch').onclick=()=>{closeDlg('dMenu');U.logout();route()};
+function arm(b,txt,fn){if(b.dataset.arm){fn();return}b.dataset.arm='1';b.dataset.t=b.textContent;b.textContent=txt;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=b.dataset.t}},4000)}
+function resetArm(){['mDel','mLeave'].forEach(i=>{const b=$(i);if(b.dataset.arm){delete b.dataset.arm;b.textContent=b.dataset.t}})}
+$('mDel').onclick=()=>arm($('mDel'),'Trykk igjen: ugla og alt den har samlet slettes',async()=>{try{await U.deleteMe();closeDlg('dMenu');route()}catch(e){$('mMode').textContent=U.errText(e)}});
+$('mLeave').onclick=()=>arm($('mLeave'),'Trykk igjen for å koble fra',()=>{U.leaveFamily();closeDlg('dMenu');route()});
+
+/* ====== plattformen ====== */
+function renderMe(){const m=U.me();if(!m)return;$('meName').textContent=m.nick;$('meMini').innerHTML=U.owlSVG(m.data.look);$('heroOwl').innerHTML=U.owlSVG(m.data.look);const h=new Date().getHours();$('hello').textContent=(h<5?'God natt':h<10?'God morgen':h<18?'Hei':'God kveld')+', '+m.nick+'!'}
+function renderGames(){const q=$('q').value.trim().toLowerCase();const G=$('games');G.textContent='';
+ const list=GAMES.filter(g=>!q||(g.title+' '+g.desc+' '+(g.tags||'')).toLowerCase().includes(q));
+ list.forEach(g=>{const live=g.status==='live';const c=el(live?'a':'div','card'+(live?'':' soon'));if(live)c.href=g.file||g.url;else c.setAttribute('aria-disabled','true');
+  const art=el('span','art');art.innerHTML=ART[g.art]||ART.thief;const b=el('div','body');b.append(el('h3',null,g.title),el('p',null,g.desc),el('span','pill '+(live?'live':'soon'),live?'Spill nå':'Kommer snart'));c.append(art,b);
+  if(live)c.addEventListener('click',()=>U.flush());G.appendChild(c)});$('noGames').hidden=list.length>0}
+$('q').addEventListener('input',renderGames);
+async function renderOwls(){try{const l=await U.listProfiles();const O=$('owls');O.textContent='';l.forEach(o=>{const c=el('div','owlc');const s=el('span');s.innerHTML=U.owlSVG(o.look);c.append(s,el('div',null,o.nick));O.appendChild(c)});$('owlSec').hidden=l.length<2}catch(e){}}
+function syncNote(){$('syncNote').textContent=!U.cloud?'Demomodus: ugla lagres bare på denne enheten.':U.online===false?'Får ikke kontakt med databasen akkurat nå. Endringer lagres når nettet er tilbake.':''}
+U.onChange(renderMe);
+
+/* ====== ruting ====== */
+async function route(){if(!U.family()){show('scrFam');$('famStart').hidden=false;$('famJoin').hidden=true;$('famMade').hidden=true;return}
+ if(!U.me()){show('scrPick');renderPicks();return}
+ show('scrHub');renderMe();renderGames();renderOwls();await U.refresh();if(!U.me())return route();renderMe();syncNote()}
+
+/* ====== STJERNEHIMMEL ====== */
+const sky=$('sky'),g=sky.getContext('2d');let SW,SH,starsA=[];const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sizeSky(){const r=Math.min(2,devicePixelRatio||1);SW=innerWidth;SH=innerHeight;sky.width=SW*r;sky.height=SH*r;g.setTransform(r,0,0,r,0,0);starsA=Array.from({length:Math.round(SW*SH/5000)},()=>({x:Math.random()*SW,y:Math.random()*SH*0.85,s:Math.random()*1.6+0.4,p:Math.random()*6}));if(still)drawSky(0)}
+function drawSky(t){const gr=g.createLinearGradient(0,0,0,SH);gr.addColorStop(0,'#070b24');gr.addColorStop(.7,'#121a4a');gr.addColorStop(1,'#1d2560');g.fillStyle=gr;g.fillRect(0,0,SW,SH);
+ starsA.forEach(s=>{g.globalAlpha=0.45+0.45*Math.sin(t*0.0015+s.p);g.fillStyle='#FAEEDA';g.fillRect(s.x,s.y,s.s,s.s)});g.globalAlpha=1;
+ const mx=SW*(SW<700?0.57:0.5),my=72,mr=16;g.save();g.beginPath();g.arc(mx,my,mr,0,7);g.clip();g.fillStyle='#FAEEDA';g.beginPath();g.rect(mx-mr,my-mr,mr*2,mr*2);g.arc(mx+8,my-5,mr*0.88,0,7,true);g.fill('evenodd');g.restore();
+ g.fillStyle='#060920';const base=SH;g.beginPath();g.moveTo(0,base);for(let x=0;x<=SW;x+=40)g.lineTo(x,base-40-Math.sin(x*0.013)*18-Math.sin(x*0.041)*10);g.lineTo(SW,base);g.fill();
+ const tx=SW*0.08;g.fillRect(tx-7,base-150,14,150);[[0,-170,44],[-30,-150,30],[30,-150,32]].forEach(([dx,dy,r])=>{g.beginPath();g.arc(tx+dx,base+dy,r,0,7);g.fill()});
+ const blink=Math.floor(t/3500)%5===0&&(t%3500)<160;if(!blink){g.fillStyle='#FAC775';g.beginPath();g.arc(tx-6,base-162,2.6,0,7);g.arc(tx+6,base-162,2.6,0,7);g.fill()}}
+function skyLoop(t){drawSky(t);requestAnimationFrame(skyLoop)}
+addEventListener('resize',sizeSky);sizeSky();if(!still)requestAnimationFrame(skyLoop);
+
+
+route();
+}
+</script>
+</body>
+</html>
