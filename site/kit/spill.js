@@ -104,6 +104,25 @@
       setTimeout(function () { box.classList.add('ut'); setTimeout(function () { box.remove(); }, 300); }, opts.ms || 2600);
     },
 
+    /* Kopier tekst til utklippstavla. Må kalles rett fra et trykk. Gir en Promise med true hvis det gikk. */
+    copy(text) {
+      function gammel() {
+        try {
+          const t = document.createElement('textarea');
+          t.value = text; t.setAttribute('readonly', '');
+          t.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+          document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy'); t.remove(); return !!ok;
+        } catch (e) { return false; }
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return gammel(); });
+        }
+      } catch (e) { /* prøver den gamle måten under */ }
+      return Promise.resolve(gammel());
+    },
+
     /* Papirkonfetti. Brukes når noe er verdt å feire: ny rekord, ny ting til ugla. */
     confetti(n) {
       if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return;

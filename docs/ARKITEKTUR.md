@@ -17,6 +17,7 @@ Alle spill bygges på `site/uhu.js` (kjernen), `site/kit/spill.js` (spillskallet
 - En **familie** har en tilfeldig kode på 12 tegn, for eksempel `5F57-A8A6-0B38`. Koden lagres på hver enhet som er koblet til familien.
 - En **ugle** (profil) tilhører en familie, har kallenavn og kan ha en firesifret PIN. PIN lagres kryptert (bcrypt via pgcrypto).
 - Enheten husker familiekode, valgt ugle og PIN i `localStorage` (nøkkelen `uhu-session`).
+- Familiekoden finnes igjen under **Familiekoden** i menyen til ugla og på «Hvem skal spille?». Der kan man kopiere koden, eller en ferdig invitasjon med adressen til Uhu og koden. Koden ligger aldri i en lenke. Den som blir invitert, kan lime inn hele invitasjonen der koden skal skrives.
 
 ## Data per ugle
 

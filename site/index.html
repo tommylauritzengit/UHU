@@ -57,15 +57,16 @@
       <button class="u-knapp u-knapp--papir" id="famHave" type="button">Vi har en familiekode</button>
     </div>
     <form class="stabel" id="famJoin" hidden>
-      <label class="u-merkelapp" for="famCode">Skriv familiekoden</label>
+      <label class="u-merkelapp" for="famCode">Skriv familiekoden, eller lim inn invitasjonen</label>
       <input class="u-felt" id="famCode" placeholder="ABCD-1234-EF56" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <button class="u-knapp" type="submit">Koble til</button>
       <button class="u-knapp u-knapp--papir" type="button" id="famBack">Tilbake</button>
     </form>
     <div class="stabel" id="famMade" hidden>
-      <p>Dette er familiekoden deres. Skriv den ned. Den trengs for å koble flere iPader til familien.</p>
+      <p>Dette er familiekoden deres. Den trengs for å koble flere iPader til familien. Du finner den igjen i menyen til ugla di.</p>
       <div class="u-kort kode" id="famShow"></div>
-      <button class="u-knapp" id="famGo" type="button">Jeg har skrevet den ned</button>
+      <button class="u-knapp" id="famGo" type="button">Videre</button>
+      <button class="u-knapp u-knapp--papir" id="famCopy" type="button">Kopier invitasjon</button>
     </div>
     <div class="u-snakk" id="famErr" role="alert" hidden></div>
   </section>
@@ -75,6 +76,7 @@
     <h1>Hvem skal spille?</h1>
     <div class="valg" id="picks"></div>
     <div class="u-snakk" id="pickErr" role="alert" hidden></div>
+    <button class="u-knapp u-knapp--liten u-knapp--papir" id="pickFam" type="button">Familiekoden</button>
   </section>
 
   <!-- 3: plattformen -->
@@ -119,6 +121,8 @@
 .verksted__felt{display:flex;flex-direction:column;gap:var(--u-luft-4)}
 .verksted__felt .u-smatt{margin-top:var(--u-luft-1)}
 .ark-meny{display:flex;flex-direction:column;gap:var(--u-luft-3);width:100%}
+.kode{user-select:all;-webkit-user-select:all;width:100%}
+.invitasjon{min-height:190px;padding:var(--u-luft-3);font-size:var(--u-t-s);line-height:1.4;resize:none}
 @media (max-width:600px){.verksted{grid-template-columns:1fr;justify-items:center}.verksted__felt{width:100%}}
 </style>
 <div class="u-ark-bak" id="dEd" hidden>
@@ -160,13 +164,30 @@
     <div class="ark-meny">
       <button class="u-knapp" id="mEdit" type="button">Endre ugla</button>
       <button class="u-knapp u-knapp--papir" id="mSwitch" type="button">Bytt ugle</button>
+      <button class="u-knapp u-knapp--bekk" id="mFam" type="button">Familiekoden</button>
     </div>
-    <p>Familiekoden deres er <span class="u-lapp u-lapp--gull" id="mCode"></span></p>
-    <p class="u-smatt">Bruk koden for å koble flere iPader til familien. <span id="mMode"></span></p>
+    <p class="u-smatt" id="mMode"></p>
     <div class="ark-meny">
       <button class="u-knapp u-knapp--liten u-knapp--fare" id="mDel" type="button">Slett ugla mi</button>
       <button class="u-knapp u-knapp--liten u-knapp--fare" id="mLeave" type="button">Koble denne enheten fra familien</button>
     </div>
+  </div>
+</div>
+
+<!-- Familiekoden: se den, kopier den, eller kopier en ferdig invitasjon -->
+<div class="u-ark-bak" id="dFam" hidden>
+  <div class="u-ark" role="dialog" aria-modal="true" aria-labelledby="famT">
+    <span class="u-teip u-teip--bekk"></span>
+    <button class="u-knapp u-knapp--rund u-knapp--papir u-ark__lukk" type="button" data-x aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="famT">Familiekoden</h2>
+    <div class="u-kort kode" id="fCode"></div>
+    <div class="ark-meny">
+      <button class="u-knapp" id="fInvite" type="button">Kopier invitasjon</button>
+      <button class="u-knapp u-knapp--papir" id="fCopy" type="button">Kopier bare koden</button>
+    </div>
+    <p class="u-smatt">Invitasjonen er en ferdig melding med adressen til Uhu og koden. Lim den inn i en melding til den som skal være med.</p>
+    <textarea class="u-felt invitasjon" id="fText" readonly aria-label="Invitasjonen som tekst" hidden></textarea>
+    <p class="u-smatt">Alle som har koden, kan bli med i familien og spille som ugler uten PIN. Del den bare med dem som skal være med.</p>
   </div>
 </div>
 
@@ -210,8 +231,20 @@ $('famNew').onclick=async()=>{$('famNew').disabled=true;try{const c=await U.crea
 $('famHave').onclick=()=>{$('famStart').hidden=true;$('famJoin').hidden=false;feil('famErr','');$('famCode').focus()};
 $('famBack').onclick=()=>{$('famStart').hidden=false;$('famJoin').hidden=true;feil('famErr','')};
 $('famCode').oninput=()=>feil('famErr','');
-$('famJoin').onsubmit=async e=>{e.preventDefault();try{const ok=await U.joinFamily($('famCode').value);if(!ok){feil('famErr','Fant ikke den familiekoden. Sjekk at alle tolv tegnene er med.');return}feil('famErr','');route()}catch(er){feil('famErr',U.errText(er))}};
+$('famJoin').onsubmit=async e=>{e.preventDefault();try{const ok=await U.joinFamily(finnKode($('famCode').value));if(!ok){feil('famErr','Fant ikke den familiekoden. Sjekk at alle tolv tegnene er med.');return}feil('famErr','');route()}catch(er){feil('famErr',U.errText(er))}};
 $('famGo').onclick=()=>route();
+$('famCopy').onclick=()=>kopier(invitasjon(),'Kopiert! Lim den inn i en melding.');
+
+/* ====== familiekoden: finn den igjen, kopier den, del den ====== */
+/* Hele invitasjonen kan limes inn der koden skal skrives. Da plukkes koden ut. */
+function finnKode(tekst){const m=String(tekst).toUpperCase().match(/[0-9A-F]{4}[\s-]?[0-9A-F]{4}[\s-]?[0-9A-F]{4}/);return m?m[0]:tekst}
+function invitasjon(){return 'Bli med i familien vår på Uhu!\n\n1. Åpne '+new URL('.',location.href).href+'\n2. Trykk «Vi har en familiekode»\n3. Skriv koden: '+U.family()+'\n\nSå lager du din egen ugle.'}
+function kopier(tekst,ok){U.ui.copy(tekst).then(gikk=>{if(gikk){U.ui.say(ok);return}
+ $('fCode').textContent=U.family();$('fText').value=tekst;$('fText').hidden=false;openDlg('dFam');$('fText').focus();$('fText').select();U.ui.say('Fikk ikke kopiert. Teksten står her, så du kan kopiere den selv.',{error:true,ms:4200})})}
+function openFam(){$('fCode').textContent=U.family();$('fText').hidden=true;openDlg('dFam')}
+$('fInvite').onclick=()=>kopier(invitasjon(),'Kopiert! Lim den inn i en melding.');
+$('fCopy').onclick=()=>kopier(U.family(),'Koden er kopiert!');
+$('pickFam').onclick=openFam;
 
 /* ====== velg ugle ====== */
 let pickList=[];
@@ -248,9 +281,10 @@ $('edSave').onclick=async()=>{const n=$('nick').value.trim(),pin=$('pin').value.
  $('edSave').disabled=true;try{if(creating)await U.createProfile(n,pin,draft.look);else U.save({nick:n,look:draft.look});closeDlg('dEd');route()}catch(e){feil('edErr',U.errText(e))}finally{$('edSave').disabled=false}};
 
 /* ====== menyen ====== */
-$('meBtn').onclick=()=>{$('mCode').textContent=U.family();$('mMode').textContent=U.cloud?'Ugla lagres i familiens database og følger med til alle enheter.':'Demomodus: ugla lagres bare på denne enheten.';resetArm();openDlg('dMenu')};
+$('meBtn').onclick=()=>{$('mMode').textContent=U.cloud?'Ugla lagres i familiens database og følger med til alle enheter.':'Demomodus: ugla lagres bare på denne enheten.';resetArm();openDlg('dMenu')};
 $('heroOwl').onclick=()=>openEditor(false);
 $('mEdit').onclick=()=>{closeDlg('dMenu');openEditor(false)};
+$('mFam').onclick=()=>{closeDlg('dMenu');openFam()};
 $('mSwitch').onclick=()=>{closeDlg('dMenu');U.logout();route()};
 /* Farlige knapper må trykkes to ganger. */
 function arm(b,txt,fn){if(b.dataset.arm){fn();return}b.dataset.arm='1';b.dataset.t=b.textContent;b.textContent=txt;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=b.dataset.t}},4000)}

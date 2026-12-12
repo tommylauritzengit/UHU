@@ -66,7 +66,7 @@ const spill = Uhu.startGame({
 | `spill.unlock('hat', 'crown')` | Gir ugla en ny ting fra katalogen, med konfetti |
 | `spill.exit()` | Sender ulagrede endringer og går til forsiden |
 
-Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti` direkte. Designguiden gjør det.
+Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti` direkte. Designguiden gjør det. `Uhu.ui.copy(tekst)` kopierer til utklippstavla og må kalles rett fra et trykk.
 
 ## Regler
 
