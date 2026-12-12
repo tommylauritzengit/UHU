@@ -46,6 +46,7 @@ Eksempler fra historikken:
 | Nye t-skjorter på uglene | Uhu 2.1 | Noe er penere, alt virker som før |
 | Familiekoden kan kopieres og deles | Uhu 2.2 | En ny småting |
 | Diskopartyet lagt ut | Diskoparty 1.0 | Første utgave |
+| Ny t-skjorte som vinnes i et spill | Uhu 2.4 | En ny småting i ugleverkstedet |
 | Dokumentasjonen oppdatert | Ingen | Spilleren merker ingenting |
 
 ## Slik skrives et innslag

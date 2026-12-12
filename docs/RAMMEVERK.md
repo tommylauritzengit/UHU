@@ -66,6 +66,7 @@ const spill = Uhu.startGame({
 | `spill.finish({ title, score, unit, record, text })` | Lagrer og viser resultatet. Gir `'again'` eller `'home'` |
 | `spill.showTop({ field, title, unit, low })` | Familiens toppliste, hentet fra `pub` |
 | `spill.unlock('hat', 'crown')` | Gir ugla en ny ting fra katalogen, med konfetti |
+| `Uhu.unlock('shirt', 'stabletarn')` | Det samme uten feiring, når spillet feirer på sin egen måte. Gir `true` hvis tingen var ny. Ting som bare kan vinnes, får `how` i katalogen (`Uhu.CAT`): teksten ugleverkstedet viser når man trykker på den låste tingen |
 | `spill.showNews()` | Viser hva som er nytt i spillet. Skallet legger også versjonen som en knapp øverst |
 | `spill.exit()` | Sender ulagrede endringer og går til forsiden |
 

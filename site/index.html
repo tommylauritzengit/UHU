@@ -292,7 +292,7 @@ function renderEd(){$('prev').innerHTML=U.owlSVG(draft.look);const T=$('tabs');T
  const O=$('opts');O.textContent='';Object.entries(U.CAT[tab].items).forEach(([v,it])=>{const own=draft.owned[tab].includes(v);const b=el('button','u-valg'+(own?'':' u-valg--last'));b.type='button';
   const s=el('span');s.innerHTML=U.owlSVG({...draft.look,[tab]:v});b.append(s,el('span',null,it.n));
   if(own)b.setAttribute('aria-pressed',String(draft.look[tab]===v));else{b.appendChild(el('span','u-lapp','Låst'));b.setAttribute('aria-disabled','true')}
-  b.onclick=()=>{if(!own)return;draft.look[tab]=v;renderEd()};O.appendChild(b)})}
+  b.onclick=()=>{if(!own){if(it.how)U.ui.say(it.how,{ms:4200});return}draft.look[tab]=v;renderEd()};O.appendChild(b)})}
 $('nick').oninput=$('pin').oninput=()=>feil('edErr','');
 $('edSave').onclick=async()=>{const n=$('nick').value.trim(),pin=$('pin').value.trim();if(!n){feil('edErr','Gi ugla et navn først.');$('nick').focus();return}
  if(creating&&pin&&!/^\d{4}$/.test(pin)){feil('edErr','PIN må være fire tall, eller tomt.');return}

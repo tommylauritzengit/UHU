@@ -21,6 +21,11 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.4', date: '2026-12-12', title: 'Vinn en t-skjorte', items: [
+        'Uglebarnas stabletårn er et nytt spill på forsiden.',
+        'Det har kommet en ny t-skjorte med et lite stabletårn på. Den vinner du i spillet.',
+        'Trykk på den låste t-skjorta i ugleverkstedet, så forteller ugla hvordan du vinner den.'
+      ] },
       { v: '2.3', date: '2026-12-12', title: 'Se hva som er nytt', items: [
         'Trykk på «Hva er nytt» nederst på forsiden for å se hva som har skjedd i Uhu og i spillene.',
         'Spillene viser versjonen sin øverst. Trykk på den for å se hva som er nytt i spillet.',
@@ -58,8 +63,8 @@
       { v: '1.0', date: '2026-12-12', title: 'Stabletårnet åpner', items: [
         'Stable brikker til et høyt tårn. Trykk når brikken er rett over tårnet.',
         'To uglebarn sitter på brikkene, og ugla di flyr ved siden av og ser på.',
-        'Treffer du rett på tre ganger på rad, vokser brikken.',
-        'Klarer du å bygge helt opp til månen?'
+        'Ved 150 etasjer hopper uglebarna over til månen, og du vinner en t-skjorte til ugla di.',
+        'Har du vært på månen, kan du velge uendelig tårn og bygge forbi.'
       ] }
     ],
 

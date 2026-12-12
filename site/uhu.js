@@ -9,7 +9,9 @@ const CAT={
  eyes:{label:'Øyne',start:['round','sleepy'],items:{round:{n:'Store'},sleepy:{n:'Søvnige'},stars:{n:'Stjerneøyne'},glasses:{n:'Briller'},wink:{n:'Blunk'}}},
  beak:{label:'Nebb',start:['small','hook'],items:{small:{n:'Lite'},hook:{n:'Krokete'},smile:{n:'Smil'},gold:{n:'Gullnebb'}}},
  hat:{label:'Hatt',start:['none','cap','beanie'],items:{none:{n:'Ingen'},cap:{n:'Caps'},beanie:{n:'Lue'},top:{n:'Flosshatt'},crown:{n:'Krone'},witch:{n:'Trollhatt'}}},
- shirt:{label:'T-skjorte',start:['none','red','blue'],items:{none:{n:'Ingen'},red:{n:'Rød',c:'#E24B4A'},blue:{n:'Blå',c:'#378ADD'},stripes:{n:'Striper',c:'#FAEEDA'},star:{n:'Stjerne',c:'#534AB7'},moon:{n:'Måne',c:'#0C447C'}}}
+ shirt:{label:'T-skjorte',start:['none','red','blue'],items:{none:{n:'Ingen'},red:{n:'Rød',c:'#E24B4A'},blue:{n:'Blå',c:'#378ADD'},stripes:{n:'Striper',c:'#FAEEDA'},star:{n:'Stjerne',c:'#534AB7'},moon:{n:'Måne',c:'#0C447C'},
+  /* how: slik vinnes en ting som ikke kan velges fra starten. Vises når man trykker på den låste tingen. */
+  stabletarn:{n:'Stabletårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til månen!'}}}
 };
 const ORDER=['plumage','eyes','beak','hat','shirt'];
 const DEFAULT_LOOK={plumage:'brown',eyes:'round',beak:'small',hat:'none',shirt:'none'};
@@ -32,6 +34,7 @@ function owlSVG(look,opt){look=cleanLook(look);const P=CAT.plumage.items[look.pl
   o.push('<g clip-path="url(#'+id+')"><g clip-path="url(#'+id+'s)"><rect x="20" y="56" width="80" height="54" fill="'+S.c+'"/>');
   if(st)o.push('<path d="M20 76h80M20 86h80M20 96h80" stroke="#E24B4A" stroke-width="4"/>');
   if(look.shirt==='star')o.push('<path d="M60.0 85.2L61.9 90.3L67.4 90.6L63.1 94.0L64.6 99.3L60.0 96.3L55.4 99.3L56.9 94.0L52.6 90.6L58.1 90.3z" fill="#FAC775"/>');
+  if(look.shirt==='stabletarn')o.push('<g stroke="#27215F" stroke-width=".9"><rect x="52.5" y="93.6" width="15" height="4.4" rx="1.4" fill="#FF6652"/><rect x="54.6" y="89.2" width="13.4" height="4.4" rx="1.4" fill="#FFC83D"/><rect x="51.6" y="84.8" width="12.6" height="4.4" rx="1.4" fill="#F78FC4"/></g>');
   if(look.shirt==='moon')o.push('<circle cx="60" cy="93" r="6.6" fill="#FAEEDA"/><circle cx="63.4" cy="90.6" r="5.8" fill="'+S.c+'"/>');
   o.push('<path d="M20 96Q60 105 100 96" fill="none" stroke="'+D+'" stroke-width="4"/></g>');
   o.push('<path d="M46 70Q60 96 74 70" fill="none" stroke="'+D+'" stroke-width="4" stroke-linecap="round"/></g>');
