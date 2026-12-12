@@ -72,6 +72,7 @@ Alle ligger i `site/kit/uhu.css` og vises i den levende guiden.
 | Ark | `.u-ark`, `--bred`, `--smal` (bruk `Uhu.ui.sheet` når arket bare har tekst og knapper) |
 | Talltastatur | `.u-tastatur`, `.u-prikker` |
 | Toppliste | `.u-toppliste` (bruk `spill.showTop`) |
+| Hva er nytt | `.u-nytt` (bruk `Uhu.ui.news` eller `spill.showNews`) |
 | Pynt | `.u-teip`, `.u-klippelinje`, `.u-understrek` |
 
 Noen faste valg:

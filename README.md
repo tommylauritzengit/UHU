@@ -23,6 +23,7 @@ site/                 Nettsiden som publiseres (Netlify publiserer denne mappen)
     spill.js          Spillskallet: Uhu.startGame, resultat, toppliste
     fonts/            Skriftene, så ingenting hentes fra andre nettsteder
   designguide/        Den levende designguiden (vises på /designguide/)
+  endringer.js        Hva er nytt: endringshistorikken spillerne ser
   config.js           Adressen og den offentlige nøkkelen til Supabase
   manifest.webmanifest, icons/   App-ikon og hjemskjerm-oppsett
   games/liste.js      Spillisten: alle spill med navn, status og tegning
@@ -40,6 +41,7 @@ CLAUDE.md             Faste regler for Claude når det jobbes i repoet
 - Rammeverket alle spill bygges på: [docs/RAMMEVERK.md](docs/RAMMEVERK.md)
 - Hvordan Uhu skal se ut: [docs/DESIGNGUIDE.md](docs/DESIGNGUIDE.md), og den levende guiden i `site/designguide/`
 - Lage og legge til et nytt spill: [docs/NYTT-SPILL.md](docs/NYTT-SPILL.md)
+- Versjoner og «Hva er nytt»: [docs/VERSJONER.md](docs/VERSJONER.md)
 - Hvordan delene henger sammen: [docs/ARKITEKTUR.md](docs/ARKITEKTUR.md)
 
 ## Teste lokalt

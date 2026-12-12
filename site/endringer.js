@@ -1,0 +1,66 @@
+/* ============================================================
+   Uhu: hva er nytt
+   ------------------------------------------------------------
+   Endringshistorikken som spillerne ser. Skrevet for barn og
+   foreldre, ikke for kodere. Kodeendringene står i Git.
+
+   Reglene for versjoner og språk står i docs/VERSJONER.md.
+   Kort: nyeste øverst. 'uhu' er plattformen, resten er spill
+   med samme id som i games/liste.js. Hver endring spillerne
+   merker, får en ny versjon her i samme commit som endringen.
+
+   v:      'stor.liten', for eksempel '2.1'
+   date:   'ÅÅÅÅ-MM-DD', dagen endringen ble lagt ut
+   title:  det viktigste, med få ord
+   items:  én til fire korte setninger om det spilleren merker
+   ============================================================ */
+(function () {
+  'use strict';
+  const Uhu = window.Uhu;
+  if (!Uhu) throw new Error('Uhu: last uhu.js før endringer.js');
+
+  Uhu.CHANGES = {
+    uhu: [
+      { v: '2.3', date: '2026-12-12', title: 'Se hva som er nytt', items: [
+        'Trykk på «Hva er nytt» nederst på forsiden for å se hva som har skjedd i Uhu og i spillene.',
+        'Spillene viser versjonen sin øverst. Trykk på den for å se hva som er nytt i spillet.',
+        'Knappen blir gul når det har kommet noe du ikke har sett.'
+      ] },
+      { v: '2.2', date: '2026-12-12', title: 'Del familiekoden', items: [
+        'Familiekoden ligger under «Familiekoden» i menyen til ugla di.',
+        'Du kan kopiere koden, eller en ferdig invitasjon til å lime inn i en melding.',
+        'Den som blir invitert, kan lime inn hele meldingen der koden skal skrives.'
+      ] },
+      { v: '2.1', date: '2026-12-12', title: 'Nye t-skjorter', items: [
+        'T-skjortene til uglene har fått skuldre, ermer og hals, så de sitter som de skal.'
+      ] },
+      { v: '2.0', date: '2026-12-12', title: 'Uhu i papir', items: [
+        'Hele Uhu er klippet ut i papir, med nye farger og ny skrift.',
+        'Hver ugle har fått sin egen fargeklatt.',
+        'Nytt ugleverksted der du lager og endrer ugla di.'
+      ] },
+      { v: '1.0', date: '2026-12-12', title: 'Uhu åpner', items: [
+        'Lag en familie, og lag din egen ugle.',
+        'Spill på hver deres iPad. Ugla følger med.',
+        'Ugletyven er det første spillet.'
+      ] }
+    ],
+
+    ugletyven: [
+      { v: '1.0', date: '2026-12-12', title: 'Ugletyven flytter inn i Uhu', items: [
+        'Du spiller som ugla di fra Uhu.',
+        'Gull, rekorder og topplista deles med familien.',
+        'Gull fra den gamle Ugletyven kan hentes inn.'
+      ] }
+    ],
+
+    diskoparty: [
+      { v: '1.0', date: '2026-12-12', title: 'Diskopartyet åpner', items: [
+        'Dans med Tante Kaja hjemme i stua hennes.',
+        'Pilshow: trykk på pilene når de treffer linjen.',
+        'Blinkegulvet: trykk på rutene som lyser.',
+        'Tre vanskelighetsgrader, stjerner og toppliste.'
+      ] }
+    ]
+  };
+})();

@@ -19,6 +19,35 @@
   const HUB = here ? new URL('../index.html', here).href : '../../index.html';
   Uhu.hubUrl = HUB;
 
+  /* ---------- Hva er nytt: endringshistorikken i site/endringer.js ---------- */
+  const CHANGES_URL = here ? new URL('../endringer.js', here).href : '../../endringer.js';
+  const SETT = 'uhu-sett';   // hvilken versjon denne enheten sist har sett, per spill
+  let changesReady = null;
+  /* Henter endringer.js hvis siden ikke har lastet den selv. Gir alltid et objekt, også uten nett. */
+  Uhu.loadChanges = function () {
+    if (Uhu.CHANGES) return Promise.resolve(Uhu.CHANGES);
+    if (!changesReady) changesReady = new Promise(function (resolve) {
+      const s = document.createElement('script');
+      s.src = CHANGES_URL;
+      s.onload = function () { resolve(Uhu.CHANGES || {}); };
+      s.onerror = function () { resolve({}); };
+      document.head.appendChild(s);
+    });
+    return changesReady;
+  };
+  /* Nyeste versjon av plattformen ('uhu') eller et spill. null hvis den ikke har noen historikk. */
+  Uhu.version = function (id) {
+    const l = Uhu.CHANGES && Uhu.CHANGES[id];
+    return l && l.length ? l[0].v : null;
+  };
+  function settKart() { try { const k = JSON.parse(localStorage.getItem(SETT) || '{}'); return k && typeof k === 'object' ? k : {}; } catch (e) { return {}; } }
+  /* Har det kommet noe nytt her som denne enheten ikke har sett? */
+  Uhu.hasNews = function (id) { const v = Uhu.version(id); return !!v && settKart()[id] !== v; };
+  Uhu.markSeen = function (id) {
+    const v = Uhu.version(id); if (!v) return;
+    try { const k = settKart(); k[id] = v; localStorage.setItem(SETT, JSON.stringify(k)); } catch (e) { /* uten lagring vises bare merket igjen */ }
+  };
+
   /* ---------- små hjelpere ---------- */
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -102,6 +131,30 @@
       box.appendChild(el('span', 'u-boble' + (opts.error ? ' u-boble--feil' : ''), text));
       document.body.appendChild(box);
       setTimeout(function () { box.classList.add('ut'); setTimeout(function () { box.remove(); }, 300); }, opts.ms || 2600);
+    },
+
+    /* Lista over versjoner for plattformen ('uhu') eller et spill, klar til å settes inn på en side.
+       max: vis bare de nyeste, hvis lista skal være kort. */
+    news(id, max) {
+      const list = el('ol', 'u-nytt');
+      const log = ((Uhu.CHANGES && Uhu.CHANGES[id]) || []).slice(0, max || 99);
+      if (!log.length) { list.appendChild(el('li', null, 'Ingen endringer er skrevet ned ennå.')); return list; }
+      log.forEach(function (e) {
+        const li = el('li');
+        const top = el('div', 'u-nytt__topp');
+        top.appendChild(el('span', 'u-lapp u-lapp--gull', 'Versjon ' + e.v));
+        if (/\.0$/.test(e.v)) top.appendChild(el('span', 'u-lapp u-lapp--lyng', 'Stor nyhet'));
+        const t = el('time', null, new Date(e.date + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' }));
+        t.setAttribute('datetime', e.date);
+        top.appendChild(t);
+        li.appendChild(top);
+        li.appendChild(el('h3', null, e.title));
+        const ul = el('ul');
+        (e.items || []).forEach(function (i) { ul.appendChild(el('li', null, i)); });
+        li.appendChild(ul);
+        list.appendChild(li);
+      });
+      return list;
     },
 
     /* Kopier tekst til utklippstavla. Må kalles rett fra et trykk. Gir en Promise med true hvis det gikk. */
@@ -257,6 +310,15 @@
         return done;
       },
 
+      /* Hva er nytt i dette spillet. */
+      showNews() {
+        return Uhu.loadChanges().then(function () {
+          Uhu.markSeen(id);
+          if (game.versionButton) game.versionButton.className = 'u-knapp u-knapp--liten u-knapp--papir u-topp__versjon';
+          return ui.sheet({ title: 'Hva er nytt?', body: ui.news(id), closable: true, tape: 'mose', actions: [{ id: 'ok', label: 'Lukk', kind: 'papir' }] });
+        });
+      },
+
       /* Tilbake til forsiden. Sender først alt som ikke er lagret. */
       exit() {
         const go = function () { location.href = HUB; };
@@ -275,6 +337,16 @@
       back.onclick = game.exit;
       bar.appendChild(back);
       bar.appendChild(el('div', 'u-topp__tittel', opts.title || ''));
+      /* Versjonen til spillet. Gul når det har kommet noe nytt som ikke er sett på denne enheten. */
+      const ver = el('button', 'u-knapp u-knapp--liten u-knapp--papir u-topp__versjon');
+      ver.type = 'button'; ver.hidden = true; ver.onclick = game.showNews;
+      bar.appendChild(ver); game.versionButton = ver;
+      Uhu.loadChanges().then(function () {
+        const v = Uhu.version(id); if (!v) return;
+        ver.textContent = 'v' + v; ver.hidden = false;
+        ver.setAttribute('aria-label', 'Versjon ' + v + '. Se hva som er nytt');
+        if (Uhu.hasNews(id)) ver.className = 'u-knapp u-knapp--liten u-topp__versjon';
+      });
       const info = el('div', 'u-topp__info');
       scoreChip = el('span', 'u-lapp u-lapp--gull'); scoreChip.hidden = true;
       const obs = new MutationObserver(function () { scoreChip.hidden = !scoreChip.textContent; });

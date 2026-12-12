@@ -93,6 +93,7 @@
   .flokk{display:flex;flex-wrap:wrap;gap:var(--u-luft-4) var(--u-luft-5)}
   .flokk div{display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-1);font:800 var(--u-t-m)/1.1 var(--u-skrift-tittel);max-width:110px;text-align:center}
   .flokk .u-ramme{--_str:84px}
+  .nytt-rad{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-luft-3) var(--u-luft-4);margin-top:var(--u-luft-6)}
   @media (max-width:560px){.hei{grid-template-columns:1fr}.hei .u-uglevalg{display:none}}
   </style>
   <section id="scrHub" hidden>
@@ -111,7 +112,11 @@
       <h2 class="u-understrek">Familiens ugler</h2>
       <div class="flokk" id="owls"></div>
     </section>
-    <p class="u-smatt" id="syncNote" style="margin-top:var(--u-luft-5)"></p>
+    <div class="nytt-rad">
+      <button class="u-knapp u-knapp--liten u-knapp--papir" id="nyttBtn" type="button">Hva er nytt</button>
+      <span class="u-smatt" id="verTxt"></span>
+    </div>
+    <p class="u-smatt" id="syncNote" style="margin-top:var(--u-luft-4)"></p>
   </section>
 </div>
 
@@ -191,6 +196,19 @@
   </div>
 </div>
 
+<!-- Hva er nytt: endringshistorikken for Uhu og hvert spill, fra endringer.js -->
+<div class="u-ark-bak" id="dNytt" hidden>
+  <div class="u-ark u-ark--bred" role="dialog" aria-modal="true" aria-labelledby="nyttT">
+    <span class="u-teip u-teip--mose"></span>
+    <button class="u-knapp u-knapp--rund u-knapp--papir u-ark__lukk" type="button" data-x aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="nyttT">Hva er nytt?</h2>
+    <div>
+      <div class="u-faner" id="nyttFaner" role="tablist"></div>
+      <div class="u-kort" id="nyttListe" style="padding:var(--u-luft-4)"></div>
+    </div>
+  </div>
+</div>
+
 <!-- PIN -->
 <div class="u-ark-bak" id="dPin" hidden>
   <div class="u-ark u-ark--smal" role="dialog" aria-modal="true" aria-labelledby="pinT">
@@ -207,6 +225,7 @@
 <script src="uhu.js"></script>
 <script src="kit/spill.js"></script>
 <script src="games/liste.js"></script>
+<script src="endringer.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -306,10 +325,21 @@ async function renderOwls(){try{const l=await U.listProfiles();const O=$('owls')
 function syncNote(){$('syncNote').textContent=!U.cloud?'Demomodus: ugla lagres bare på denne enheten.':U.online===false?'Får ikke kontakt med Uhu akkurat nå. Endringer lagres når nettet er tilbake.':''}
 U.onChange(renderMe);
 
+/* ====== hva er nytt ====== */
+const NYTT=['uhu',...U.GAMES.map(g=>g.id)].filter(id=>U.version(id));
+let nyttFane='uhu';
+const nyttNavn=id=>id==='uhu'?'Uhu':(U.GAMES.find(g=>g.id===id)||{title:id}).title;
+function renderNytt(){const T=$('nyttFaner');T.textContent='';
+ NYTT.forEach(id=>{const b=el('button','u-fane',nyttNavn(id));b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===nyttFane));b.onclick=()=>{nyttFane=id;renderNytt()};T.appendChild(b)});
+ const L=$('nyttListe');L.textContent='';L.appendChild(U.ui.news(nyttFane))}
+/* Knappen er gul når det har kommet noe denne enheten ikke har sett. */
+function nyttKnapp(){const ny=NYTT.some(id=>U.hasNews(id));$('nyttBtn').className='u-knapp u-knapp--liten'+(ny?'':' u-knapp--papir');$('nyttBtn').textContent=ny?'Se hva som er nytt':'Hva er nytt';$('verTxt').textContent=U.version('uhu')?'Uhu versjon '+U.version('uhu'):''}
+$('nyttBtn').onclick=()=>{nyttFane=NYTT.find(id=>U.hasNews(id))||'uhu';renderNytt();NYTT.forEach(id=>U.markSeen(id));nyttKnapp();openDlg('dNytt')};
+
 /* ====== ruting ====== */
 async function route(){if(!U.family()){show('scrFam');$('famStart').hidden=false;$('famJoin').hidden=true;$('famMade').hidden=true;return}
  if(!U.me()){show('scrPick');renderPicks();return}
- show('scrHub');renderMe();renderGames();renderOwls();await U.refresh();if(!U.me())return route();renderMe();syncNote()}
+ show('scrHub');renderMe();renderGames();renderOwls();nyttKnapp();await U.refresh();if(!U.me())return route();renderMe();syncNote()}
 
 route();
 }

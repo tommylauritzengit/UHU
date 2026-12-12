@@ -43,7 +43,11 @@ Spillet står der allerede som `status:'soon'` hvis det er planlagt. Da endres b
 
 `art` er navnet på en tegning i `ART` i samme fil.
 
-## 5. Sjekkliste
+## 5. Skriv hva som er nytt
+
+Legg spillet inn i `site/endringer.js` med versjon `1.0` og noen korte setninger om hva man gjør i spillet. Reglene står i [VERSJONER.md](VERSJONER.md). Skallet viser versjonen øverst i spillet av seg selv.
+
+## 6. Sjekkliste
 
 - Virker på iPad, stående og liggende
 - Alt som kan trykkes er minst 56 punkter høyt

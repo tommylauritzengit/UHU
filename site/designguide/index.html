@@ -321,6 +321,13 @@
   </div>
 
   <div class="kloss">
+    <h3>Hva er nytt</h3>
+    <span class="kode">.u-nytt, laget med Uhu.ui.news</span>
+    <div class="u-kort u-kort--b" style="max-width:560px" id="nyttEks"></div>
+    <p class="forklar" style="margin-top:var(--u-luft-4)">Endringshistorikken som spillerne ser, for Uhu og for hvert spill. Teksten står i <span class="kode">site/endringer.js</span> og er skrevet for barn og foreldre. En versjon som slutter på .0, er en stor nyhet.</p>
+  </div>
+
+  <div class="kloss">
     <h3>Valg</h3>
     <span class="kode">.u-valg i en .u-valgrute</span>
     <div class="u-kort u-kort--c" style="max-width:520px"><div class="u-valgrute" id="valg"></div></div>
@@ -437,6 +444,7 @@
 <script src="../uhu.js"></script>
 <script src="../kit/spill.js"></script>
 <script src="../games/liste.js"></script>
+<script src="../endringer.js"></script>
 <script>
 (function(){
 'use strict';
@@ -490,6 +498,7 @@ let pin='';const prikk=()=>$('prikker').querySelectorAll('i').forEach((i,n)=>i.c
 [[UGLER[1],18],[UGLER[0],15],[UGLER[3],11],[UGLER[2],7]].forEach(([u,n],i)=>{const li=el('li',i===1?'meg':null);li.appendChild(el('span','u-toppliste__plass',String(i+1)));li.appendChild(Uhu.ui.owlFrame(u.look,'u-ramme--liten u-ramme--'+u.farge));li.appendChild(el('span','u-toppliste__navn',u.nick));li.appendChild(el('span','u-toppliste__tall',n+' fjær'));$('toppliste').appendChild(li)});
 let hatt='beanie';function tegnValg(){const V=$('valg');V.textContent='';Object.entries(Uhu.CAT.hat.items).forEach(([v,it])=>{const last=v==='crown'||v==='witch';const b=el('button','u-valg'+(last?' u-valg--last':''));b.type='button';const sp=el('span');sp.innerHTML=Uhu.owlSVG(Object.assign({},UGLER[0].look,{hat:v}));b.append(sp,el('span',null,it.n));if(last){b.appendChild(el('span','u-lapp','Låst'));b.setAttribute('aria-disabled','true')}else{b.setAttribute('aria-pressed',String(hatt===v));b.onclick=()=>{hatt=v;tegnValg()}}V.appendChild(b)})}
 tegnValg();
+$('nyttEks').appendChild(Uhu.ui.news('uhu',2));
 $('visArk').onclick=()=>Uhu.ui.sheet({title:'Vil du bytte ugle?',owl:UGLER[2].look,body:'Gullet ditt ligger trygt på ugla di til neste gang.',closable:true,actions:[{id:'ja',label:'Bytt ugle'},{id:'nei',label:'Bli her'}]});
 $('visResultat').onclick=()=>{Uhu.ui.confetti();const b=el('div');const s=el('p','u-tittel','18 fjær');s.style.cssText='font-size:var(--u-t-3xl);line-height:1';b.appendChild(s);b.appendChild(el('p',null,'Det er det meste du har klart.'));
  Uhu.ui.sheet({title:'Uhu, for en fangst!',owl:UGLER[0].look,sticker:'Ny rekord!',body:b,actions:[{id:'a',label:'Spill igjen',kind:'bra'},{id:'h',label:'Til Uhu',kind:'papir'}]})};

@@ -8,6 +8,7 @@ Alle spill og sider i Uhu bygges på de samme tre lagene. Da er ugla, profilen o
 | Spillskallet | `site/kit/spill.js` | `Uhu.startGame`, topplinje, resultat, toppliste, meldinger fra ugla, konfetti |
 | Utseendet | `site/kit/uhu.css` og `site/kit/tokens.css` | Byggeklossene og alle farger, streker, skrifter og mål |
 | Spillisten | `site/games/liste.js` | Alle spill med navn, status og tegning. Forsiden og designguiden leser den |
+| Hva er nytt | `site/endringer.js` | Endringshistorikken spillerne ser, for Uhu og hvert spill. Reglene står i [VERSJONER.md](VERSJONER.md) |
 
 Uhu har ikke noe byggesteg. Filene lastes rett inn i nettleseren.
 
@@ -64,6 +65,7 @@ const spill = Uhu.startGame({
 | `spill.finish({ title, score, unit, record, text })` | Lagrer og viser resultatet. Gir `'again'` eller `'home'` |
 | `spill.showTop({ field, title, unit, low })` | Familiens toppliste, hentet fra `pub` |
 | `spill.unlock('hat', 'crown')` | Gir ugla en ny ting fra katalogen, med konfetti |
+| `spill.showNews()` | Viser hva som er nytt i spillet. Skallet legger også versjonen som en knapp øverst |
 | `spill.exit()` | Sender ulagrede endringer og går til forsiden |
 
 Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti` direkte. Designguiden gjør det. `Uhu.ui.copy(tekst)` kopierer til utklippstavla og må kalles rett fra et trykk.
@@ -76,8 +78,9 @@ Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti
 4. **Lagre når noe viktig skjer**, ikke bare når spillet avsluttes. iPaden kan legges bort når som helst.
 5. **Ugla tegnes av `Uhu.owlSVG`.** Ingen spill tegner sin egen utgave av spillerens ugle.
 6. **Utseendet kommer fra `kit/`.** Ingen farger, streker eller skrifter skrives som tall i et spill. Se [DESIGNGUIDE.md](DESIGNGUIDE.md).
-7. **Bare kallenavn, ugleutseende og spillfremgang lagres.** Ingen ekte navn, alder, bilder eller fritekst fra barna utover kallenavnet.
-8. **Ingenting hentes fra andre nettsteder.** Skrifter og kode ligger i repoet. Det eneste Uhu snakker med, er sin egen database.
+7. **Det spillerne merker, skrives ned.** Hver slik endring får ny versjon og et innslag i `site/endringer.js`. Se [VERSJONER.md](VERSJONER.md).
+8. **Bare kallenavn, ugleutseende og spillfremgang lagres.** Ingen ekte navn, alder, bilder eller fritekst fra barna utover kallenavnet.
+9. **Ingenting hentes fra andre nettsteder.** Skrifter og kode ligger i repoet. Det eneste Uhu snakker med, er sin egen database.
 
 ## Vise spillet på forsiden
 
@@ -100,6 +103,7 @@ Spillet står der allerede som `status:'soon'` hvis det er planlagt. Da endres b
 - Lagrer underveis med `spill.save()`
 - Testet i demomodus (tomme verdier i `config.js` lokalt, ikke i Git)
 - Testet med en ugle som har gamle data fra forrige versjon av spillet
+- Ny versjon og innslag i `site/endringer.js`
 
 ## Ikke bestemt ennå
 
