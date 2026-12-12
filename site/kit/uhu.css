@@ -1,0 +1,341 @@
+/* ============================================================
+   Uhu: byggeklossene ("Klipp og lim")
+   ------------------------------------------------------------
+   Alle sider i Uhu henter denne ene filen. Den tar med seg
+   tokens.css. Hver kloss vises i site/designguide/.
+
+   Regel: ingen farger, streker eller hjørner skrives som tall
+   her. Alt hentes fra tokens.css.
+   ============================================================ */
+@import url('tokens.css');
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{
+  margin:0;
+  background-color:var(--u-himmel);
+  background-image:var(--u-stjerner);
+  color:var(--u-tekst-himmel);
+  font:400 var(--u-t-m)/1.5 var(--u-skrift-tekst);
+  -webkit-tap-highlight-color:transparent;
+  overflow-x:clip;
+}
+h1,h2,h3,.u-tittel{
+  font-family:var(--u-skrift-tittel); font-weight:900; line-height:1.05;
+  margin:0; text-wrap:balance;
+}
+h1,.u-tittel--stor{font-size:var(--u-t-3xl)}
+h2{font-size:var(--u-t-2xl)}
+h3{font-size:var(--u-t-xl)}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:4px solid var(--u-fokus);outline-offset:3px}
+
+/* Alt som ligger på papir bruker blekk til tekst og skygge. */
+.u-papir,.u-kort,.u-ark,.u-boble,.u-spillkort{
+  --u-skyggefarge:var(--u-blekk);
+  color:var(--u-blekk);
+}
+
+/* ---------- Knapp ---------- */
+.u-knapp{
+  --_bg:var(--u-hoved);
+  appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  min-height:var(--u-trykk); padding:4px 26px 0;
+  font:800 var(--u-t-l)/1 var(--u-skrift-tittel); color:var(--u-blekk); text-decoration:none;
+  background:var(--_bg);
+  border:var(--u-strek) solid var(--u-blekk);
+  border-radius:var(--u-klipp-liten);
+  box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--u-skyggefarge);
+  cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  transition:translate var(--u-fart) var(--u-sprett),box-shadow var(--u-fart) var(--u-sprett),rotate var(--u-fart) var(--u-sprett);
+}
+.u-knapp svg{width:1.1em;height:1.1em;flex:none;margin-top:-4px}
+@media (hover:hover){.u-knapp:hover{rotate:-1.5deg}}
+.u-knapp:active{translate:var(--u-skygge-x) var(--u-skygge-y);box-shadow:0 0 0 var(--u-skyggefarge);rotate:0deg}
+.u-knapp:disabled{background:var(--u-papir);color:var(--u-dempet);border-style:dashed;border-color:var(--u-dempet);box-shadow:none;translate:none;cursor:default;rotate:0deg}
+.u-knapp--papir{--_bg:var(--u-papir-lys)}
+.u-knapp--fare{--_bg:var(--u-fare)}
+.u-knapp--bra{--_bg:var(--u-bra)}
+.u-knapp--bekk{--_bg:var(--bekk)}
+.u-knapp--lyng{--_bg:var(--lyng)}
+.u-knapp--liten{min-height:44px;padding:3px 16px 0;font-size:var(--u-t-m)}
+.u-knapp--stor{min-height:76px;padding:6px 40px 0;font-size:var(--u-t-xl)}
+.u-knapp--rund{width:var(--u-trykk);padding:0;border-radius:var(--u-klatt)}
+.u-knapp--rund svg{margin:0}
+.u-knapp--bred{width:100%}
+
+/* ---------- Kort: et papirark ---------- */
+.u-kort{
+  position:relative;
+  background:var(--u-papir) var(--u-korn);
+  border:var(--u-strek) solid var(--u-blekk);
+  border-radius:var(--u-klipp-a);
+  box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--natt);
+  padding:var(--u-luft-5);
+}
+.u-kort--b{border-radius:var(--u-klipp-b)}
+.u-kort--c{border-radius:var(--u-klipp-c)}
+.u-kort--eggeplomme{background-color:var(--eggeplomme)}
+.u-kort--bekk{background-color:var(--bekk)}
+.u-kort--lyng{background-color:var(--lyng)}
+.u-kort--mose{background-color:var(--mose)}
+.u-kort--gulrot{background-color:var(--gulrot)}
+
+/* Ting som ligger litt skjevt på bordet. */
+.u-vipp-v{rotate:calc(var(--u-vipp)*-1)}
+.u-vipp-h{rotate:var(--u-vipp)}
+/* En bunke: barna i bunken vippes annenhver vei og klippes ulikt. */
+.u-bunke>*:nth-child(3n+1){rotate:calc(var(--u-vipp)*-1);border-radius:var(--u-klipp-a)}
+.u-bunke>*:nth-child(3n+2){rotate:calc(var(--u-vipp)*.7);border-radius:var(--u-klipp-b)}
+.u-bunke>*:nth-child(3n){rotate:calc(var(--u-vipp)*-.4);border-radius:var(--u-klipp-c)}
+
+/* ---------- Spillkort ---------- */
+.u-spillkort{
+  position:relative; display:flex; flex-direction:column; overflow:visible;
+  background:var(--u-papir) var(--u-korn);
+  border:var(--u-strek) solid var(--u-blekk);
+  border-radius:var(--u-klipp-a);
+  box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--natt);
+  text-decoration:none; cursor:pointer;
+  transition:translate var(--u-fart) var(--u-sprett),rotate var(--u-fart) var(--u-sprett),box-shadow var(--u-fart) var(--u-sprett);
+}
+.u-spillkort__bilde{
+  --_bg:var(--fiol);
+  display:block; aspect-ratio:16/10; overflow:hidden;
+  background:var(--_bg);
+  border-bottom:var(--u-strek) solid var(--u-blekk);
+  border-radius:inherit; border-bottom-left-radius:0; border-bottom-right-radius:0;
+}
+.u-spillkort__bilde svg{width:100%;height:100%;display:block}
+.u-spillkort__tekst{padding:var(--u-luft-4) var(--u-luft-5) var(--u-luft-5);display:flex;flex-direction:column;gap:var(--u-luft-1)}
+.u-spillkort__tekst h3{font-size:26px}
+.u-spillkort__tekst p{font-size:var(--u-t-s);color:var(--u-dempet);line-height:1.4}
+.u-spillkort .u-merke{position:absolute;top:-22px;right:-16px}
+@media (hover:hover){.u-spillkort:not(.u-spillkort--snart):hover{rotate:0deg;translate:0 -6px;box-shadow:calc(var(--u-skygge-x) + 2px) calc(var(--u-skygge-y) + 6px) 0 var(--natt)}}
+.u-spillkort:not(.u-spillkort--snart):active{translate:var(--u-skygge-x) var(--u-skygge-y);box-shadow:0 0 0 var(--natt)}
+/* Regel: det som har skygge kan trykkes. Et spill som ikke er ferdig, ligger flatt og blekt. */
+.u-spillkort--snart{cursor:default;box-shadow:none;translate:none!important;rotate:0deg}
+.u-spillkort--snart .u-spillkort__bilde{filter:saturate(.6)}
+
+/* ---------- Merke: et klistremerke med tagger ---------- */
+.u-merke{
+  --_bg:var(--tyttebaer);
+  position:relative; display:inline-grid; place-items:center;
+  width:92px; aspect-ratio:1; rotate:10deg; flex:none;
+  font:900 14px/1 var(--u-skrift-tittel); color:var(--u-blekk); text-align:center;
+  background:var(--u-blekk);
+  clip-path:polygon(50.0% 0.0%,59.3% 9.1%,71.7% 5.0%,76.2% 17.2%,89.1% 18.8%,87.8% 31.8%,98.7% 38.9%,92.0% 50.0%,98.7% 61.1%,87.8% 68.2%,89.1% 81.2%,76.2% 82.8%,71.7% 95.0%,59.3% 90.9%,50.0% 100.0%,40.7% 90.9%,28.3% 95.0%,23.8% 82.8%,10.9% 81.2%,12.2% 68.2%,1.3% 61.1%,8.0% 50.0%,1.3% 38.9%,12.2% 31.8%,10.9% 18.8%,23.8% 17.2%,28.3% 5.0%,40.7% 9.1%);
+}
+.u-merke::before{content:"";position:absolute;inset:5px;background:var(--_bg);clip-path:inherit}
+.u-merke>span{position:relative;padding:3px 16px 0}
+.u-merke--mose{--_bg:var(--mose)}
+.u-merke--eggeplomme{--_bg:var(--eggeplomme)}
+.u-merke--bekk{--_bg:var(--bekk)}
+.u-merke--lyng{--_bg:var(--lyng)}
+.u-merke--stor{width:124px;font-size:20px}
+
+/* ---------- Lapp: et lite merkelapp-ord, som "320 gull" ---------- */
+.u-lapp{
+  --_bg:var(--u-papir-lys);
+  display:inline-flex; align-items:center; gap:6px;
+  min-height:34px; padding:2px 14px 0;
+  font:800 var(--u-t-s)/1 var(--u-skrift-tittel); color:var(--u-blekk);
+  background:var(--_bg); border:var(--u-strek) solid var(--u-blekk); border-radius:999px;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.u-lapp svg{width:18px;height:18px;margin-top:-2px}
+.u-lapp--gull{--_bg:var(--eggeplomme)}
+.u-lapp--mose{--_bg:var(--mose)}
+.u-lapp--lyng{--_bg:var(--lyng)}
+.u-lapp--bekk{--_bg:var(--bekk)}
+
+/* ---------- Ugleramme: en fargeklatt bak ugla ---------- */
+.u-ramme{
+  --_bg:var(--fiol); --_str:96px;
+  display:grid; place-items:center; flex:none;
+  width:var(--_str); height:var(--_str);
+  background:var(--_bg); border:var(--u-strek) solid var(--u-blekk);
+  border-radius:var(--u-klatt);
+}
+.u-ramme svg{width:86%;height:86%;display:block}
+.u-ramme--liten{--_str:48px}
+.u-ramme--stor{--_str:150px}
+.u-ramme--bekk{--_bg:var(--bekk)}
+.u-ramme--lyng{--_bg:var(--lyng)}
+.u-ramme--mose{--_bg:var(--mose)}
+.u-ramme--eggeplomme{--_bg:var(--eggeplomme)}
+.u-ramme--gulrot{--_bg:var(--gulrot)}
+.u-ramme--natt{--_bg:var(--natt)}
+
+/* Uglevalg: ramme + navn, til "Hvem skal spille?" */
+.u-uglevalg{
+  appearance:none; background:none; border:0; padding:var(--u-luft-2); cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:var(--u-luft-2);
+  font:800 var(--u-t-l)/1.1 var(--u-skrift-tittel); color:inherit;
+  touch-action:manipulation;
+}
+.u-uglevalg .u-ramme{--_str:118px;box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--u-skyggefarge);transition:translate var(--u-fart) var(--u-sprett),rotate var(--u-fart) var(--u-sprett),box-shadow var(--u-fart) var(--u-sprett)}
+@media (hover:hover){.u-uglevalg:hover .u-ramme{rotate:-5deg;translate:0 -4px}}
+.u-uglevalg:active .u-ramme{translate:var(--u-skygge-x) var(--u-skygge-y);box-shadow:0 0 0 var(--u-skyggefarge)}
+
+/* ---------- Snakkeboble: slik ugla sier ting ---------- */
+.u-boble{
+  position:relative; display:inline-block; max-width:34ch;
+  padding:var(--u-luft-3) var(--u-luft-4);
+  background:var(--u-papir-lys); border:var(--u-strek) solid var(--u-blekk);
+  border-radius:var(--u-klipp-liten);
+  font-size:var(--u-t-m); line-height:1.35;
+}
+.u-boble::after{
+  content:""; position:absolute; left:-11px; bottom:16px; width:18px; height:18px;
+  background:inherit; border:var(--u-strek) solid var(--u-blekk); border-top:0; border-right:0;
+  rotate:35deg; border-bottom-left-radius:5px;
+}
+.u-boble--ned::after{left:calc(50% - 9px);bottom:-11px;rotate:-45deg;border-bottom-left-radius:4px}
+.u-boble--feil{background:var(--u-fare)}
+.u-snakk{display:flex;align-items:flex-end;gap:var(--u-luft-4)}
+
+/* ---------- Skrivefelt ---------- */
+.u-felt{
+  appearance:none; width:100%; min-height:var(--u-trykk); padding:2px 18px 0;
+  font:600 var(--u-t-l)/1.2 var(--u-skrift-tekst); color:var(--u-blekk);
+  background:var(--u-papir-lys); border:var(--u-strek) solid var(--u-blekk);
+  border-radius:var(--u-klipp-liten);
+  box-shadow:inset 0 4px 0 rgb(39 33 95 / .1);
+}
+.u-felt::placeholder{color:var(--u-dempet);opacity:.7;font-weight:400}
+.u-felt:focus{outline:4px solid var(--u-fokus);outline-offset:3px}
+.u-merkelapp{display:block;font:800 var(--u-t-m)/1.2 var(--u-skrift-tittel);margin-bottom:var(--u-luft-2)}
+
+/* ---------- Faner: skilleark i en perm ---------- */
+.u-faner{position:relative;z-index:1;display:flex;align-items:flex-end;gap:var(--u-luft-1);padding:0 var(--u-luft-4);margin-bottom:calc(var(--u-strek)*-1);overflow-x:auto;scrollbar-width:none}
+.u-faner::-webkit-scrollbar{display:none}
+.u-fane{
+  appearance:none; flex:none; min-height:42px; padding:4px 18px 0; cursor:pointer;
+  font:800 var(--u-t-m)/1 var(--u-skrift-tittel); color:var(--u-blekk);
+  background:var(--lyng); border:var(--u-strek) solid var(--u-blekk);
+  border-radius:16px 20px 0 0 / 20px 16px 0 0;
+}
+.u-fane:nth-child(4n+2){background:var(--bekk)}
+.u-fane:nth-child(4n+3){background:var(--mose)}
+.u-fane:nth-child(4n){background:var(--gulrot)}
+.u-fane[aria-selected="true"]{min-height:54px;background:var(--u-papir);border-bottom-color:var(--u-papir)}
+.u-faner+.u-kort{border-radius:var(--u-klipp-b)}
+
+/* ---------- Ark: vinduet som spretter opp ---------- */
+.u-ark-bak{
+  position:fixed; inset:0; z-index:50; display:grid; place-items:center;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  background:rgb(26 22 71 / .78); overflow-y:auto;
+}
+.u-ark{
+  position:relative; width:min(520px,100%);
+  background:var(--u-papir) var(--u-korn);
+  border:var(--u-strek) solid var(--u-blekk); border-radius:var(--u-klipp-c);
+  box-shadow:calc(var(--u-skygge-x)*2) calc(var(--u-skygge-y)*2) 0 var(--natt);
+  padding:var(--u-luft-6) var(--u-luft-5) var(--u-luft-5);
+  display:flex; flex-direction:column; align-items:center; gap:var(--u-luft-4); text-align:center;
+  animation:u-sprett-inn .32s var(--u-sprett);
+}
+.u-ark h2{font-size:var(--u-t-2xl)}
+.u-ark__valg{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--u-luft-3);margin-top:var(--u-luft-2);width:100%}
+.u-ark__lukk{position:absolute;top:-14px;right:-12px}
+
+/* ---------- Teip ---------- */
+.u-teip{
+  --_bg:var(--lyng);
+  position:absolute; top:-15px; left:50%; width:104px; height:30px; margin-left:-52px;
+  background:var(--_bg); opacity:.88; rotate:-3deg; pointer-events:none;
+  clip-path:polygon(0% 0%,4% 20%,0% 40%,4% 60%,0% 80%,4% 100%,96% 100%,100% 80%,96% 60%,100% 40%,96% 20%,100% 0%);
+}
+.u-teip--bekk{--_bg:var(--bekk)}
+.u-teip--mose{--_bg:var(--mose)}
+.u-teip--hjorne{left:auto;right:-30px;top:8px;margin:0;rotate:38deg}
+
+/* ---------- Klippelinje: skillet mellom to deler ---------- */
+.u-klippelinje{
+  position:relative; height:28px; border:0; margin:var(--u-luft-6) 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='28' viewBox='0 0 44 28' fill='none' stroke='%23FFF3D6' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='8' cy='7' r='5'/%3E%3Ccircle cx='8' cy='21' r='5'/%3E%3Cpath d='M12 10l28 12M12 18l28-12'/%3E%3C/svg%3E") left center/44px 28px no-repeat,
+    repeating-linear-gradient(90deg,var(--u-tekst-himmel) 0 14px,transparent 14px 26px) 54px 50%/100% var(--u-strek) no-repeat;
+  opacity:.7;
+}
+
+/* ---------- Understrek med fargestift ---------- */
+.u-understrek{
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='12' viewBox='0 0 60 12'%3E%3Cpath d='M0 7q7.5-7 15 0t15 0 15 0 15 0' fill='none' stroke='%23FFC83D' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/60px 12px repeat-x;
+  padding-bottom:12px;
+}
+
+/* ---------- Talltastatur og PIN-prikker ---------- */
+.u-tastatur{display:grid;grid-template-columns:repeat(3,72px);gap:var(--u-luft-3);justify-content:center}
+.u-tastatur .u-knapp{min-height:68px;padding:4px 0 0;font-size:var(--u-t-xl)}
+.u-tastatur .u-knapp:nth-child(3n+1){rotate:-1.5deg}
+.u-tastatur .u-knapp:nth-child(3n){rotate:1.5deg}
+.u-prikker{display:flex;gap:var(--u-luft-3);justify-content:center}
+.u-prikker i{width:22px;height:22px;border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klatt);background:var(--u-papir-lys)}
+.u-prikker i.pa{background:var(--u-hoved)}
+
+/* ---------- Toppliste ---------- */
+.u-toppliste{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:var(--u-luft-2);text-align:left}
+.u-toppliste li{
+  display:flex; align-items:center; gap:var(--u-luft-3);
+  padding:var(--u-luft-2) var(--u-luft-3);
+  background:var(--u-papir-lys); border:var(--u-strek) solid var(--u-blekk); border-radius:var(--u-klipp-liten);
+  font:800 var(--u-t-l)/1.1 var(--u-skrift-tittel);
+}
+.u-toppliste li:nth-child(1){background:var(--eggeplomme)}
+.u-toppliste li.meg{outline:4px solid var(--u-fokus);outline-offset:2px}
+.u-toppliste__plass{width:1.4em;text-align:center;font-size:var(--u-t-xl)}
+.u-toppliste__navn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-toppliste__tall{font-variant-numeric:tabular-nums}
+
+/* ---------- Spillside: rammen rundt et spill ---------- */
+html.u-spill,html.u-spill body{height:100%}
+html.u-spill body{
+  display:flex; flex-direction:column; overflow:hidden;
+  user-select:none; -webkit-user-select:none; touch-action:manipulation; overscroll-behavior:none;
+}
+.u-topp{
+  flex:none; display:flex; align-items:center; gap:var(--u-luft-3);
+  padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
+}
+.u-topp__tittel{flex:1;min-width:0;font:900 var(--u-t-xl)/1 var(--u-skrift-tittel);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:4px}
+.u-topp__info{display:flex;gap:var(--u-luft-2);align-items:center}
+.u-topp__ugle{display:flex;align-items:center;gap:var(--u-luft-2);font:800 var(--u-t-m)/1 var(--u-skrift-tittel)}
+.u-scene{flex:1;min-height:0;position:relative}
+@media (max-width:520px){.u-topp__ugle span{display:none}.u-topp__tittel{font-size:var(--u-t-l)}}
+
+/* ---------- Ugla sier ifra (kort melding nederst) ---------- */
+.u-melding{
+  position:fixed; left:50%; bottom:max(18px,env(safe-area-inset-bottom)); z-index:60;
+  translate:-50% 0; display:flex; align-items:flex-end; gap:var(--u-luft-3);
+  width:max-content; max-width:calc(100vw - 32px);
+  animation:u-sprett-opp .36s var(--u-sprett);
+  pointer-events:none;
+}
+.u-melding.ut{animation:u-ned .25s ease-in forwards}
+
+/* ---------- Konfetti: papirbiter ---------- */
+.u-konfetti{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
+.u-konfetti i{
+  position:absolute; top:-30px; width:14px; height:20px;
+  border:2px solid var(--u-blekk); border-radius:3px 6px 4px 7px;
+  animation:u-dryss var(--_tid,2.4s) cubic-bezier(.3,.6,.6,1) var(--_vent,0s) forwards;
+}
+
+/* ---------- Bevegelser ---------- */
+@keyframes u-sprett-inn{from{scale:.6;rotate:-6deg;opacity:0}to{scale:1;rotate:0deg;opacity:1}}
+@keyframes u-sprett-opp{from{translate:-50% 120%}to{translate:-50% 0}}
+@keyframes u-ned{to{translate:-50% 160%}}
+@keyframes u-dryss{to{translate:var(--_dx,0) 110vh;rotate:var(--_rot,540deg)}}
+@keyframes u-vugg{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+@keyframes u-hopp{0%,100%{translate:0 0;scale:1 1}30%{translate:0 -14%;scale:.96 1.05}60%{translate:0 0;scale:1.06 .94}}
+.u-vugg{animation:u-vugg 2.4s ease-in-out infinite;transform-origin:50% 90%}
+.u-hopp{animation:u-hopp .6s var(--u-sprett)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

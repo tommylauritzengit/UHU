@@ -1,0 +1,278 @@
+/* ============================================================
+   Uhu: spillrammeverket
+   ------------------------------------------------------------
+   Lastes etter config.js og uhu.js. Gir hvert spill det samme
+   skallet, så ugla og profilen fungerer likt overalt:
+
+     const spill = Uhu.startGame({ id, title, defaults, pub });
+
+   Bruken er forklart i docs/RAMMEVERK.md, og site/games/_mal/
+   er et lite spill som bruker alt sammen.
+   ============================================================ */
+(function () {
+  'use strict';
+  const Uhu = window.Uhu;
+  if (!Uhu) throw new Error('Uhu: last uhu.js før kit/spill.js');
+
+  /* Forsiden ligger ett nivå over kit/. */
+  const here = document.currentScript && document.currentScript.src;
+  const HUB = here ? new URL('../index.html', here).href : '../../index.html';
+  Uhu.hubUrl = HUB;
+
+  /* ---------- små hjelpere ---------- */
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function owlFrame(look, mod) {
+    const f = el('span', 'u-ramme' + (mod ? ' ' + mod : ''));
+    f.innerHTML = Uhu.owlSVG(look);   // owlSVG lager bare tegning fra katalogen, aldri tekst fra brukeren
+    return f;
+  }
+  const ICON = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  };
+
+  /* ---------- Uhu.ui: felles ting på skjermen ---------- */
+  const ui = {
+    el, owlFrame,
+
+    /* Ark: vinduet som spretter opp. Gir tilbake en Promise med id-en til knappen som ble trykket.
+       opts: { title, owl (look), sticker, body (tekst eller element), actions:[{id,label,kind}], closable } */
+    sheet(opts) {
+      opts = opts || {};
+      return new Promise(function (resolve) {
+        const back = el('div', 'u-ark-bak');
+        const sheet = el('div', 'u-ark');
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.appendChild(el('span', 'u-teip' + (opts.tape ? ' u-teip--' + opts.tape : '')));
+        if (opts.sticker) {
+          const s = el('span', 'u-merke u-merke--stor u-merke--eggeplomme');
+          s.style.cssText = 'position:absolute;top:-34px;left:-26px;rotate:-12deg';
+          s.appendChild(el('span', null, opts.sticker));
+          sheet.appendChild(s);
+        }
+        if (opts.owl) sheet.appendChild(owlFrame(opts.owl, 'u-ramme--stor u-hopp'));
+        if (opts.title) { const h = el('h2', null, opts.title); h.id = 'u-ark-tittel'; sheet.setAttribute('aria-labelledby', h.id); sheet.appendChild(h); }
+        if (opts.body) sheet.appendChild(typeof opts.body === 'string' ? el('p', null, opts.body) : opts.body);
+        function done(id) { back.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); resolve(id); }
+        function onKey(e) { if (e.key === 'Escape' && opts.closable !== false) done(null); }
+        const row = el('div', 'u-ark__valg');
+        (opts.actions || [{ id: 'ok', label: 'Ok' }]).forEach(function (a, i) {
+          const b = el('button', 'u-knapp' + (a.kind ? ' u-knapp--' + a.kind : i ? ' u-knapp--papir' : ''), a.label);
+          b.type = 'button';
+          b.onclick = function () { done(a.id); };
+          row.appendChild(b);
+        });
+        sheet.appendChild(row);
+        if (opts.closable) {
+          const x = el('button', 'u-knapp u-knapp--rund u-knapp--papir u-ark__lukk');
+          x.type = 'button'; x.setAttribute('aria-label', 'Lukk'); x.innerHTML = ICON.close;
+          x.onclick = function () { done(null); };
+          sheet.appendChild(x);
+        }
+        const prev = document.activeElement;
+        back.appendChild(sheet);
+        document.body.appendChild(back);
+        document.addEventListener('keydown', onKey);
+        const first = row.querySelector('button'); if (first) first.focus();
+      });
+    },
+
+    /* Ugla sier noe kort nederst på skjermen. */
+    say(text, opts) {
+      opts = opts || {};
+      const old = document.querySelector('.u-melding'); if (old) old.remove();
+      const box = el('div', 'u-melding'); box.setAttribute('role', 'status');
+      const me = Uhu.me();
+      box.appendChild(owlFrame(opts.look || (me && me.data.look) || Uhu.DEFAULT_LOOK, 'u-ramme--liten'));
+      box.lastChild.style.setProperty('--_str', '64px');
+      box.appendChild(el('span', 'u-boble' + (opts.error ? ' u-boble--feil' : ''), text));
+      document.body.appendChild(box);
+      setTimeout(function () { box.classList.add('ut'); setTimeout(function () { box.remove(); }, 300); }, opts.ms || 2600);
+    },
+
+    /* Papirkonfetti. Brukes når noe er verdt å feire: ny rekord, ny ting til ugla. */
+    confetti(n) {
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+      const box = el('div', 'u-konfetti'); box.setAttribute('aria-hidden', 'true');
+      const farger = ['--eggeplomme', '--tyttebaer', '--mose', '--bekk', '--lyng', '--gulrot', '--melk'];
+      for (let i = 0; i < (n || 46); i++) {
+        const p = el('i');
+        p.style.left = (Math.random() * 100) + '%';
+        p.style.background = 'var(' + farger[i % farger.length] + ')';
+        p.style.setProperty('--_dx', (Math.random() * 160 - 80) + 'px');
+        p.style.setProperty('--_rot', (Math.random() * 900 - 450) + 'deg');
+        p.style.setProperty('--_tid', (1.8 + Math.random() * 1.4) + 's');
+        p.style.setProperty('--_vent', (Math.random() * .5) + 's');
+        box.appendChild(p);
+      }
+      document.body.appendChild(box);
+      setTimeout(function () { box.remove(); }, 4200);
+    }
+  };
+  Uhu.ui = ui;
+
+  /* Ugla som bilde, til spill som tegner på <canvas>. */
+  Uhu.owlImage = function (look, px) {
+    return new Promise(function (resolve, reject) {
+      const img = new Image();
+      const size = px || 240;
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      /* Fast størrelse i selve tegningen, så den blir skarp på canvas. */
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Uhu.owlSVG(look).replace('<svg ', '<svg width="' + size + '" height="' + size + '" '));
+    });
+  };
+
+  /* Gi ugla en ny ting fra katalogen (Uhu.CAT). Gir true hvis den var ny. */
+  Uhu.unlock = function (kind, item) {
+    const me = Uhu.me();
+    if (!me || !Uhu.CAT[kind] || !Uhu.CAT[kind].items[item]) return false;
+    if (me.data.owned[kind].includes(item)) return false;
+    me.data.owned[kind].push(item);
+    Uhu.save();
+    return true;
+  };
+
+  /* ---------- Uhu.startGame: skallet rundt et spill ---------- */
+  Uhu.startGame = function (opts) {
+    if (!opts || !opts.id) throw new Error('Uhu.startGame trenger en id');
+    const id = opts.id;
+    const defaults = opts.defaults || {};
+    const fresh = function () { return Object.assign(JSON.parse(JSON.stringify(defaults)), Uhu.game(id) || {}); };
+    const data = fresh();
+    let scoreChip = null;
+
+    /* Ingen ugle valgt: tilbake til forsiden. Spillet får likevel et objekt, så ingenting krasjer på veien ut. */
+    const hasOwl = !!Uhu.me();
+    if (!hasOwl) location.replace(HUB);
+
+    const game = {
+      id: id,
+      data: data,
+      get me() { return Uhu.me(); },
+      get look() { const m = Uhu.me(); return m ? m.data.look : Uhu.DEFAULT_LOOK; },
+      get nick() { const m = Uhu.me(); return m ? m.nick : ''; },
+
+      /* Lagre spillets data på ugla. Kall den hver gang noe viktig skjer. */
+      save() { if (Uhu.me()) Uhu.saveGame(id, data, opts.pub ? opts.pub(data) : undefined); },
+
+      /* Ugla til den som spiller. */
+      owlSVG() { return Uhu.owlSVG(game.look); },
+      owlImage(px) { return Uhu.owlImage(game.look, px); },
+
+      /* Tallet øverst til høyre, for eksempel poeng. */
+      setScore(text) { if (scoreChip) scoreChip.textContent = text; },
+
+      say: ui.say,
+
+      /* Ny ting til ugla, med feiring. */
+      unlock(kind, item) {
+        if (!Uhu.unlock(kind, item)) return false;
+        ui.confetti();
+        ui.say('Ugla di har fått ' + Uhu.CAT[kind].items[item].n.toLowerCase() + '!', { ms: 3600 });
+        return true;
+      },
+
+      /* Resultatet når en runde er ferdig.
+         r: { title, score, unit, record (true/false), text, again (tekst på knappen) }
+         Gir 'again' eller 'home'. Ved 'home' går skallet til forsiden selv. */
+      finish(r) {
+        r = r || {};
+        game.save();
+        if (r.record) ui.confetti();
+        const body = el('div');
+        if (r.score != null) {
+          const s = el('p', 'u-tittel', String(r.score) + (r.unit ? ' ' + r.unit : ''));
+          s.style.fontSize = 'var(--u-t-3xl)'; s.style.lineHeight = '1';
+          body.appendChild(s);
+        }
+        if (r.text) body.appendChild(el('p', null, r.text));
+        return ui.sheet({
+          title: r.title || 'Ferdig!',
+          owl: game.look,
+          sticker: r.record ? 'Ny rekord!' : null,
+          body: body,
+          closable: false,
+          actions: [{ id: 'again', label: r.again || 'Spill igjen', kind: 'bra' }, { id: 'home', label: 'Til Uhu', kind: 'papir' }]
+        }).then(function (v) { if (v === 'home') game.exit(); return v; });
+      },
+
+      /* Familiens toppliste for dette spillet.
+         t: { field (navnet i pub), title, unit, low (true hvis lavest er best) } */
+      showTop(t) {
+        t = t || {};
+        const field = t.field || 'best';
+        const list = el('ol', 'u-toppliste');
+        list.appendChild(el('li', null, 'Henter uglene …'));
+        const done = ui.sheet({ title: t.title || 'Toppliste', body: list, closable: true, tape: 'bekk', actions: [{ id: 'ok', label: 'Lukk', kind: 'papir' }] });
+        Uhu.listProfiles().then(function (all) {
+          const rows = all.map(function (p) { return { p: p, v: p.pub && p.pub[id] ? p.pub[id][field] : null }; })
+            .filter(function (r) { return typeof r.v === 'number'; })
+            .sort(function (a, b) { return t.low ? a.v - b.v : b.v - a.v; });
+          list.textContent = '';
+          if (!rows.length) { list.appendChild(el('li', null, 'Ingen har spilt ennå. Bli den første!')); return; }
+          const me = Uhu.me();
+          rows.slice(0, 12).forEach(function (r, i) {
+            const li = el('li', me && r.p.id === me.id ? 'meg' : null);
+            li.appendChild(el('span', 'u-toppliste__plass', String(i + 1)));
+            li.appendChild(owlFrame(r.p.look, 'u-ramme--liten'));
+            li.appendChild(el('span', 'u-toppliste__navn', r.p.nick));
+            li.appendChild(el('span', 'u-toppliste__tall', r.v + (t.unit ? ' ' + t.unit : '')));
+            list.appendChild(li);
+          });
+        }).catch(function () { list.textContent = ''; list.appendChild(el('li', null, 'Får ikke hentet topplista nå. Prøv igjen om litt.')); });
+        return done;
+      },
+
+      /* Tilbake til forsiden. Sender først alt som ikke er lagret. */
+      exit() {
+        const go = function () { location.href = HUB; };
+        Promise.resolve(Uhu.flush()).then(go, go);
+      },
+
+      ready: null
+    };
+
+    /* Topplinjen: tilbake, tittel, poeng og ugla. */
+    function buildBar() {
+      document.documentElement.classList.add('u-spill');
+      const bar = el('header', 'u-topp');
+      const back = el('button', 'u-knapp u-knapp--rund u-knapp--papir');
+      back.type = 'button'; back.setAttribute('aria-label', 'Tilbake til Uhu'); back.innerHTML = ICON.back;
+      back.onclick = game.exit;
+      bar.appendChild(back);
+      bar.appendChild(el('div', 'u-topp__tittel', opts.title || ''));
+      const info = el('div', 'u-topp__info');
+      scoreChip = el('span', 'u-lapp u-lapp--gull'); scoreChip.hidden = true;
+      const obs = new MutationObserver(function () { scoreChip.hidden = !scoreChip.textContent; });
+      obs.observe(scoreChip, { childList: true, characterData: true, subtree: true });
+      info.appendChild(scoreChip);
+      const who = el('div', 'u-topp__ugle');
+      who.appendChild(owlFrame(game.look, 'u-ramme--liten'));
+      who.appendChild(el('span', null, game.nick));
+      info.appendChild(who);
+      bar.appendChild(info);
+      document.body.insertBefore(bar, document.body.firstChild);
+      game.bar = bar;
+    }
+    if (opts.bar !== false) {
+      if (document.body) buildBar(); else document.addEventListener('DOMContentLoaded', buildBar);
+    }
+    if (opts.title) document.title = opts.title + ' i Uhu';
+
+    /* Hent nyeste versjon av ugla. Har en annen iPad spilt siden sist, kommer det med her. */
+    game.ready = !hasOwl ? new Promise(function () {}) : Uhu.refresh().then(function (me) {
+      if (!me) { location.replace(HUB); return new Promise(function () {}); }
+      Object.keys(data).forEach(function (k) { delete data[k]; });
+      Object.assign(data, fresh());
+      return game;
+    });
+    return game;
+  };
+})();

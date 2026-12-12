@@ -16,18 +16,28 @@ Familiens spillplattform med ugler. Hver i familien lager sin egen ugle med kall
 ```
 site/                 Nettsiden som publiseres (Netlify publiserer denne mappen)
   index.html          Forsiden: familie, ugleprofiler, spilliste
-  uhu.js              Felles kode: profil, lagring, gaver, ugletegner
+  uhu.js              Kjernen: profil, lagring, gaver, ugletegner
+  kit/                Rammeverket alle spill og sider bygges på
+    tokens.css        Alle farger, streker, skrifter og mål på ett sted
+    uhu.css           Byggeklossene: knapper, kort, bobler, ark
+    spill.js          Spillskallet: Uhu.startGame, resultat, toppliste
+    fonts/            Skriftene, så ingenting hentes fra andre nettsteder
+  designguide/        Den levende designguiden (vises på /designguide/)
   config.js           Adressen og den offentlige nøkkelen til Supabase
   manifest.webmanifest, icons/   App-ikon og hjemskjerm-oppsett
   games/<spill>/      Ett spill per mappe
+  games/_mal/         Malen nye spill kopieres fra
 supabase/schema.sql   Databaseoppsettet (tabeller og funksjoner)
-docs/                 Oppsett og hvordan man lager nye spill
+docs/                 Oppsett, rammeverk, designguide og arkitektur
 netlify.toml          Forteller Netlify at site/ skal publiseres
+CLAUDE.md             Faste regler for Claude når det jobbes i repoet
 ```
 
 ## Kom i gang
 
 - Første oppsett av database, nettside og iPader: [docs/OPPSETT.md](docs/OPPSETT.md)
+- Rammeverket alle spill bygges på: [docs/RAMMEVERK.md](docs/RAMMEVERK.md)
+- Hvordan Uhu skal se ut: [docs/DESIGNGUIDE.md](docs/DESIGNGUIDE.md), og den levende guiden i `site/designguide/`
 - Lage og legge til et nytt spill: [docs/NYTT-SPILL.md](docs/NYTT-SPILL.md)
 - Hvordan delene henger sammen: [docs/ARKITEKTUR.md](docs/ARKITEKTUR.md)
 
@@ -40,7 +50,7 @@ cd site
 python3 -m http.server 8000
 ```
 
-Åpne `http://localhost:8000`.
+Åpne `http://localhost:8000`. Designguiden ligger på `http://localhost:8000/designguide/`, og spillmalen på `http://localhost:8000/games/_mal/`.
 
 ## Personvern
 

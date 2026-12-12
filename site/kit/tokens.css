@@ -1,0 +1,123 @@
+/* ============================================================
+   Uhu: designtokens ("Klipp og lim")
+   ------------------------------------------------------------
+   Dette er den ene filen som bestemmer hvordan Uhu ser ut.
+   Endre et tall eller en farge her, og forsiden, alle spillene
+   og designguiden (site/designguide/) følger med.
+
+   Reglene bak valgene står i docs/DESIGNGUIDE.md.
+   ============================================================ */
+
+@font-face{
+  font-family:'Grandstander';
+  src:url('fonts/grandstander.woff2') format('woff2');
+  font-weight:100 900; font-style:normal; font-display:swap;
+}
+@font-face{
+  font-family:'Playpen Sans';
+  src:url('fonts/playpen-sans.woff2') format('woff2');
+  font-weight:100 800; font-style:normal; font-display:swap;
+}
+
+:root{
+  color-scheme:dark;
+
+  /* ---------- Fargestiftskrinet ----------
+     Alle farger i Uhu kommer herfra. Trenger et spill en ny farge,
+     legges den til her med et navn, ikke rett i spillet. */
+  --blabaer:#27215F;     /* blekket: strek, tekst på papir */
+  --natt:#1A1647;        /* dypeste natt: skygger på himmelen */
+  --skumring:#3A3391;    /* himmelen bak alt */
+  --fiol:#5B52C6;        /* lysere himmel, felt på himmelen */
+  --mane:#FFF3D6;        /* papir */
+  --melk:#FFFBEF;        /* lysest papir: skrivefelt */
+  --eggeplomme:#FFC83D;  /* den viktigste knappen, gull */
+  --gulrot:#FF9242;
+  --tyttebaer:#FF6652;   /* fare, slett, feil */
+  --lyng:#F78FC4;
+  --mose:#6FD08C;        /* riktig, ferdig, start */
+  --bekk:#5CC8F2;
+  --dus:#6B6599;         /* dempet tekst på papir */
+
+  /* ---------- Roller ----------
+     Komponentene bruker rollene, ikke fargenavnene direkte. */
+  --u-himmel:var(--skumring);
+  --u-himmel-dyp:var(--natt);
+  --u-papir:var(--mane);
+  --u-papir-lys:var(--melk);
+  --u-blekk:var(--blabaer);
+  --u-tekst-himmel:var(--mane);
+  --u-dempet:var(--dus);
+  --u-hoved:var(--eggeplomme);
+  --u-fare:var(--tyttebaer);
+  --u-bra:var(--mose);
+  --u-fokus:var(--bekk);
+  --u-skyggefarge:var(--natt);   /* byttes til blekk inne på papir */
+
+  /* ---------- Strek, klippekant og skygge ---------- */
+  --u-strek:3px;            /* tykkelsen på blekkstreken */
+  --u-hjorne:26px;          /* hvor runde hjørnene er */
+  --u-hjorne-liten:17px;    /* knapper, lapper og felt */
+  --u-vingl:8px;            /* hvor ujevnt saksa har klippet. 0 = helt jevnt */
+  --u-skygge-x:4px;         /* papirskyggen: rett ned til høyre, aldri uskarp */
+  --u-skygge-y:6px;
+  --u-vipp:1.2deg;          /* hvor skjevt ting ligger på bordet */
+
+  /* Klippekanter: tre utgaver, så to naboer aldri er klippet helt likt. */
+  --u-klipp-a:
+    calc(var(--u-hjorne) + var(--u-vingl)) calc(var(--u-hjorne) - var(--u-vingl)*.5)
+    calc(var(--u-hjorne) + var(--u-vingl)*.4) calc(var(--u-hjorne) - var(--u-vingl)*.25) /
+    calc(var(--u-hjorne) - var(--u-vingl)*.35) calc(var(--u-hjorne) + var(--u-vingl)*.8)
+    calc(var(--u-hjorne) - var(--u-vingl)*.5) calc(var(--u-hjorne) + var(--u-vingl));
+  --u-klipp-b:
+    calc(var(--u-hjorne) - var(--u-vingl)*.5) calc(var(--u-hjorne) + var(--u-vingl))
+    calc(var(--u-hjorne) - var(--u-vingl)*.3) calc(var(--u-hjorne) + var(--u-vingl)*.6) /
+    calc(var(--u-hjorne) + var(--u-vingl)*.7) calc(var(--u-hjorne) - var(--u-vingl)*.4)
+    calc(var(--u-hjorne) + var(--u-vingl)) calc(var(--u-hjorne) - var(--u-vingl)*.5);
+  --u-klipp-c:
+    calc(var(--u-hjorne) + var(--u-vingl)*.3) calc(var(--u-hjorne) + var(--u-vingl)*.9)
+    calc(var(--u-hjorne) - var(--u-vingl)*.5) calc(var(--u-hjorne) + var(--u-vingl)*.5) /
+    calc(var(--u-hjorne) + var(--u-vingl)) calc(var(--u-hjorne) - var(--u-vingl)*.5)
+    calc(var(--u-hjorne) + var(--u-vingl)*.6) calc(var(--u-hjorne) - var(--u-vingl)*.3);
+  --u-klipp-liten:
+    calc(var(--u-hjorne-liten) + var(--u-vingl)*.6) calc(var(--u-hjorne-liten) - var(--u-vingl)*.3)
+    calc(var(--u-hjorne-liten) + var(--u-vingl)*.3) calc(var(--u-hjorne-liten) - var(--u-vingl)*.15) /
+    calc(var(--u-hjorne-liten) - var(--u-vingl)*.25) calc(var(--u-hjorne-liten) + var(--u-vingl)*.55)
+    calc(var(--u-hjorne-liten) - var(--u-vingl)*.3) calc(var(--u-hjorne-liten) + var(--u-vingl)*.6);
+  --u-klatt:58% 42% 55% 45% / 48% 56% 44% 52%;   /* formen rundt en ugle */
+
+  /* ---------- Skrift ---------- */
+  --u-skrift-tittel:'Grandstander','Baloo 2','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+  --u-skrift-tekst:'Playpen Sans','Comic Sans MS','Trebuchet MS',sans-serif;
+  --u-t-xs:14px;
+  --u-t-s:16px;
+  --u-t-m:18px;     /* vanlig tekst. Aldri mindre enn dette til barna */
+  --u-t-l:22px;     /* knapper */
+  --u-t-xl:30px;
+  --u-t-2xl:44px;
+  --u-t-3xl:clamp(48px,9vw,84px);
+
+  /* ---------- Luft ---------- */
+  --u-luft-1:4px;
+  --u-luft-2:8px;
+  --u-luft-3:12px;
+  --u-luft-4:16px;
+  --u-luft-5:24px;
+  --u-luft-6:36px;
+  --u-luft-7:56px;
+
+  /* ---------- Fingre ---------- */
+  --u-trykk:56px;   /* minste høyde på alt som kan trykkes */
+
+  /* ---------- Bevegelse ---------- */
+  --u-sprett:cubic-bezier(.34,1.56,.64,1);   /* litt for langt, og tilbake */
+  --u-fart:170ms;
+
+  /* ---------- Mønster ---------- */
+  /* Stjernehimmel: håndklipte stjerner i to lag med ulik størrelse, så mønsteret ikke gjentar seg synlig. */
+  --u-stjerner:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='610' height='530' viewBox='0 0 610 530'%3E%3Cg fill='%23FFF3D6'%3E%3Cpath opacity='.55' d='M82 60l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1z'/%3E%3Cpath opacity='.3' d='M452 148l3 9 9 1-7 6 2 9-7-5-8 5 3-9-7-6 9-1z'/%3E%3Cpath opacity='.42' d='M268 392l4 11 12 1-9 8 3 12-10-7-10 7 3-12-9-8 12-1z'/%3E%3Cpath opacity='.25' d='M548 420l3 8 8 1-6 5 2 8-7-4-6 4 2-8-6-5 8-1z'/%3E%3Cpath opacity='.3' d='M330 70l2 6 7 1-5 4 2 7-6-4-5 4 1-7-5-4 7-1z'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='370' height='310' viewBox='0 0 370 310'%3E%3Cg fill='%23FFF3D6'%3E%3Ccircle opacity='.4' cx='52' cy='44' r='2.6'/%3E%3Ccircle opacity='.25' cx='304' cy='96' r='3.4'/%3E%3Ccircle opacity='.3' cx='176' cy='24' r='2'/%3E%3Ccircle opacity='.28' cx='120' cy='170' r='2.2'/%3E%3Ccircle opacity='.4' cx='262' cy='248' r='2.4'/%3E%3Ccircle opacity='.2' cx='32' cy='262' r='3.2'/%3E%3Ccircle opacity='.3' cx='210' cy='150' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  /* Papirkorn: nesten usynlige fibre, så papiret ikke ser ut som en flat skjerm. */
+  --u-korn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .15  0 0 0 0 .13  0 0 0 0 .37  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23k)'/%3E%3C/svg%3E");
+}

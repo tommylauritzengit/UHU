@@ -8,6 +8,10 @@ Uhu er en statisk nettside (HTML, CSS og JavaScript uten byggesteg) med Supabase
 - **Databasen** (Supabase/Postgres) har tre tabeller: `uhu_families`, `uhu_profiles` og `uhu_gifts`. Tabellene er låst for direkte tilgang (RLS uten regler, og rettigheter fjernet for `anon`).
 - **Funksjonene** (`uhu_*` i `supabase/schema.sql`) er den eneste veien inn. De kjøres som `security definer` og sjekker alltid familiekode og PIN.
 
+## Rammeverket
+
+Alle spill bygges på `site/uhu.js` (kjernen), `site/kit/spill.js` (spillskallet) og `site/kit/uhu.css` med `tokens.css` (utseendet). Se [RAMMEVERK.md](RAMMEVERK.md) og [DESIGNGUIDE.md](DESIGNGUIDE.md). Forsiden og Ugletyven er laget før rammeverket og er ikke flyttet over ennå.
+
 ## Identitet uten kontoer
 
 - En **familie** har en tilfeldig kode på 12 tegn, for eksempel `5F57-A8A6-0B38`. Koden lagres på hver enhet som er koblet til familien.

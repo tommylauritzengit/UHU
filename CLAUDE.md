@@ -1,0 +1,27 @@
+# Uhu: regler for arbeid i dette repoet
+
+Uhu er en families spillplattform med ugler, for barn på iPad. Statisk nettside i `site/` (ingen byggesteg), Supabase som database. Arbeidet styres fra Claude-prosjektet «UHU Spillplattform», der `Uhu-oversikt.md` har status, plan og beslutninger.
+
+## Les først
+
+- `docs/RAMMEVERK.md`: hvordan spill bygges, og hva som er felles
+- `docs/DESIGNGUIDE.md`: hvordan alt skal se ut
+- `docs/ARKITEKTUR.md`: database, identitet og lagring
+
+## Alltid
+
+- Nye spill kopieres fra `site/games/_mal/` og bruker `Uhu.startGame` fra `site/kit/spill.js`.
+- Utseende hentes fra `site/kit/uhu.css` og `site/kit/tokens.css`. Skriv aldri farger, strektykkelser, hjørner eller skrifter som tall i et spill eller en side. Mangler noe, legges det til i `kit/` og vises i `site/designguide/`.
+- Endringer i utseendet gjøres i `tokens.css`, ikke i hver komponent.
+- Lagrede data skal overleve alle endringer. Et spills `id` endres aldri. Nye felt får standardverdi. Gull, rekorder og kjøp skal aldri gå tapt.
+- Bare kallenavn, ugleutseende og spillfremgang lagres. Ingen ekte navn, alder, e-post eller bilder.
+- Ingenting lastes fra andre nettsteder (skrifter, skript, bilder). Alt ligger i repoet.
+- All tekst på skjermen er norsk bokmål, kort og skrevet for barn. Kode-API-et (`Uhu.*`) har engelske navn. CSS-klasser og kommentarer er norske, uten æ, ø og å i klassenavn og variabler.
+- Test i demomodus (tom `site/config.js`) med `cd site && python3 -m http.server`, på iPad-størrelse, før noe legges ut.
+- `site/config.js` får bare Project URL og den offentlige nøkkelen. Aldri `secret` eller `service_role`.
+
+## Aldri
+
+- Tynne gullstreker, myke skygger, glød, fargeoverganger eller gjennomsiktige flater. Se «Ikke sånn» i designguiden.
+- Egen profil- eller lagringslogikk i et spill.
+- Endringer i `supabase/schema.sql` uten å si tydelig fra at databasen må oppdateres.

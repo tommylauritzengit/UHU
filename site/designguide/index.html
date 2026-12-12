@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uhu designguide</title>
+<!--
+  Den levende designguiden til Uhu.
+  Siden viser de ekte byggeklossene fra ../kit/uhu.css og de ekte verdiene fra ../kit/tokens.css.
+  Endrer dere tokens.css, endrer denne siden seg. Reglene står også i docs/DESIGNGUIDE.md.
+-->
+<link rel="stylesheet" href="../kit/uhu.css">
+<style>
+/* Bare oppsettet av selve guiden. Utseendet til klossene kommer fra kit/. */
+.side{max-width:1080px;margin:0 auto;padding:var(--u-luft-5) max(4vw,16px) 140px}
+.del{margin-top:var(--u-luft-7)}
+.del>h2{display:inline-block;margin-bottom:var(--u-luft-3)}
+.ingress{max-width:60ch;font-size:var(--u-t-l);line-height:1.45}
+.forklar{max-width:62ch;margin-bottom:var(--u-luft-5)}
+.rad{display:flex;flex-wrap:wrap;gap:var(--u-luft-4);align-items:center}
+.rad--topp{align-items:flex-start}
+.rute{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--u-luft-5)}
+.kode{font:13px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--u-himmel-dyp);color:var(--u-tekst-himmel);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.kloss{margin-top:var(--u-luft-6)}
+.kloss>h3{margin-bottom:var(--u-luft-2)}
+.kloss>.kode,.kloss>div>.kode{display:inline-block;margin-bottom:var(--u-luft-4)}
+.kloss>div>h3{margin-bottom:var(--u-luft-2)}
+.u-kort h3{margin-bottom:var(--u-luft-2)}
+@media (max-width:600px){.ingress{font-size:var(--u-t-m)}}
+</style>
+</head>
+<body>
+<div class="side">
+
+<!-- ================= Åpning ================= -->
+<style>
+.apning{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--u-luft-6);align-items:end;padding-top:var(--u-luft-5)}
+.apning__navn{font:800 var(--u-t-l)/1 var(--u-skrift-tittel);margin-bottom:var(--u-luft-4)}
+.bokstaver{display:flex;flex-wrap:wrap;gap:.14em .3em;margin:0 0 var(--u-luft-5);font-size:clamp(40px,7.4vw,88px)}
+.ord-bit{display:flex;gap:4px}
+.ord-bit span{
+  display:grid;place-items:center;min-width:.86em;height:1.22em;padding:.1em .08em 0;
+  background:var(--_c,var(--mane));color:var(--u-blekk);
+  border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klipp-liten);
+  box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--natt);
+  rotate:var(--_r,0deg);translate:0 var(--_y,0px);
+}
+.apning__ugle{display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-3)}
+.hopp{display:flex;flex-wrap:wrap;gap:var(--u-luft-2);margin-top:var(--u-luft-5)}
+.hopp a{text-decoration:none}
+@media (max-width:760px){.apning{grid-template-columns:1fr}.apning__ugle{flex-direction:row;align-items:flex-end}}
+</style>
+<header class="apning">
+  <div>
+    <p class="apning__navn">Uhu designguide</p>
+    <h1 class="bokstaver" aria-label="Klipp og lim">
+      <span class="ord-bit"><span style="--_c:var(--eggeplomme);--_r:-4deg">K</span><span style="--_r:2deg;--_y:6px">l</span><span style="--_c:var(--bekk);--_r:-1deg">i</span><span style="--_c:var(--lyng);--_r:3deg;--_y:-4px">p</span><span style="--_r:-3deg;--_y:5px">p</span></span>
+      <span class="ord-bit"><span style="--_c:var(--mose);--_r:4deg;--_y:-3px">o</span><span style="--_r:-2deg;--_y:4px">g</span></span>
+      <span class="ord-bit"><span style="--_c:var(--gulrot);--_r:2deg">l</span><span style="--_r:-4deg;--_y:6px">i</span><span style="--_c:var(--tyttebaer);--_r:3deg;--_y:-2px">m</span></span>
+    </h1>
+    <p class="ingress">Slik ser Uhu ut. Alt er klippet ut av farget papir, tegnet rundt med tykk blåbærstrek og limt opp på nattehimmelen. Ingenting er helt rett, og det er meningen.</p>
+  </div>
+  <div class="apning__ugle">
+    <p class="u-boble u-boble--ned">Trykk på <b>Juster</b> nede i hjørnet og dra i spakene. Hele siden følger med.</p>
+    <span class="u-ramme u-ramme--stor u-ramme--bekk u-vugg" data-ugle="0"></span>
+  </div>
+</header>
+<nav class="hopp" aria-label="Innhold">
+  <a class="u-lapp" href="#regler">Reglene</a>
+  <a class="u-lapp u-lapp--gull" href="#farger">Fargestiftskrinet</a>
+  <a class="u-lapp u-lapp--lyng" href="#skrift">Skrift og ord</a>
+  <a class="u-lapp u-lapp--bekk" href="#klosser">Byggeklossene</a>
+  <a class="u-lapp u-lapp--mose" href="#bevegelse">Bevegelse</a>
+  <a class="u-lapp" href="#forside">Forsiden</a>
+  <a class="u-lapp" href="#endre">Slik endrer vi</a>
+</nav>
+
+<hr class="u-klippelinje">
+
+<!-- ================= Reglene ================= -->
+<style>
+.lapper{display:flex;gap:10px;align-items:flex-end;min-height:92px;margin-bottom:var(--u-luft-4)}
+.bit{width:66px;height:66px;border:var(--u-strek) solid var(--u-blekk);box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--u-blekk)}
+.mot{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--u-luft-6);margin-top:var(--u-luft-6);align-items:start}
+.mot h3{margin-bottom:var(--u-luft-4)}
+.mot p.under{margin-top:var(--u-luft-4);max-width:44ch}
+/* Moteksempelet. Bryter reglene med vilje, så det skrives med egne tall her og ingen andre steder. */
+.ikke{background:linear-gradient(160deg,#1b2250,#0b1030);border:1px solid rgba(250,199,117,.3);border-radius:16px;padding:20px;color:#FAEEDA;font-family:system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 24px rgba(250,199,117,.12)}
+.ikke b{display:block;font-size:20px;font-weight:600;color:#FAC775}
+.ikke span{display:block;font-size:14px;opacity:.7;margin:6px 0 14px}
+.ikke i{display:inline-block;font-style:normal;font-size:14px;background:#FAC775;color:#3a2203;border-radius:10px;padding:8px 16px}
+</style>
+<section class="del" id="regler">
+  <h2 class="u-understrek">Fem regler</h2>
+  <p class="forklar">Holder vi disse fem, ser alt i Uhu ut som det hører sammen, uansett hvem som lager spillet.</p>
+  <div class="rute u-bunke">
+    <article class="u-kort">
+      <div class="lapper">
+        <span class="bit u-vipp-v" style="background:var(--lyng);border-radius:var(--u-klipp-a)"></span>
+        <span class="bit" style="background:var(--bekk);border-radius:var(--u-klipp-b);rotate:3deg"></span>
+        <span class="bit u-vipp-h" style="background:var(--mose);border-radius:var(--u-klipp-c)"></span>
+      </div>
+      <h3>Klipp med saks</h3>
+      <p>Ingen hjørner er helt like, og ingenting ligger helt rett. Det skal se ut som noen har klippet det selv.</p>
+    </article>
+    <article class="u-kort">
+      <div class="lapper">
+        <span class="u-ramme u-ramme--eggeplomme" data-ugle="1" style="--_str:84px"></span>
+        <span class="u-lapp u-lapp--gull">320 gull</span>
+      </div>
+      <h3>Tykk blåbærstrek</h3>
+      <p>Alt du kan trykke på, har strek rundt seg. Streken er blåbærblå og aldri svart.</p>
+    </article>
+    <article class="u-kort">
+      <div class="lapper"><button class="u-knapp" type="button">Trykk på meg</button></div>
+      <h3>Skygge som papir</h3>
+      <p>Skyggen er skarp og faller ned til høyre. Når du trykker, synker knappen ned i papiret.</p>
+    </article>
+    <article class="u-kort">
+      <div class="lapper">
+        <span class="bit" style="width:44px;background:var(--tyttebaer);border-radius:var(--u-klatt)"></span>
+        <span class="bit" style="width:44px;background:var(--eggeplomme);border-radius:var(--u-klatt);rotate:40deg"></span>
+        <span class="bit" style="width:44px;background:var(--bekk);border-radius:var(--u-klatt);rotate:80deg"></span>
+        <span class="bit" style="width:44px;background:var(--mose);border-radius:var(--u-klatt);rotate:120deg"></span>
+      </div>
+      <h3>Farger fra skrinet</h3>
+      <p>Rene farger fra fargestiftskrinet. Ingen glød, ingen overganger mellom farger og ingenting gjennomsiktig.</p>
+    </article>
+    <article class="u-kort">
+      <div class="lapper u-snakk">
+        <span class="u-ramme u-ramme--lyng" data-ugle="2" style="--_str:72px"></span>
+        <span class="u-boble">Uhu! Prøv en gang til.</span>
+      </div>
+      <h3>Ugla sier det</h3>
+      <p>Beskjeder kommer fra ugla i en snakkeboble, med få og vanlige ord. Aldri en grå feilmelding.</p>
+    </article>
+  </div>
+
+  <div class="mot">
+    <div>
+      <h3>Sånn</h3>
+      <div class="u-kort u-vipp-v" style="max-width:340px">
+        <span class="u-teip"></span>
+        <h3>Ugletyven</h3>
+        <p>Snik deg forbi reven og fyll sekken med gull.</p>
+        <p style="margin-top:var(--u-luft-4)"><button class="u-knapp u-knapp--bra" type="button">Spill</button></p>
+      </div>
+      <p class="under">Papir, tykk strek, skarp skygge og litt på skrå.</p>
+    </div>
+    <div>
+      <h3>Ikke sånn</h3>
+      <div class="ikke" style="max-width:340px"><b>Ugletyven</b><span>Snik deg forbi reven og fyll sekken med gull.</span><i>Spill</i></div>
+      <p class="under">Tynn strek, glød, myk skygge og like hjørner. Slik ser de fleste nettsider ut, og slik så Uhu ut før.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="u-klippelinje">
+
+<!-- ================= Farger ================= -->
+<style>
+.skrin{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--u-luft-4) var(--u-luft-5)}
+.stift{appearance:none;background:none;border:0;padding:0;cursor:pointer;text-align:left;color:inherit;display:block;width:100%}
+.stift svg{display:block;width:100%;height:auto;transition:translate var(--u-fart) var(--u-sprett)}
+.stift:nth-child(odd) svg{rotate:-1.2deg}.stift:nth-child(even) svg{rotate:.9deg}
+@media (hover:hover){.stift:hover svg{translate:14px 0}}
+.stift small{display:block;font-size:var(--u-t-xs);margin-top:2px;color:var(--u-dempet)}
+</style>
+<section class="del" id="farger">
+  <h2 class="u-understrek">Fargestiftskrinet</h2>
+  <p class="forklar">Tretten fargestifter, og ingen flere. Hver farge har et navn vi kan si høyt. Trenger et spill en ny farge, får den plass i skrinet først. Trykk på en stift for å kopiere navnet.</p>
+  <div class="u-kort u-kort--b"><div class="skrin" id="skrin"></div></div>
+</section>
+
+<hr class="u-klippelinje">
+
+<!-- ================= Skrift ================= -->
+<style>
+.prove{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--u-luft-5)}
+.prove .stor{font:900 64px/1 var(--u-skrift-tittel);margin-bottom:var(--u-luft-3)}
+.prove .lese{font-size:var(--u-t-l);line-height:1.5}
+.trapp{display:flex;flex-direction:column;gap:var(--u-luft-2);margin-top:var(--u-luft-5)}
+.trapp div{display:flex;align-items:baseline;gap:var(--u-luft-4);flex-wrap:wrap}
+.ord{width:100%;border-collapse:separate;border-spacing:0 var(--u-luft-2);margin-top:var(--u-luft-5)}
+.ord th{text-align:left;font:800 var(--u-t-m)/1.2 var(--u-skrift-tittel);padding:0 var(--u-luft-4) var(--u-luft-1)}
+.ord td{padding:var(--u-luft-3) var(--u-luft-4);vertical-align:top;width:50%}
+.ord td:first-child{background:var(--u-papir);color:var(--u-blekk);border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klipp-liten);font-weight:600}
+.ord td:last-child{opacity:.75;text-decoration:line-through;text-decoration-thickness:2px}
+</style>
+<section class="del" id="skrift">
+  <h2 class="u-understrek">Skrift og ord</h2>
+  <p class="forklar">To skrifter. Begge ligger i Uhu sin egen mappe, så iPadene ikke henter noe fra andre nettsteder.</p>
+  <div class="prove">
+    <div class="u-kort u-vipp-v">
+      <p class="stor">Uhu! Æ Ø Å</p>
+      <h3>Grandstander</h3>
+      <p>Til titler, knapper og tall. Tjukk og litt skjev, som bokstaver klippet ut med saks.</p>
+    </div>
+    <div class="u-kort u-kort--b u-vipp-h">
+      <p class="lese">Ugla flyr over skogen når månen står opp. Æsj, sa reven. Øynene lyser gult. Åtte fjær!</p>
+      <h3 style="margin-top:var(--u-luft-3)">Playpen Sans</h3>
+      <p>Til alt som skal leses. Bokstavene ligner dem barna lærer å skrive på skolen, og like bokstaver er aldri helt like.</p>
+    </div>
+  </div>
+  <div class="trapp">
+    <div><span class="u-tittel" style="font-size:var(--u-t-3xl)">Hvem skal spille?</span><span class="kode">--u-t-3xl</span></div>
+    <div><span class="u-tittel" style="font-size:var(--u-t-2xl)">Ny rekord!</span><span class="kode">--u-t-2xl</span></div>
+    <div><span class="u-tittel" style="font-size:var(--u-t-xl)">Flest fjær</span><span class="kode">--u-t-xl</span></div>
+    <div><span class="u-tittel" style="font-size:var(--u-t-l);font-weight:800">Spill igjen</span><span class="kode">--u-t-l, knapper</span></div>
+    <div><span style="font-size:var(--u-t-m)">Trykk på fjærene før de lander.</span><span class="kode">--u-t-m, minste tekst til barna</span></div>
+  </div>
+  <table class="ord">
+    <thead><tr><th>Sånn skriver Uhu</th><th>Ikke sånn</th></tr></thead>
+    <tbody>
+      <tr><td>Spill igjen</td><td>Restart</td></tr>
+      <tr><td>Får ikke kontakt med Uhu. Sjekk nettet og prøv igjen.</td><td>Nettverksfeil (503)</td></tr>
+      <tr><td>Ugla di har fått krone!</td><td>Gjenstand låst opp</td></tr>
+      <tr><td>Hvem skal spille?</td><td>Velg brukerprofil</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<hr class="u-klippelinje">
+
+<!-- ================= Byggeklossene ================= -->
+<style>
+.spillrute{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:var(--u-luft-6) var(--u-luft-5);padding-top:var(--u-luft-4)}
+.todelt{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--u-luft-6);align-items:start}
+.pinkort{display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-4);max-width:320px}
+</style>
+<section class="del" id="klosser">
+  <h2 class="u-understrek">Byggeklossene</h2>
+  <p class="forklar">Dette er de ferdige delene alle spill og sider bygges av. Navnet under hver kloss er det vi skriver i koden.</p>
+
+  <div class="kloss">
+    <h3>Knapper</h3>
+    <span class="kode">.u-knapp</span>
+    <div class="rad">
+      <button class="u-knapp u-knapp--stor u-knapp--bra" type="button">Start</button>
+      <button class="u-knapp" type="button">Spill igjen</button>
+      <button class="u-knapp u-knapp--papir" type="button">Toppliste</button>
+      <button class="u-knapp u-knapp--bekk" type="button">Bytt ugle</button>
+      <button class="u-knapp u-knapp--lyng" type="button">Gi gull</button>
+      <button class="u-knapp u-knapp--fare" type="button">Slett ugla</button>
+      <button class="u-knapp u-knapp--liten u-knapp--papir" type="button">Liten</button>
+      <button class="u-knapp u-knapp--rund u-knapp--papir" type="button" aria-label="Tilbake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></button>
+      <button class="u-knapp" type="button" disabled>Venter</button>
+    </div>
+    <p class="forklar" style="margin-top:var(--u-luft-4)">Gul er den viktigste knappen på skjermen, og det er bare én av den. Grønn starter noe. Rød sletter. Ingen knapp er lavere enn 56 punkter, så små fingre treffer.</p>
+  </div>
+
+  <div class="kloss">
+    <h3>Spillkort</h3>
+    <span class="kode">.u-spillkort i en .u-bunke</span>
+    <div class="spillrute u-bunke" id="spillkort"></div>
+  </div>
+
+  <div class="kloss">
+    <h3>Ugler</h3>
+    <span class="kode">.u-ramme og .u-uglevalg</span>
+    <div class="rad" id="ugler"></div>
+    <p class="forklar" style="margin-top:var(--u-luft-4)">Ugla står alltid på en fargeklatt, aldri rett på papiret eller himmelen. Da synes også snøugla.</p>
+  </div>
+
+  <div class="kloss">
+    <h3>Merker og lapper</h3>
+    <span class="kode">.u-merke og .u-lapp</span>
+    <div class="rad">
+      <span class="u-merke"><span>Ny!</span></span>
+      <span class="u-merke u-merke--mose"><span>Spill nå</span></span>
+      <span class="u-merke u-merke--bekk"><span>Kommer snart</span></span>
+      <span class="u-merke u-merke--stor u-merke--eggeplomme"><span>Ny rekord!</span></span>
+      <span class="u-lapp u-lapp--gull">320 gull</span>
+      <span class="u-lapp u-lapp--mose">4 stjerner</span>
+      <span class="u-lapp">Rekord 133</span>
+    </div>
+  </div>
+
+  <div class="kloss todelt">
+    <div>
+      <h3>Snakkebobler</h3>
+      <span class="kode">.u-snakk og .u-boble</span><br>
+      <div class="u-snakk" style="margin-bottom:var(--u-luft-4)">
+        <span class="u-ramme u-ramme--mose" data-ugle="3"></span>
+        <p class="u-boble">Det regner fjær! Trykk på så mange du klarer.</p>
+      </div>
+      <div class="u-snakk">
+        <span class="u-ramme u-ramme--eggeplomme" data-ugle="4"></span>
+        <p class="u-boble u-boble--feil">Feil PIN. Prøv igjen.</p>
+      </div>
+    </div>
+    <div>
+      <h3>Skrivefelt og faner</h3>
+      <span class="kode">.u-felt og .u-faner</span><br>
+      <label class="u-merkelapp" for="dg-navn">Hva heter ugla di?</label>
+      <input class="u-felt" id="dg-navn" placeholder="Kallenavn" maxlength="16" autocomplete="off" style="margin-bottom:var(--u-luft-5)">
+      <div class="u-faner" role="tablist" id="faner">
+        <button class="u-fane" role="tab" aria-selected="true" type="button">Fjærdrakt</button>
+        <button class="u-fane" role="tab" aria-selected="false" type="button">Øyne</button>
+        <button class="u-fane" role="tab" aria-selected="false" type="button">Nebb</button>
+        <button class="u-fane" role="tab" aria-selected="false" type="button">Hatt</button>
+      </div>
+      <div class="u-kort" id="fanekort" style="padding:var(--u-luft-4)">Her velger du fjærdrakt.</div>
+    </div>
+  </div>
+
+  <div class="kloss todelt">
+    <div>
+      <h3>Talltastatur</h3>
+      <span class="kode">.u-tastatur og .u-prikker</span><br>
+      <div class="u-kort pinkort">
+        <div class="u-prikker" id="prikker"><i></i><i></i><i></i><i></i></div>
+        <div class="u-tastatur" id="tastatur"></div>
+      </div>
+    </div>
+    <div>
+      <h3>Toppliste</h3>
+      <span class="kode">.u-toppliste</span><br>
+      <div class="u-kort u-kort--b" style="max-width:420px"><ol class="u-toppliste" id="toppliste"></ol></div>
+    </div>
+  </div>
+
+  <div class="kloss">
+    <h3>Ark, teip og klippelinje</h3>
+    <span class="kode">.u-ark, .u-teip og .u-klippelinje</span>
+    <div class="rad">
+      <button class="u-knapp u-knapp--papir" type="button" id="visArk">Vis et ark</button>
+      <button class="u-knapp u-knapp--papir" type="button" id="visResultat">Vis resultatet etter en runde</button>
+    </div>
+    <p class="forklar" style="margin-top:var(--u-luft-4)">Arket er vinduet som spretter opp når noe skal velges eller feires. Det er alltid teipet fast øverst. Klippelinjen med saks skiller delene på en side, slik som på denne.</p>
+  </div>
+</section>
+
+<hr class="u-klippelinje">
+
+<!-- ================= Bevegelse ================= -->
+<section class="del" id="bevegelse">
+  <h2 class="u-understrek">Bevegelse</h2>
+  <p class="forklar">Ting i Uhu spretter litt for langt og tilbake igjen, som papir som dumper ned på bordet. Bevegelse er et svar på noe du gjør. Ingenting hopper og danser av seg selv, bortsett fra ugla.</p>
+  <div class="rad">
+    <button class="u-knapp u-knapp--papir" type="button" id="provSprett">Sprett</button>
+    <button class="u-knapp u-knapp--papir" type="button" id="provSi">Ugla sier</button>
+    <button class="u-knapp u-knapp--lyng" type="button" id="provKonfetti">Konfetti</button>
+    <span class="u-ramme u-ramme--bekk" data-ugle="5" id="sprettUgle"></span>
+  </div>
+  <p class="forklar" style="margin-top:var(--u-luft-4)">Konfetti er til det som er verdt å feire: ny rekord og nye ting til ugla. Har noen skrudd av bevegelse på iPaden, står alt stille.</p>
+</section>
+
+<hr class="u-klippelinje">
+
+<!-- ================= Forsiden ================= -->
+<style>
+.eksempel{border:var(--u-strek) dashed var(--u-tekst-himmel);border-radius:var(--u-klipp-b);padding:var(--u-luft-6) var(--u-luft-5);text-align:center}
+.eksempel>h3{font-size:var(--u-t-3xl);margin-bottom:var(--u-luft-5)}
+.eksempel .rad{justify-content:center}
+.eksempel .spillrute{text-align:left;margin-top:var(--u-luft-6)}
+</style>
+<section class="del" id="forside">
+  <h2 class="u-understrek">Slik kan forsiden bli</h2>
+  <p class="forklar">Et eksempel satt sammen av byggeklossene over, med oppdiktede ugler. Den ekte forsiden og Ugletyven har fortsatt det gamle utseendet til vi er enige om retningen.</p>
+  <div class="eksempel">
+    <h3>Hvem skal spille?</h3>
+    <div class="rad" id="hvem"></div>
+    <div class="spillrute u-bunke" id="forsidekort"></div>
+  </div>
+</section>
+
+<hr class="u-klippelinje">
+
+<!-- ================= Slik endrer vi ================= -->
+<style>
+.steg{counter-reset:steg;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--u-luft-5)}
+.steg li{counter-increment:steg}
+.steg li::before{content:counter(steg);display:grid;place-items:center;width:52px;height:52px;margin-bottom:var(--u-luft-3);font:900 var(--u-t-xl)/1 var(--u-skrift-tittel);padding-top:4px;background:var(--eggeplomme);border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klatt)}
+</style>
+<section class="del" id="endre">
+  <h2 class="u-understrek">Slik endrer vi</h2>
+  <p class="forklar">Hele utseendet styres fra én fil i Git, <span class="kode">site/kit/tokens.css</span>. Ingen spill har egne farger eller streker.</p>
+  <ol class="steg u-bunke">
+    <li class="u-kort">Åpne <b>Juster</b> og dra i spakene til det ser riktig ut.</li>
+    <li class="u-kort">Trykk <b>Kopier endringene</b>.</li>
+    <li class="u-kort">Lim dem inn til Claude i Uhu-prosjektet.</li>
+    <li class="u-kort">Claude oppdaterer tokens.css i Git. Forsiden, spillene og denne siden følger med.</li>
+  </ol>
+</section>
+
+</div>
+
+<!-- ================= Juster ================= -->
+<style>
+.juster-knapp{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:40;--u-skyggefarge:var(--natt)}
+.juster{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 76px);z-index:40;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow-y:auto;padding:var(--u-luft-4);display:flex;flex-direction:column;gap:var(--u-luft-3)}
+.juster h2{font-size:var(--u-t-xl)}
+.juster label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font:800 var(--u-t-s)/1.2 var(--u-skrift-tittel)}
+.juster output{font-variant-numeric:tabular-nums}
+.juster input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--tyttebaer)}
+.juster__farger{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.juster__farger label{display:flex;flex-direction:column;gap:4px;font-size:var(--u-t-xs)}
+.juster input[type=color]{width:100%;height:44px;padding:0;border:var(--u-strek) solid var(--u-blekk);border-radius:12px;background:none;cursor:pointer}
+.juster__rad{display:flex;flex-wrap:wrap;gap:8px}
+.juster textarea{width:100%;min-height:96px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--u-blekk);background:var(--u-papir-lys);border:var(--u-strek) solid var(--u-blekk);border-radius:12px;padding:8px}
+.juster small{font-size:var(--u-t-xs);color:var(--u-dempet)}
+</style>
+<button class="u-knapp juster-knapp" type="button" id="justerKnapp" aria-expanded="false" aria-controls="juster">Juster</button>
+<aside class="u-kort juster" id="juster" aria-label="Juster utseendet" hidden>
+  <h2>Juster</h2>
+  <div class="juster__rad" id="forslag">
+    <button class="u-knapp u-knapp--liten u-knapp--papir" type="button" data-forslag="na">Som nå</button>
+    <button class="u-knapp u-knapp--liten u-knapp--bekk" type="button" data-forslag="rolig">Rolig</button>
+    <button class="u-knapp u-knapp--liten u-knapp--lyng" type="button" data-forslag="vilt">Vilt</button>
+  </div>
+  <label for="j-strek">Strek <output id="o-strek"></output><input type="range" id="j-strek" min="1" max="7" step="0.5"></label>
+  <label for="j-hjorne">Runde hjørner <output id="o-hjorne"></output><input type="range" id="j-hjorne" min="2" max="46" step="1"></label>
+  <label for="j-vingl">Ujevn klipping <output id="o-vingl"></output><input type="range" id="j-vingl" min="0" max="18" step="1"></label>
+  <label for="j-skygge">Skygge <output id="o-skygge"></output><input type="range" id="j-skygge" min="0" max="14" step="1"></label>
+  <label for="j-vipp">På skrå <output id="o-vipp"></output><input type="range" id="j-vipp" min="0" max="5" step="0.2"></label>
+  <div class="juster__farger">
+    <label for="j-skumring">Himmel<input type="color" id="j-skumring"></label>
+    <label for="j-mane">Papir<input type="color" id="j-mane"></label>
+    <label for="j-blabaer">Strek<input type="color" id="j-blabaer"></label>
+    <label for="j-eggeplomme">Knapp<input type="color" id="j-eggeplomme"></label>
+  </div>
+  <div class="juster__rad">
+    <button class="u-knapp u-knapp--liten" type="button" id="kopier">Kopier endringene</button>
+  </div>
+  <textarea id="endringer" readonly aria-label="Endringene som tekst" hidden></textarea>
+  <small id="justerMelding">Endringene gjelder bare her hos deg til Claude har lagt dem i Git.</small>
+</aside>
+
+<script src="../uhu.js"></script>
+<script src="../kit/spill.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const el=Uhu.ui.el;
+
+/* ---------- Oppdiktede ugler til eksemplene ---------- */
+const UGLER=[
+ {nick:'Hubro',farge:'bekk',look:{plumage:'brown',eyes:'round',beak:'small',hat:'beanie',shirt:'red'}},
+ {nick:'Fjærball',farge:'eggeplomme',look:{plumage:'rust',eyes:'stars',beak:'smile',hat:'none',shirt:'stripes'}},
+ {nick:'Natta',farge:'lyng',look:{plumage:'night',eyes:'sleepy',beak:'hook',hat:'witch',shirt:'none'}},
+ {nick:'Pip',farge:'mose',look:{plumage:'snow',eyes:'glasses',beak:'small',hat:'cap',shirt:'blue'}},
+ {nick:'Kongen',farge:'gulrot',look:{plumage:'grey',eyes:'wink',beak:'gold',hat:'crown',shirt:'star'}},
+ {nick:'Måne',farge:'natt',look:{plumage:'brown',eyes:'round',beak:'smile',hat:'top',shirt:'moon'}}
+];
+document.querySelectorAll('[data-ugle]').forEach(n=>{n.innerHTML=Uhu.owlSVG(UGLER[+n.dataset.ugle].look)});
+UGLER.forEach((u,i)=>{const f=Uhu.ui.owlFrame(u.look,'u-ramme--'+u.farge+(i===0?' u-ramme--stor':i===5?' u-ramme--liten':''));$('ugler').appendChild(f)});
+function uglevalg(u){const b=el('button','u-uglevalg');b.type='button';b.appendChild(Uhu.ui.owlFrame(u.look,'u-ramme--'+u.farge));b.appendChild(el('span',null,u.nick));b.onclick=()=>Uhu.ui.say('Hei, '+u.nick+'!',{look:u.look});return b}
+UGLER.slice(0,4).forEach(u=>$('hvem').appendChild(uglevalg(u)));
+(function(){const b=el('button','u-uglevalg');b.type='button';const f=el('span','u-ramme');f.style.setProperty('--_bg','transparent');f.style.borderStyle='dashed';f.style.borderColor='var(--u-tekst-himmel)';f.style.boxShadow='none';f.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="var(--u-tekst-himmel)" stroke-width="3" stroke-linecap="round" style="width:44%;height:44%"><path d="M12 4v16M4 12h16"/></svg>';b.appendChild(f);b.appendChild(el('span',null,'Ny ugle'));$('hvem').appendChild(b)})();
+
+/* ---------- Tegninger til spillkortene: papirklipp med den ekte ugletegneren ---------- */
+const K='stroke="var(--u-blekk)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+const ugleI=(look,x,y,s)=>Uhu.owlSVG(look).replace('<svg ','<svg x="'+x+'" y="'+y+'" width="'+s+'" height="'+s+'" ');
+const svg=inn=>'<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+inn+'</svg>';
+const TEGN={
+ tyv:()=>svg('<rect width="320" height="200" fill="var(--skumring)"/><circle cx="238" cy="60" r="38" fill="var(--mane)" '+K+'/><path d="M-10 168q60-44 130-16t120-8 90 12v60H-10z" fill="var(--natt)" '+K+'/>'+ugleI(UGLER[2].look,44,40,132)+'<g '+K+'><path d="M200 180q-16-42 14-54 30 12 14 54z" fill="var(--gulrot)"/><path d="M205 128l-7-13h30l-7 13" fill="var(--gulrot)"/><circle cx="266" cy="172" r="13" fill="var(--eggeplomme)"/><circle cx="290" cy="150" r="10" fill="var(--eggeplomme)"/></g>'),
+ taarn:()=>svg('<rect width="320" height="200" fill="var(--bekk)"/><path d="M-10 176q170-22 340 0v40H-10z" fill="var(--mose)" '+K+'/><g '+K+'><rect x="96" y="128" width="96" height="44" rx="8" fill="var(--tyttebaer)" transform="rotate(-3 144 150)"/><rect x="112" y="86" width="84" height="42" rx="8" fill="var(--eggeplomme)" transform="rotate(4 154 107)"/><rect x="104" y="46" width="72" height="40" rx="8" fill="var(--lyng)" transform="rotate(-5 140 66)"/></g>'+ugleI(UGLER[0].look,196,74,104)+'<circle cx="52" cy="46" r="22" fill="var(--melk)" '+K+'/><circle cx="76" cy="52" r="16" fill="var(--melk)" '+K+'/>'),
+ disko:()=>svg('<rect width="320" height="200" fill="var(--lyng)"/><path d="M160 30L20 210h90zM160 30l140 180h-90z" fill="var(--eggeplomme)" '+K+'/><path d="M160 -4v20" '+K+'/><circle cx="160" cy="48" r="32" fill="var(--melk)" '+K+'/><path d="M130 40h60M132 60h56M148 18v60M172 18v60" fill="none" stroke="var(--u-blekk)" stroke-width="3"/>'+ugleI(UGLER[4].look,24,84,112)+ugleI(UGLER[1].look,186,84,112)),
+ memory:()=>svg('<rect width="320" height="200" fill="var(--mose)"/><g '+K+'><rect x="34" y="30" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(-6 70 78)"/><rect x="124" y="24" width="72" height="96" rx="12" fill="var(--melk)" transform="rotate(3 160 72)"/><rect x="214" y="34" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(7 250 82)"/><rect x="82" y="112" width="72" height="96" rx="12" fill="var(--melk)" transform="rotate(5 118 160)"/><rect x="172" y="116" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(-4 208 164)"/><path d="M70 60l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="var(--eggeplomme)" stroke-width="4" transform="rotate(-6 70 78)"/></g>'+ugleI(UGLER[3].look,128,34,66)+ugleI(UGLER[3].look,86,126,66))
+};
+const SPILL=[
+ {t:'Ugletyven',d:'Snik deg forbi reven og fyll sekken med gull.',a:'tyv',live:true},
+ {t:'Uglebarnas stabletårn',d:'Hvor høyt klarer du å stable før det ramler?',a:'taarn'},
+ {t:'Ugletantes diskoparty',d:'Dans i takt når lyset blinker.',a:'disko'},
+ {t:'Memory med ugler',d:'Finn to like ugler.',a:'memory'}
+];
+function spillkort(s){const a=el(s.live?'a':'div','u-spillkort'+(s.live?'':' u-spillkort--snart'));if(s.live)a.href='#klosser';
+ const b=el('span','u-spillkort__bilde');b.innerHTML=TEGN[s.a]();a.appendChild(b);
+ const t=el('div','u-spillkort__tekst');t.appendChild(el('h3',null,s.t));t.appendChild(el('p',null,s.d));a.appendChild(t);
+ const m=el('span','u-merke '+(s.live?'u-merke--mose':'u-merke--bekk'));m.appendChild(el('span',null,s.live?'Spill nå':'Kommer snart'));a.appendChild(m);return a}
+SPILL.forEach(s=>{$('spillkort').appendChild(spillkort(s));$('forsidekort').appendChild(spillkort(s))});
+
+/* ---------- Fargestifter ---------- */
+const STIFTER=[
+ ['blabaer','Blåbær','Strek og tekst på papir'],['natt','Natt','Skygger på himmelen'],['skumring','Skumring','Himmelen bak alt'],
+ ['fiol','Fiol','Fargeklatten bak ugla'],['mane','Måne','Papir'],['melk','Melk','Skrivefelt og lyse knapper'],
+ ['eggeplomme','Eggeplomme','Den viktigste knappen, og gull'],['gulrot','Gulrot','Pynt'],['tyttebaer','Tyttebær','Slett og feil'],
+ ['lyng','Lyng','Pynt og teip'],['mose','Mose','Start og riktig'],['bekk','Bekk','Det du står på akkurat nå'],['dus','Dus','Liten tekst på papir']
+];
+const css=()=>getComputedStyle(document.documentElement);
+function tegnStifter(){const S=$('skrin');S.textContent='';STIFTER.forEach(([v,navn,bruk])=>{
+ const hex=css().getPropertyValue('--'+v).trim().toUpperCase();
+ const b=el('button','stift');b.type='button';b.setAttribute('aria-label','Kopier '+navn);
+ b.innerHTML='<svg viewBox="0 0 260 60" aria-hidden="true"><g '+K.replace('stroke-width="5"','stroke-width="4"')+'><path d="M222 12l34 18-34 18z" fill="var(--'+v+')"/><rect x="4" y="8" width="220" height="44" rx="9" fill="var(--'+v+')"/><rect x="28" y="8" width="170" height="44" fill="var(--melk)"/><path d="M36 17q5-4 10 0M180 43q5 4 10 0" fill="none" stroke-width="3"/></g><text x="113" y="38" text-anchor="middle" font-family="Grandstander,sans-serif" font-weight="900" font-size="21" fill="var(--blabaer)">'+navn+'</text></svg>';
+ b.appendChild(el('small',null,bruk+' ('+hex+')'));
+ b.onclick=()=>kopier('var(--'+v+')','Kopierte '+navn+'.');S.appendChild(b)})}
+tegnStifter();
+
+/* ---------- Små demoer ---------- */
+function kopier(tekst,ok){const sier=m=>Uhu.ui.say(m,{look:UGLER[0].look});
+ try{navigator.clipboard.writeText(tekst).then(()=>sier(ok),()=>sier('Fikk ikke kopiert. Teksten står i ruta under Juster.'))}catch(e){sier('Fikk ikke kopiert. Teksten står i ruta under Juster.')}}
+const FANER={Fjærdrakt:'Her velger du fjærdrakt.',Øyne:'Her velger du øyne.',Nebb:'Her velger du nebb.',Hatt:'Her velger du hatt.'};
+$('faner').addEventListener('click',e=>{const f=e.target.closest('.u-fane');if(!f)return;$('faner').querySelectorAll('.u-fane').forEach(x=>x.setAttribute('aria-selected',x===f));$('fanekort').textContent=FANER[f.textContent]});
+let pin='';const prikk=()=>$('prikker').querySelectorAll('i').forEach((i,n)=>i.classList.toggle('pa',n<pin.length));
+['1','2','3','4','5','6','7','8','9','←','0','OK'].forEach(k=>{const b=el('button','u-knapp '+(k==='OK'?'u-knapp--bra':k==='←'?'u-knapp--lyng':'u-knapp--papir'),k);b.type='button';if(k==='←'){b.setAttribute('aria-label','Visk ut');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin:0"><path d="M19 12H6M11 6l-6 6 6 6"/></svg>'}
+ b.onclick=()=>{if(k==='←')pin=pin.slice(0,-1);else if(k==='OK'){Uhu.ui.say(pin.length===4?'Riktig lengde. En PIN er fire tall.':'En PIN er fire tall.',{look:UGLER[4].look,error:pin.length!==4});pin=''}else if(pin.length<4)pin+=k;prikk()};$('tastatur').appendChild(b)});
+[[UGLER[1],18],[UGLER[0],15],[UGLER[3],11],[UGLER[2],7]].forEach(([u,n],i)=>{const li=el('li',i===1?'meg':null);li.appendChild(el('span','u-toppliste__plass',String(i+1)));li.appendChild(Uhu.ui.owlFrame(u.look,'u-ramme--liten u-ramme--'+u.farge));li.appendChild(el('span','u-toppliste__navn',u.nick));li.appendChild(el('span','u-toppliste__tall',n+' fjær'));$('toppliste').appendChild(li)});
+$('visArk').onclick=()=>Uhu.ui.sheet({title:'Vil du bytte ugle?',owl:UGLER[2].look,body:'Gullet ditt ligger trygt på ugla di til neste gang.',closable:true,actions:[{id:'ja',label:'Bytt ugle'},{id:'nei',label:'Bli her'}]});
+$('visResultat').onclick=()=>{Uhu.ui.confetti();const b=el('div');const s=el('p','u-tittel','18 fjær');s.style.cssText='font-size:var(--u-t-3xl);line-height:1';b.appendChild(s);b.appendChild(el('p',null,'Det er det meste du har klart.'));
+ Uhu.ui.sheet({title:'Uhu, for en fangst!',owl:UGLER[0].look,sticker:'Ny rekord!',body:b,actions:[{id:'a',label:'Spill igjen',kind:'bra'},{id:'h',label:'Til Uhu',kind:'papir'}]})};
+$('provSprett').onclick=()=>{const u=$('sprettUgle');u.classList.remove('u-hopp');void u.offsetWidth;u.classList.add('u-hopp')};
+$('provSi').onclick=()=>Uhu.ui.say('Uhu! Jeg sier ifra her nede.',{look:UGLER[5].look});
+$('provKonfetti').onclick=()=>Uhu.ui.confetti();
+
+/* ---------- Juster: dra i spakene, kopier endringene ---------- */
+const rot=document.documentElement;
+const tall=n=>parseFloat(css().getPropertyValue(n))||0;
+const START={strek:tall('--u-strek'),hjorne:tall('--u-hjorne'),vingl:tall('--u-vingl'),skygge:tall('--u-skygge-y'),vipp:tall('--u-vipp'),
+ skumring:css().getPropertyValue('--skumring').trim().toLowerCase(),mane:css().getPropertyValue('--mane').trim().toLowerCase(),blabaer:css().getPropertyValue('--blabaer').trim().toLowerCase(),eggeplomme:css().getPropertyValue('--eggeplomme').trim().toLowerCase()};
+const FORSLAG={na:START,rolig:Object.assign({},START,{vingl:3,vipp:.4,skygge:4,hjorne:22}),vilt:Object.assign({},START,{strek:4.5,vingl:16,vipp:3.4,skygge:10,hjorne:32})};
+const LAGER='uhu-designguide-juster';
+let V=Object.assign({},START);
+try{const l=JSON.parse(localStorage.getItem(LAGER)||'null');if(l&&typeof l==='object')Object.keys(START).forEach(k=>{if(typeof l[k]===typeof START[k])V[k]=l[k]})}catch(e){}
+function linjer(){const o=[];
+ if(V.strek!==START.strek)o.push('--u-strek: '+V.strek+'px;');
+ if(V.hjorne!==START.hjorne)o.push('--u-hjorne: '+V.hjorne+'px;','--u-hjorne-liten: '+Math.round(V.hjorne*.65)+'px;');
+ if(V.vingl!==START.vingl)o.push('--u-vingl: '+V.vingl+'px;');
+ if(V.skygge!==START.skygge)o.push('--u-skygge-x: '+Math.round(V.skygge*.67)+'px;','--u-skygge-y: '+V.skygge+'px;');
+ if(V.vipp!==START.vipp)o.push('--u-vipp: '+V.vipp+'deg;');
+ ['skumring','mane','blabaer','eggeplomme'].forEach(k=>{if(V[k]!==START[k])o.push('--'+k+': '+V[k].toUpperCase()+';')});
+ return o}
+function bruk(){
+ const s=rot.style;['--u-strek','--u-hjorne','--u-hjorne-liten','--u-vingl','--u-skygge-x','--u-skygge-y','--u-vipp','--skumring','--mane','--blabaer','--eggeplomme'].forEach(p=>s.removeProperty(p));
+ linjer().forEach(l=>{const m=l.match(/^(--[\w-]+): (.+);$/);if(m)s.setProperty(m[1],m[2])});
+ ['strek','hjorne','vingl','skygge','vipp'].forEach(k=>{$('j-'+k).value=V[k];$('o-'+k).textContent=V[k]+(k==='vipp'?'°':'')});
+ ['skumring','mane','blabaer','eggeplomme'].forEach(k=>{$('j-'+k).value=V[k]});
+ const L=linjer();$('endringer').value=L.length?'Endringer til site/kit/tokens.css i Uhu:\n'+L.join('\n'):'';$('endringer').hidden=!L.length;
+ try{localStorage.setItem(LAGER,JSON.stringify(V))}catch(e){}
+ tegnStifter()}
+['strek','hjorne','vingl','skygge','vipp'].forEach(k=>{$('j-'+k).addEventListener('input',e=>{V[k]=+e.target.value;bruk()})});
+['skumring','mane','blabaer','eggeplomme'].forEach(k=>{$('j-'+k).addEventListener('input',e=>{V[k]=e.target.value.toLowerCase();bruk()})});
+$('forslag').addEventListener('click',e=>{const b=e.target.closest('[data-forslag]');if(!b)return;V=Object.assign({},FORSLAG[b.dataset.forslag]);bruk()});
+$('kopier').onclick=()=>{const L=linjer();if(!L.length){Uhu.ui.say('Du har ikke endret noe ennå.',{look:UGLER[0].look});return}kopier($('endringer').value,'Kopiert! Lim det inn til Claude.')};
+$('justerKnapp').onclick=()=>{const p=$('juster');p.hidden=!p.hidden;$('justerKnapp').setAttribute('aria-expanded',String(!p.hidden));$('justerKnapp').textContent=p.hidden?'Juster':'Lukk'};
+bruk();
+})();
+</script>
+</body>
+</html>

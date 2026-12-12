@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Fjærfangst</title>
+<!--
+  MAL FOR NYE SPILL I UHU
+  Kopier hele mappen til site/games/<id>/ og bytt ut det som står mellom
+  "SPILLET STARTER HER" og "SPILLET SLUTTER HER". Resten er likt i alle spill.
+  Les docs/RAMMEVERK.md og docs/DESIGNGUIDE.md først.
+-->
+<link rel="stylesheet" href="../../kit/uhu.css">
+<style>
+/* Bare det som er spesielt for dette spillet. Farger, strek og skrift hentes fra tokens. */
+#scene{overflow:hidden}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--u-luft-5);padding:var(--u-luft-5);text-align:center}
+.start .u-snakk{max-width:520px;text-align:left}
+.start__knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center}
+.tid{position:absolute;left:16px;right:16px;top:6px;height:18px;border:var(--u-strek) solid var(--u-blekk);border-radius:999px;background:var(--u-himmel-dyp);overflow:hidden}
+.tid i{display:block;height:100%;width:100%;background:var(--mose);transform-origin:left center}
+.fjaer{position:absolute;top:-90px;width:64px;height:84px;padding:0;border:0;background:none;cursor:pointer;animation:fall var(--_tid) linear forwards}
+.fjaer svg{width:100%;height:100%;display:block;animation:u-vugg 1.1s ease-in-out infinite}
+.fjaer.tatt{animation:none;pointer-events:none;transition:scale .18s var(--u-sprett),opacity .18s;scale:1.6;opacity:0}
+.ugla{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));width:min(34vw,170px);translate:-50% 0;pointer-events:none}
+@keyframes fall{to{translate:var(--_dx) calc(100vh + 120px)}}
+</style>
+</head>
+<body>
+<main class="u-scene" id="scene">
+  <div class="start" id="start">
+    <div class="u-snakk">
+      <span class="u-ramme u-ramme--stor u-ramme--bekk" id="startUgle"></span>
+      <p class="u-boble">Det regner fjær! Trykk på så mange du klarer før tiden er ute.</p>
+    </div>
+    <div class="start__knapper">
+      <button class="u-knapp u-knapp--stor u-knapp--bra" id="startKnapp" type="button">Start</button>
+      <button class="u-knapp u-knapp--papir" id="toppKnapp" type="button">Toppliste</button>
+    </div>
+  </div>
+  <div class="tid" id="tid" hidden><i></i></div>
+  <div class="ugla" id="ugla" hidden></div>
+</main>
+
+<script src="../../config.js"></script>
+<script src="../../uhu.js"></script>
+<script src="../../kit/spill.js"></script>
+<script>
+/* ---------- Likt i alle spill ---------- */
+const spill = Uhu.startGame({
+  id: 'fjaerfangst',                    // navnet spillet lagres under. Endres aldri etter at noen har spilt
+  title: 'Fjærfangst',
+  defaults: { best: 0, runder: 0 },     // det spillet husker om hver ugle
+  pub: d => ({ best: d.best })          // det familien får se i topplista
+});
+
+/* ---------- SPILLET STARTER HER ---------- */
+const $ = id => document.getElementById(id);
+const scene = $('scene');
+const SEKUNDER = 20;
+const FARGER = ['--eggeplomme', '--tyttebaer', '--mose', '--bekk', '--lyng', '--gulrot'];
+let poeng = 0, slutt = 0, neste = 0, igang = false;
+
+$('startUgle').innerHTML = spill.owlSVG();
+$('ugla').innerHTML = spill.owlSVG();
+$('toppKnapp').onclick = () => spill.showTop({ field: 'best', title: 'Flest fjær', unit: 'fjær' });
+$('startKnapp').onclick = start;
+spill.ready.then(() => { $('startUgle').innerHTML = spill.owlSVG(); $('ugla').innerHTML = spill.owlSVG(); });
+
+function fjaer() {
+  const f = document.createElement('button');
+  f.className = 'fjaer'; f.type = 'button'; f.setAttribute('aria-label', 'Fjær');
+  const farge = FARGER[Math.floor(Math.random() * FARGER.length)];
+  f.innerHTML = '<svg viewBox="0 0 64 84" aria-hidden="true"><path d="M32 4C12 22 8 48 30 72c2 2 4 2 6 0C56 48 52 22 32 4z" fill="var(' + farge + ')" stroke="var(--u-blekk)" stroke-width="4" stroke-linejoin="round"/><path d="M32 22v58M32 40l-9-8M32 52l10-9" fill="none" stroke="var(--u-blekk)" stroke-width="4" stroke-linecap="round"/></svg>';
+  f.style.left = (4 + Math.random() * 80) + '%';
+  f.style.setProperty('--_tid', (2.6 + Math.random() * 1.6) + 's');
+  f.style.setProperty('--_dx', (Math.random() * 120 - 60) + 'px');
+  f.addEventListener('pointerdown', () => {
+    if (!igang || f.classList.contains('tatt')) return;
+    f.style.translate = getComputedStyle(f).translate;   // frys der den er
+    f.classList.add('tatt');
+    poeng++; spill.setScore(poeng + ' fjær');
+    $('ugla').classList.remove('u-hopp'); void $('ugla').offsetWidth; $('ugla').classList.add('u-hopp');
+    setTimeout(() => f.remove(), 220);
+  });
+  f.addEventListener('animationend', e => { if (e.animationName === 'fall') f.remove(); });
+  scene.appendChild(f);
+}
+
+function start() {
+  poeng = 0; igang = true;
+  spill.setScore('0 fjær');
+  $('start').hidden = true; $('tid').hidden = false; $('ugla').hidden = false;
+  slutt = performance.now() + SEKUNDER * 1000; neste = 0;
+  requestAnimationFrame(tikk);
+}
+
+function tikk(naa) {
+  if (!igang) return;
+  const igjen = Math.max(0, slutt - naa);
+  $('tid').firstElementChild.style.transform = 'scaleX(' + (igjen / (SEKUNDER * 1000)) + ')';
+  if (naa >= neste) { fjaer(); neste = naa + 380 + Math.random() * 320; }
+  if (igjen > 0) { requestAnimationFrame(tikk); return; }
+  ferdig();
+}
+
+async function ferdig() {
+  igang = false;
+  scene.querySelectorAll('.fjaer').forEach(f => f.remove());
+  const rekord = poeng > spill.data.best;
+  if (rekord) spill.data.best = poeng;
+  spill.data.runder++;
+  const valg = await spill.finish({
+    title: rekord ? 'Uhu, for en fangst!' : 'Tiden er ute',
+    score: poeng, unit: 'fjær', record: rekord,
+    text: rekord ? 'Det er det meste du har klart.' : 'Rekorden din er ' + spill.data.best + ' fjær.'
+  });
+  if (valg === 'again') start();
+}
+/* ---------- SPILLET SLUTTER HER ---------- */
+</script>
+</body>
+</html>

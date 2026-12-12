@@ -1,45 +1,35 @@
 # Lage et nytt spill i Uhu
 
-Hvert spill er en egen side i `site/games/<id>/index.html`. Spillet får ugla, lagring og topplister gjennom `uhu.js`.
+Hvert spill er en egen side i `site/games/<id>/index.html`, bygget på rammeverket. Les [RAMMEVERK.md](RAMMEVERK.md) og [DESIGNGUIDE.md](DESIGNGUIDE.md) først.
 
-## 1. Lag mappen og siden
+## 1. Kopier malen
 
-```
-site/games/memory/index.html
-```
+Kopier mappen `site/games/_mal/` til `site/games/<id>/`, for eksempel `site/games/memory/`.
 
-Ta med disse linjene før spillets egen kode:
+Malen er et lite spill som virker (Fjærfangst). Alt mellom `SPILLET STARTER HER` og `SPILLET SLUTTER HER` byttes ut. Resten er likt i alle spill.
 
-```html
-<script src="../../config.js"></script>
-<script src="../../uhu.js"></script>
-<script>
-  if (!Uhu.me()) location.replace('../../index.html');  // ingen ugle valgt: tilbake til forsiden
-</script>
-```
-
-## 2. Bruk ugla og lagring
-
-| Kall | Hva det gjør |
-|---|---|
-| `Uhu.me()` | Ugla som spiller: `{ id, nick, data: { look, owned, games, pub } }` |
-| `Uhu.owlSVG(look)` | Tegner ugla som SVG-tekst. Bruk `Uhu.me().data.look` |
-| `Uhu.game('memory')` | Spillets lagrede data for denne ugla, eller `null` første gang |
-| `Uhu.saveGame('memory', data, pub)` | Lagrer spillets data. `pub` er det familien skal se, for eksempel `{ best: 12 }` |
-| `Uhu.flush()` | Sender ulagrede endringer med en gang, for eksempel før man går tilbake til forsiden |
-| `Uhu.refresh()` | Henter nyeste versjon av ugla fra databasen |
-| `Uhu.listProfiles()` | Alle uglene i familien med `nick`, `look` og `pub`, til topplister |
-| `Uhu.sendGift(tilId, 'memory', antall)` / `Uhu.claimGifts('memory')` | Gaver mellom ugler |
-
-`saveGame` lagrer lokalt med en gang og sender til databasen like etter, så den kan kalles ofte.
-
-## 3. Lenke tilbake
-
-Gi spillet en knapp tilbake til forsiden:
+## 2. Gi spillet navn og lagring
 
 ```js
-Uhu.flush(); location.href = '../../index.html';
+const spill = Uhu.startGame({
+  id: 'memory',                         // endres aldri etter at noen har spilt
+  title: 'Memory med ugler',
+  defaults: { best: 0, runder: 0 },     // det spillet husker om hver ugle
+  pub: d => ({ best: d.best })          // det familien får se i topplista
+});
 ```
+
+Da har spillet topplinje, ugla som spiller, lagring og vei tilbake til forsiden.
+
+## 3. Lag spillet
+
+- Les og endre `spill.data`, og kall `spill.save()` når noe viktig skjer.
+- Vis poeng underveis med `spill.setScore('3 par')`.
+- Avslutt en runde med `spill.finish({ score, unit, record })`.
+- Vis topplista med `spill.showTop({ field: 'best' })`.
+- Bruk byggeklossene fra `kit/uhu.css` til knapper, kort og bobler. Farger hentes med `var(--mose)` og lignende.
+
+Hele listen over kall står i [RAMMEVERK.md](RAMMEVERK.md).
 
 ## 4. Vis spillet på forsiden
 
@@ -49,11 +39,13 @@ I `site/index.html`, i listen `GAMES`:
 { id:'memory', title:'Memory med ugler', desc:'…', status:'live', file:'games/memory/index.html', art:'memory', tags:'memory huske kort par' }
 ```
 
-`art` er navnet på en tegning i `ART` i samme fil. Et nytt spill uten egen tegning kan bruke en av de eksisterende til å begynne med.
+`art` er navnet på en tegning i `ART` i samme fil.
 
 ## 5. Sjekkliste
 
-- Fungerer på iPad i både stående og liggende format
+- Virker på iPad, stående og liggende
+- Alt som kan trykkes er minst 56 punkter høyt
 - Ingen lyd før første trykk (Safari krever det)
-- Lagrer med `Uhu.saveGame` når noe viktig skjer, ikke bare når spillet avsluttes
-- Testet i demomodus (tom `config.js`) før publisering
+- Lagrer underveis med `spill.save()`
+- Følger de fem reglene i designguiden
+- Testet i demomodus (tom `config.js`)
