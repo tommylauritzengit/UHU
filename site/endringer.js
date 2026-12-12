@@ -54,6 +54,15 @@
       ] }
     ],
 
+    stabletarn: [
+      { v: '1.0', date: '2026-12-12', title: 'Stabletårnet åpner', items: [
+        'Stable brikker til et høyt tårn. Trykk når brikken er rett over tårnet.',
+        'To uglebarn sitter på brikkene, og ugla di flyr ved siden av og ser på.',
+        'Treffer du rett på tre ganger på rad, vokser brikken.',
+        'Klarer du å bygge helt opp til månen?'
+      ] }
+    ],
+
     diskoparty: [
       { v: '1.0', date: '2026-12-12', title: 'Diskopartyet åpner', items: [
         'Dans med Tante Kaja hjemme i stua hennes.',

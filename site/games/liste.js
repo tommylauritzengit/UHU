@@ -16,7 +16,7 @@
 
   Uhu.GAMES = [
     { id: 'ugletyven', title: 'Ugletyven', desc: 'Fly gjennom natta, stjel gull og kom deg hjem til ungene før soloppgang.', status: 'live', file: 'games/ugletyven/index.html', art: 'thief', tags: 'tyv gull fly natt' },
-    { id: 'stabletarn', title: 'Uglebarnas stabletårn', desc: 'Hjelp ugleungene å stable et tårn som når helt opp til månen.', status: 'soon', art: 'stack', tags: 'stable tårn klosser barn' },
+    { id: 'stabletarn', title: 'Uglebarnas stabletårn', desc: 'Hjelp uglebarna å stable et tårn helt opp til månen. Trykk når brikken er rett over tårnet.', status: 'live', file: 'games/stabletarn/index.html', art: 'stack', tags: 'stable tårn klosser brikker barn måne' },
     { id: 'diskoparty', title: 'Tante Kajas diskoparty', desc: 'Dans med Tante Kaja i stua hennes. Treff pilene i takt, eller trykk på rutene som lyser.', status: 'live', file: 'games/diskoparty/index.html', art: 'disco', tags: 'disko dans musikk rytme tante kaja pil ruter gulv' },
     { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' }
   ];
@@ -43,7 +43,8 @@
     },
     stack: function () {
       return svg('<rect width="320" height="200" fill="var(--bekk)"/><path d="M-10 176q170-22 340 0v40H-10z" fill="var(--mose)" ' + K + '/><g ' + K + '><rect x="96" y="128" width="96" height="44" rx="8" fill="var(--tyttebaer)" transform="rotate(-3 144 150)"/><rect x="112" y="86" width="84" height="42" rx="8" fill="var(--eggeplomme)" transform="rotate(4 154 107)"/><rect x="104" y="46" width="72" height="40" rx="8" fill="var(--lyng)" transform="rotate(-5 140 66)"/></g>' +
-        owl({ plumage: 'brown', eyes: 'round', beak: 'small', hat: 'beanie', shirt: 'red' }, 196, 74, 104) +
+        owl({ plumage: 'rust', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' }, 100, 9, 40) + owl({ plumage: 'snow', eyes: 'round', beak: 'small', hat: 'beanie', shirt: 'none' }, 138, 7, 40) +
+        '<ellipse cx="244" cy="112" rx="46" ry="43" fill="var(--fiol)" transform="rotate(-8 244 112)" ' + K + '/>' + owl({ plumage: 'brown', eyes: 'round', beak: 'small', hat: 'cap', shirt: 'blue' }, 205, 68, 78) +
         '<circle cx="52" cy="46" r="22" fill="var(--melk)" ' + K + '/><circle cx="76" cy="52" r="16" fill="var(--melk)" ' + K + '/>');
     },
     disco: function () {

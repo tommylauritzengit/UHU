@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Uglebarnas stabletårn</title>
+<meta name="claude:search" content="Uglebarnas stabletårn er et stablespill i Uhu. Brikker glir inn over tårnet, og du trykker for å slippe dem rett oppå. Det som stikker utenfor, klippes av. To små uglebarn sitter på brikkene, og spillerens egen ugle flyr ved siden av og ser på. Klippet papir, tykk strek, dag, kveld og natt opp mot månen.">
+<link rel="stylesheet" href="../../kit/uhu.css">
+<style>
+/* Uglebarnas stabletårn. Bare det som er spesielt for spillet. Farger, strek og skrift kommer fra tokens. */
+#scene{overflow:hidden;cursor:pointer}
+
+/* ---------- Verden: alt som følger med oppover når tårnet vokser ----------
+   Nullpunktet er midt på skjermen, helt nederst. Hver ting flyttes med transform. */
+.verden{position:absolute;left:50%;bottom:0;width:0;height:0}
+.verden>*{position:absolute;left:0;bottom:0;pointer-events:none}
+
+/* Himmelen er tre papirark oppå hverandre: dag, kveld og natt. Natta er stjernehimmelen bak alt. */
+.himmel{background:var(--_f)}
+.himmel--kveld{--_f:var(--fiol);z-index:0}
+.himmel--dag{--_f:var(--bekk);z-index:1}
+.kant{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:26px;display:block}
+.kant__fyll{fill:var(--_f)}
+.s{stroke:var(--u-blekk);stroke-width:var(--u-strek);vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.pynt{z-index:2}
+.pynt svg,.bakke svg{display:block;width:100%;height:100%;overflow:visible}
+.bakke{z-index:3}
+
+/* Brikkene: farget papir med strek. De ligger flatt, for de kan ikke trykkes. */
+.brikke{z-index:4;height:var(--_bh);display:grid;place-items:center;
+ background:var(--_f) var(--u-korn);border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klipp-liten);
+ font:900 calc(var(--_bh)*.5)/1 var(--u-skrift-tittel);color:var(--u-blekk);font-variant-numeric:tabular-nums}
+.brikke b{padding-top:.12em}
+.brikke.smal b{display:none}
+.brikke--glir{z-index:5}
+.brikke.bit{z-index:6}
+.brikke.bit b{display:none}
+
+/* Uglebarna og ugla som flyr */
+.barn{z-index:7;width:var(--_barn);height:var(--_barn)}
+.barn span{display:block;width:100%;height:100%;transform-origin:50% 100%}
+.barn svg,.flyr svg{overflow:visible}
+.barn svg{display:block;width:100%;height:100%}
+.flyr{z-index:8;width:var(--_flyr);height:var(--_flyr)}
+.flyr .u-ramme{--_str:var(--_flyr)}
+.flyr__ugle{display:block;width:86%;height:86%}
+.flyr .u-ramme .flyr__ugle svg{width:100%;height:100%}
+
+/* ---------- Oppå verden ---------- */
+.start{position:absolute;left:0;right:0;top:0;z-index:20;cursor:default;
+ display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-4);padding:var(--u-luft-5) var(--u-luft-4) 0}
+.start .u-snakk{max-width:560px}
+.start__knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center;align-items:center}
+.dom{position:absolute;left:50%;top:15%;translate:-50% 0;z-index:15;min-height:52px;padding:4px 22px 0;font-size:var(--u-t-xl);pointer-events:none;animation:u-sprett-inn .3s var(--u-sprett)}
+.pauseknapp{position:absolute;right:max(var(--u-luft-4),env(safe-area-inset-right));top:var(--u-luft-3);z-index:16}
+@media (max-width:520px){.start .u-ramme{--_str:84px}.start .u-boble{font-size:var(--u-t-s)}}
+</style>
+</head>
+<body>
+<main class="u-scene" id="scene">
+  <div class="verden" id="verden" aria-hidden="true">
+    <div class="himmel himmel--kveld" id="kveld"></div>
+    <div class="himmel himmel--dag" id="dag"></div>
+    <div class="bakke" id="bakke"></div>
+    <div class="barn" id="barnA"><span></span></div>
+    <div class="barn" id="barnB"><span></span></div>
+    <div class="flyr" id="flyr"><span class="u-ramme" id="flyrKlatt"><span class="flyr__ugle" id="flyrUgle"></span></span></div>
+  </div>
+
+  <span class="u-lapp dom" id="dom" hidden></span>
+  <button class="u-knapp u-knapp--rund u-knapp--papir pauseknapp" id="pauseKnapp" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+
+  <div class="start" id="start">
+    <div class="u-snakk">
+      <span class="u-ramme u-ramme--lyng" id="startBarn"></span>
+      <p class="u-boble">Hjelp oss å stable et tårn helt opp til månen! Trykk når brikken er rett over tårnet.</p>
+    </div>
+    <div class="start__knapper">
+      <button class="u-knapp u-knapp--stor u-knapp--bra" id="startKnapp" type="button">Start</button>
+      <button class="u-knapp u-knapp--papir" id="toppKnapp" type="button">Toppliste</button>
+      <span class="u-lapp u-lapp--gull" id="rekord" hidden></span>
+    </div>
+  </div>
+</main>
+
+<script src="../../config.js"></script>
+<script src="../../uhu.js"></script>
+<script src="../../kit/spill.js"></script>
+<script>
+/* ---------- Likt i alle spill ---------- */
+const spill = Uhu.startGame({
+  id: 'stabletarn',                     // endres aldri etter at noen har spilt
+  title: 'Uglebarnas stabletårn',
+  /* best: høyeste tårn i etasjer. rette: flest «rett på» etter hverandre. mane: har nådd månen. */
+  defaults: { best: 0, runder: 0, rette: 0, mane: false },
+  pub: d => ({ best: d.best })          // det familien får se i topplista
+});
+
+/* ---------- SPILLET STARTER HER ---------- */
+{
+const $ = id => document.getElementById(id);
+const ui = Uhu.ui;
+const scene = $('scene'), verden = $('verden');
+const rolig = matchMedia('(prefers-reduced-motion:reduce)');
+
+/* ===== Mål =====
+   Alt regnes i brikkemål og ganges med u, som settes etter skjermen. Da ser tårnet likt ut
+   på liten og stor skjerm, mens streken er like tykk overalt. */
+const FELT = 600;        // så bredt glir brikkene
+const BH = 56;           // høyden på en brikke
+const BW = 280;          // bredden på den første brikken
+const LUFT = 16;         // hvor høyt over tårnet brikken glir
+const BAKKE = 64;        // fra bunnen av skjermen opp til bakken
+const BARN = 64, FLYR = 108;
+const DAG = 11, KVELD = 19, MANE = 25;    // etasjen der dagen slutter, kvelden slutter og månen henger
+const RETT = 12;         // så nær må brikken være for å telle som «rett på»
+const VOKS = 28;         // så mye vokser brikken etter tre rette på rad
+const FART0 = 190, FART_OPP = 9, FART_MAKS = 470, SLIPP = 340;
+const FARGER = ['--tyttebaer', '--eggeplomme', '--lyng', '--gulrot', '--mose'];
+/* Uglebarna er ikke spillere. De har faste utseender, tegnet med den vanlige ugletegneren. */
+const BARN_A = { plumage: 'rust', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' };
+const BARN_B = { plumage: 'snow', eyes: 'round', beak: 'small', hat: 'beanie', shirt: 'none' };
+
+let W = 0, H = 0, u = 1, S = BH;         // S er avstanden fra en etasje til den neste
+const px = v => Math.round(v * u);
+/* Flytt en ting: x er venstre kant målt fra midten, y er underkanten målt fra bakken. */
+function sett(el, x, y, ekstra) { el.style.transform = 'translate3d(' + px(x) + 'px,' + (-px(BAKKE + y)) + 'px,0)' + (ekstra || ''); }
+
+/* ===== Kulissene: himmel, skyer, stjerner, måne og bakke. De står stille. ===== */
+function bolge(fro) {
+  /* En kant klippet med saks: ujevne buer bortover. */
+  let x = 0, opp = true, d = 'M0 13';
+  const r = () => { fro = (fro * 1664525 + 1013904223) >>> 0; return fro / 4294967296; };
+  while (x < 1200) {
+    const steg = Math.min(1200 - x, 90 + r() * 70), y = 13 + (r() * 4 - 2);
+    d += 'Q' + (x + steg / 2).toFixed(0) + ' ' + (opp ? 2 + r() * 4 : 20 + r() * 4).toFixed(0) + ' ' + (x + steg).toFixed(0) + ' ' + y.toFixed(0);
+    x += steg; opp = !opp;
+  }
+  return d;
+}
+function kant(fro) {
+  const d = bolge(fro);
+  return '<svg class="kant" viewBox="0 0 1200 26" preserveAspectRatio="none"><path class="kant__fyll" d="' + d + 'V26H0z"/><path class="s" fill="none" d="' + d + '"/></svg>';
+}
+$('dag').innerHTML = kant(7);
+$('kveld').innerHTML = kant(23);
+$('bakke').innerHTML = '<svg viewBox="0 0 1200 200" preserveAspectRatio="none"><path class="s" fill="var(--mose)" d="M-20 84Q600 -76 1220 84V220H-20z"/></svg>';
+
+const SKY = '<svg viewBox="0 0 120 64"><path class="s" fill="var(--melk)" d="M22 56h74a17 17 0 0 0 3-34 26 26 0 0 0-47-8 19 19 0 0 0-33 10 16 16 0 0 0 3 32z"/></svg>';
+const STJERNE = '<svg viewBox="0 0 40 40"><path class="s" fill="var(--eggeplomme)" d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/></svg>';
+const MANEN = '<svg viewBox="0 0 160 160"><circle class="s" cx="80" cy="80" r="74" fill="var(--mane)"/><circle class="s" cx="56" cy="58" r="14" fill="var(--eggeplomme)"/><circle class="s" cx="104" cy="98" r="20" fill="var(--eggeplomme)"/><circle class="s" cx="60" cy="114" r="8" fill="var(--eggeplomme)"/></svg>';
+/* x fra midten, etasje, bredde og høyde */
+const pynt = [
+  [SKY, -290, 2.9, 130, 70], [SKY, 150, 5.3, 150, 80], [SKY, -245, 7.6, 110, 59], [SKY, 170, 9.4, 120, 64],
+  [STJERNE, -250, 12.6, 34, 34], [STJERNE, 205, 13.8, 44, 44], [STJERNE, -175, 15.4, 30, 30], [STJERNE, 240, 16.9, 36, 36], [STJERNE, -275, 17.8, 40, 40],
+  [MANEN, 122, MANE - 1.4, 170, 170]
+].map(p => { const el = ui.el('div', 'pynt'); el.innerHTML = p[0]; verden.appendChild(el); return { el, x: p[1], etg: p[2], b: p[3], h: p[4] }; });
+
+/* ===== Tilstand ===== */
+let tarn = [];           // brikkene som ligger: { x, w, n, el }
+let glir = null;         // brikken som er på vei: { x, w, n, el, dir, fart, y }
+const biter = [];        // det som er klippet av og faller
+let fase = 'start';      // start, glir, slipp, bom, ferdig
+let hoyde = 0, rette = 0, flestRette = 0, startBest = 0;
+let cam = 0, t = 0, forrige = 0, pauset = false, bomTil = 0;
+const topp = () => tarn[tarn.length - 1];
+const baerer = () => (glir && (fase === 'glir' || fase === 'slipp')) ? glir : topp();
+const etasjer = n => n + (n === 1 ? ' etasje' : ' etasjer');
+
+function lagBrikke(n, kl) {
+  const el = ui.el('div', 'brikke' + (kl ? ' ' + kl : ''));
+  el.style.setProperty('--_f', 'var(' + FARGER[n % FARGER.length] + ')');
+  if (n) el.appendChild(ui.el('b', null, String(n)));
+  verden.appendChild(el);
+  return el;
+}
+function tegnBrikke(b) {
+  b.el.style.width = px(b.w) + 'px';
+  b.el.classList.toggle('smal', px(b.w) < 46);
+  sett(b.el, b.x, b.n * S + (b.y || 0));
+}
+
+/* ===== Størrelse: regnes ut på nytt når skjermen snus ===== */
+function mal() {
+  W = scene.clientWidth; H = scene.clientHeight;
+  if (!W || !H) return;
+  const strek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u-strek')) || 3;
+  u = Math.max(.4, Math.min(W / FELT, H / 760, 1.25));
+  const bh = Math.round(BH * u);
+  S = (bh - strek) / u;                  // strekene til to brikker ligger oppå hverandre
+  verden.style.setProperty('--_bh', bh + 'px');
+  verden.style.setProperty('--_barn', px(BARN) + 'px');
+  verden.style.setProperty('--_flyr', px(FLYR) + 'px');
+  const bredt = el => { el.style.width = (W + 2) + 'px'; el.style.transform = 'translate3d(' + (-Math.ceil(W / 2) - 1) + 'px,0,0)'; };
+  [['dag', DAG], ['kveld', KVELD]].forEach(a => { const el = $(a[0]); bredt(el); el.style.height = px(BAKKE + a[1] * S + BH / 2) + 'px'; });
+  bredt($('bakke')); $('bakke').style.height = Math.round((BAKKE * u + strek / 2) / .98) + 'px';
+  pynt.forEach(p => { p.el.style.width = px(p.b) + 'px'; p.el.style.height = px(p.h) + 'px'; sett(p.el, p.x, p.etg * S); });
+  tarn.forEach(tegnBrikke);
+}
+
+/* ===== Uglebarna: sitter på brikken som er på vei, og hopper over til den neste ===== */
+const barn = [{ id: 'barnA', look: BARN_A, rel: .3 }, { id: 'barnB', look: BARN_B, rel: .7 }].map(b => {
+  const el = $(b.id), inni = el.firstElementChild;
+  inni.innerHTML = Uhu.owlSVG(b.look);
+  return Object.assign(b, { el, inni, flaks: Uhu.owlWings(inni), o: BW * b.rel, x: 0, y: 0, hopp: null, vinge: 0 });
+});
+$('startBarn').innerHTML = Uhu.owlSVG(BARN_A);
+function hopp(b, hoyt, tid, vent) { b.hopp = { t0: t + (vent || 0), tid: tid || .4, x: b.x, y: b.y, hoyt: hoyt || 38 }; }
+function dump(b) { b.inni.classList.remove('u-hopp'); void b.inni.offsetWidth; b.inni.classList.add('u-hopp'); }
+function flyttBarn(dt) {
+  const b0 = baerer(), by = b0.n * S + (b0.y || 0) + BH - 4, kant = BARN * .34;
+  barn.forEach((b, i) => {
+    /* Plassen på brikken. Blir brikken smal, rykker de sammen. */
+    const plass = b0.w >= kant * 2 + 10 ? Math.max(kant, Math.min(b0.w - kant, b0.w * b.rel)) : b0.w / 2 + (i ? 13 : -13);
+    b.o += (plass - b.o) * Math.min(1, dt * 14);
+    const tx = b0.x + b.o;
+    let vinge = 0;
+    if (b.hopp) {
+      const p = (t - b.hopp.t0) / b.hopp.tid;
+      if (p >= 1 || rolig.matches) { b.hopp = null; b.x = tx; b.y = by; }
+      else if (p > 0) {
+        const e = p * p * (3 - 2 * p);
+        b.x = b.hopp.x + (tx - b.hopp.x) * e;
+        b.y = b.hopp.y + (by - b.hopp.y) * e + Math.sin(Math.PI * p) * b.hopp.hoyt;
+        vinge = 55 + 45 * Math.sin((t - b.hopp.t0) * 34);
+      }
+    } else { b.x = tx; b.y = by; }
+    if (vinge !== b.vinge) { b.flaks(vinge); b.vinge = vinge; }
+    sett(b.el, b.x - BARN / 2, b.y);
+  });
+}
+
+/* ===== Ugla til den som spiller: flyr over uglebarna og ser på ===== */
+const fl = { el: $('flyr'), inni: $('flyrUgle'), x: 0, y: 0, vx: 0, flaks: null };
+function tegnUgla() {
+  fl.inni.innerHTML = spill.owlSVG();
+  fl.flaks = Uhu.owlWings(fl.inni);
+  $('flyrKlatt').className = 'u-ramme ' + ui.blob(spill.me && spill.me.id);   // samme fargeklatt som ellers i Uhu
+}
+function flyttUgla(dt, straks) {
+  const b0 = baerer(), mx = (b0.x + b0.w / 2) * .5, my = b0.n * S + (b0.y || 0) + BH + BARN + 52;
+  if (straks) { fl.x = mx; fl.y = my; fl.vx = 0; }
+  const nx = fl.x + (mx - fl.x) * Math.min(1, dt * 2.6);
+  fl.vx += ((nx - fl.x) / Math.max(dt, .001) - fl.vx) * Math.min(1, dt * 6);
+  fl.x = nx; fl.y += (my - fl.y) * Math.min(1, dt * 5);
+  const still = rolig.matches;
+  if (!still && fl.flaks) fl.flaks(50 + 42 * Math.sin(t * 11));
+  sett(fl.el, fl.x - FLYR / 2, fl.y + (still ? 0 : Math.sin(t * 2.3) * 7), still ? '' : ' rotate(' + Math.max(-10, Math.min(10, fl.vx * .05)).toFixed(2) + 'deg)');
+}
+
+/* ===== Lyd: små papirlyder laget i nettleseren. Ingen lyd før første trykk. ===== */
+let ac = null, ut = null;
+function lydPa() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = new AC(); ut = ac.createGain(); ut.gain.value = .5; ut.connect(ac.destination);
+  }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function tone(f, type, topp, ned, vent, f2) {
+  if (!ac || ac.state !== 'running') return;
+  const t0 = ac.currentTime + (vent || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + ned);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(topp, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + .008 + ned);
+  o.connect(g); g.connect(ut); o.start(t0); o.stop(t0 + ned + .06);
+}
+/* Hver etasje får sin egen tone, så tårnet spiller en liten melodi oppover. */
+const SKALA = [0, 2, 4, 7, 9];
+const hz = n => 262 * Math.pow(2, (SKALA[n % 5] + 12 * (Math.floor(n / 5) % 2)) / 12);
+const lyd = {
+  land(n) { tone(hz(n) / 2, 'triangle', .5, .16); tone(120, 'sine', .4, .09, 0, 60); },
+  rett(n) { tone(hz(n), 'triangle', .5, .2); tone(hz(n) * 2, 'sine', .25, .3, .07); },
+  voks() { [0, 1, 2, 4].forEach((s, i) => tone(hz(s) * 2, 'triangle', .35, .2, i * .07)); },
+  bom() { tone(330, 'triangle', .4, .5, 0, 90); }
+};
+
+/* ===== Spillet ===== */
+function vis(m) {
+  const d = $('dom'); d.hidden = false; d.textContent = m.t;
+  d.className = 'u-lapp dom u-lapp--' + m.k;
+  d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
+  clearTimeout(vis.t); vis.t = setTimeout(() => { d.hidden = true; }, 800);
+}
+function visRekord() {
+  const r = $('rekord'); r.hidden = !spill.data.best;
+  r.textContent = 'Rekord: ' + etasjer(spill.data.best);
+}
+function grunn() {
+  tarn.forEach(b => b.el.remove()); biter.forEach(b => b.el.remove()); biter.length = 0;
+  if (glir) { glir.el.remove(); glir = null; }
+  tarn = [{ x: -BW / 2, w: BW, n: 0, el: lagBrikke(0) }];
+  tegnBrikke(tarn[0]);
+}
+function ny(glad) {
+  const u0 = topp(), n = u0.n + 1, dir = n % 2 ? 1 : -1;
+  glir = { x: dir > 0 ? -FELT / 2 : FELT / 2 - u0.w, w: u0.w, n, dir, y: LUFT,
+    fart: Math.min(FART_MAKS, FART0 + FART_OPP * (n - 1)), el: lagBrikke(n, 'brikke--glir') };
+  tegnBrikke(glir);
+  fase = 'glir';
+  barn.forEach((b, i) => hopp(b, glad ? 58 : 40, glad ? .5 : .42, i * .05));
+}
+function start() {
+  lydPa();
+  grunn();
+  hoyde = 0; rette = 0; flestRette = 0; startBest = spill.data.best; pauset = false;
+  spill.setScore(etasjer(0));
+  $('start').hidden = true; $('pauseKnapp').hidden = false; $('dom').hidden = true;
+  ny();
+}
+function trykk() { if (fase === 'glir' && !pauset) fase = 'slipp'; }
+
+const ROP = { 5: 'Fem etasjer!', 10: 'Ti etasjer! Så høyt!', 15: 'Femten! Vi er over skyene!', 20: 'Tjue etasjer! Nå er månen nær!', 35: 'Trettifem! Vi er forbi månen!', 50: 'Femti etasjer! Helt utrolig!' };
+function land() {
+  const under = topp(), g = glir;
+  const v = Math.max(g.x, under.x), h = Math.min(g.x + g.w, under.x + under.w);
+  if (h - v < 6) { bom(); return; }
+  const avvik = g.x - under.x;
+  let glad = false;
+  if (Math.abs(avvik) <= RETT) {
+    /* Rett på: brikken legges helt riktig, og ingenting klippes av. */
+    g.x = under.x; rette++; flestRette = Math.max(flestRette, rette); glad = true;
+    if (rette % 3 === 0 && g.w < BW) {
+      const bred = Math.min(BW, g.w + VOKS); g.x -= (bred - g.w) / 2; g.w = bred;
+      vis({ t: 'Brikken vokser!', k: 'gull' }); lyd.voks();
+    } else { vis({ t: 'Rett på!', k: 'mose' }); lyd.rett(g.n); }
+  } else {
+    /* Det som stikker utenfor, klippes av og faller ned. */
+    rette = 0;
+    const side = avvik > 0 ? 1 : -1, el = lagBrikke(g.n, 'bit');
+    const bit = { el, x: side > 0 ? h : g.x, w: g.w - (h - v), y: g.n * S, vy: 0, vx: side * 45, rot: 0, vr: side * 130 };
+    el.style.width = px(bit.w) + 'px'; biter.push(bit);
+    g.x = v; g.w = h - v;
+    lyd.land(g.n);
+    barn.forEach(dump);
+  }
+  g.y = 0; g.el.classList.remove('brikke--glir'); tegnBrikke(g);
+  tarn.push(g); glir = null;
+  hoyde = g.n; spill.setScore(etasjer(hoyde));
+  if (hoyde > spill.data.best) { spill.data.best = hoyde; spill.save(); }   // lagres underveis, i tilfelle iPaden legges bort
+  if (hoyde === MANE) { spill.data.mane = true; spill.save(); spill.say('Vi er ved månen! Uhu!', { look: BARN_A, ms: 3400 }); }
+  else if (ROP[hoyde]) spill.say(ROP[hoyde], { look: hoyde % 10 ? BARN_B : BARN_A });
+  ny(glad);
+}
+function bom() {
+  /* Brikken traff ikke tårnet. Den faller, og uglebarna flakser tilbake til toppen. */
+  const g = glir; glir = null; fase = 'bom'; rette = 0;
+  g.el.classList.add('bit');
+  biter.push({ el: g.el, x: g.x, w: g.w, y: g.n * S, vy: 0, vx: g.dir * 50, rot: 0, vr: g.dir * 150 });
+  barn.forEach((b, i) => hopp(b, 64, .55, i * .08));
+  lyd.bom(); bomTil = t + 1.1;
+}
+async function ferdig() {
+  fase = 'ferdig'; $('pauseKnapp').hidden = true;
+  const rekord = hoyde > startBest;
+  spill.data.best = Math.max(spill.data.best, hoyde);
+  spill.data.rette = Math.max(spill.data.rette || 0, flestRette);
+  spill.data.runder++;
+  const svar = await spill.finish({
+    title: rekord ? 'Uhu, for et tårn!' : hoyde ? 'Brikken falt!' : 'Oi, den bommet!',
+    score: hoyde, unit: hoyde === 1 ? 'etasje' : 'etasjer', record: rekord,
+    text: rekord ? 'Det er det høyeste tårnet du har bygget.' : spill.data.best ? 'Rekorden din er ' + etasjer(spill.data.best) + '.' : 'Trykk når brikken er rett over tårnet.'
+  });
+  if (svar === 'again') start();
+}
+
+/* ===== Hvert bilde ===== */
+function bilde(ts) {
+  requestAnimationFrame(bilde);
+  const dt = Math.min(.05, Math.max(0, (ts - forrige) / 1000)); forrige = ts;
+  if (pauset || !W) return;
+  t += dt;
+  if (fase === 'glir') {
+    const g = glir, maks = FELT / 2 - g.w, min = -FELT / 2;
+    g.x += g.dir * g.fart * dt;
+    if (g.x > maks) { g.x = maks; g.dir = -1; } else if (g.x < min) { g.x = min; g.dir = 1; }
+    tegnBrikke(g);
+  } else if (fase === 'slipp') {
+    glir.y -= SLIPP * dt;
+    if (glir.y <= 0) land(); else tegnBrikke(glir);
+  } else if (fase === 'bom' && t > bomTil) ferdig();
+  for (let i = biter.length - 1; i >= 0; i--) {
+    const b = biter[i];
+    b.vy += 1900 * dt; b.y -= b.vy * dt; b.x += b.vx * dt; b.rot += b.vr * dt;
+    if (b.y < cam - BAKKE - 260) { b.el.remove(); biter.splice(i, 1); }
+    else sett(b.el, b.x, b.y, ' rotate(' + b.rot.toFixed(1) + 'deg)');
+  }
+  flyttBarn(dt); flyttUgla(dt);
+  /* Kameraet følger toppen av tårnet oppover. */
+  const opp = Math.max(0, BAKKE + tarn.length * S - (H / u) * .36);
+  cam += (opp - cam) * Math.min(1, dt * 3.5);
+  verden.style.transform = 'translate3d(0,' + px(cam) + 'px,0)';
+}
+
+/* ===== Trykk, pause og oppstart ===== */
+scene.addEventListener('pointerdown', e => { if (e.target.closest('button,a,.start')) return; trykk(); });
+addEventListener('keydown', e => {
+  if (e.repeat || (e.target.closest && e.target.closest('button,input')) || document.querySelector('.u-ark-bak')) return;
+  if ((e.code === 'Space' || e.key === 'Enter' || e.key === 'ArrowDown') && fase === 'glir' && !pauset) { e.preventDefault(); trykk(); }
+});
+async function pause() {
+  if (pauset || (fase !== 'glir' && fase !== 'slipp')) return;
+  pauset = true;
+  const svar = await ui.sheet({ title: 'Pause', closable: false,
+    actions: [{ id: 'fortsett', label: 'Fortsett', kind: 'bra' }, { id: 'igjen', label: 'Start på nytt', kind: 'papir' }] });
+  pauset = false; $('pauseKnapp').blur();   // så mellomrom slipper brikken igjen, og ikke trykker på pause
+  if (svar === 'igjen') start();
+}
+$('pauseKnapp').onclick = pause;
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('startKnapp').onclick = start;
+$('toppKnapp').onclick = () => spill.showTop({ field: 'best', title: 'Høyeste tårn', unit: 'etasjer' });
+
+mal(); grunn(); tegnUgla(); visRekord();
+flyttBarn(1); flyttUgla(0, true);
+addEventListener('resize', mal);
+if (window.ResizeObserver) new ResizeObserver(mal).observe(scene);
+spill.ready.then(() => { tegnUgla(); visRekord(); });
+requestAnimationFrame(bilde);
+}
+/* ---------- SPILLET SLUTTER HER ---------- */
+</script>
+</body>
+</html>

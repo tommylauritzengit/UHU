@@ -7,7 +7,7 @@ Familiens spillplattform med ugler. Hver i familien lager sin egen ugle med kall
 | Spill | Status | Mappe |
 |---|---|---|
 | Ugletyven | Spillbart | `site/games/ugletyven/` |
-| Uglebarnas stabletårn | Kommer snart | – |
+| Uglebarnas stabletårn | Spillbart | `site/games/stabletarn/` |
 | Tante Kajas diskoparty | Spillbart: Pilshow og Blinkegulvet | `site/games/diskoparty/` |
 | Memory med ugler | Kommer snart | – |
 

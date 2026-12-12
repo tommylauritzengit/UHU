@@ -20,13 +20,13 @@ let uid=0;
 function owlSVG(look,opt){look=cleanLook(look);const P=CAT.plumage.items[look.plumage],id='o'+(++uid);const o=[];
  o.push('<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="'+id+'"><ellipse cx="60" cy="74" rx="33" ry="38"/></clipPath></defs>');
  o.push('<path d="M34 34l-4-20 16 12zM86 34l4-20-16 12z" fill="'+P.b+'"/>');
- o.push('<ellipse cx="27" cy="80" rx="11" ry="24" fill="'+P.w+'" transform="rotate(14 27 80)"/><ellipse cx="93" cy="80" rx="11" ry="24" fill="'+P.w+'" transform="rotate(-14 93 80)"/>');
+ o.push('<ellipse data-vinge="v" cx="27" cy="80" rx="11" ry="24" fill="'+P.w+'" transform="rotate(14 27 80)"/><ellipse data-vinge="h" cx="93" cy="80" rx="11" ry="24" fill="'+P.w+'" transform="rotate(-14 93 80)"/>');
  o.push('<ellipse cx="60" cy="74" rx="33" ry="38" fill="'+P.b+'"/><ellipse cx="60" cy="88" rx="20" ry="21" fill="'+P.y+'"/>');
  o.push('<path d="M52 112l-4 5M56 112v6M64 112v6M68 112l4 5" stroke="#EF9F27" stroke-width="3" stroke-linecap="round"/>');
  /* T-skjorta: skuldre helt opp under ansiktet, rund hals under nebbet, korte ermer øverst på vingene
     og en kant nederst, så magen stikker ut under. */
  if(look.shirt!=='none'){const S=CAT.shirt.items[look.shirt],D=shade(S.c,.78),st=look.shirt==='stripes';
-  const sleeve='<g clip-path="url(#'+id+'w)"><path d="M0 40H50V85.2L0 72.8z" fill="'+S.c+'"/>'+(st?'<path d="M0 63.6l50 12.5" stroke="#E24B4A" stroke-width="4"/>':'')+'<path d="M0 71l50 12.5" stroke="'+D+'" stroke-width="3.5"/></g>';
+  const sleeve='<g data-vinge="e" clip-path="url(#'+id+'w)"><path d="M0 40H50V85.2L0 72.8z" fill="'+S.c+'"/>'+(st?'<path d="M0 63.6l50 12.5" stroke="#E24B4A" stroke-width="4"/>':'')+'<path d="M0 71l50 12.5" stroke="'+D+'" stroke-width="3.5"/></g>';
   o.push('<defs><clipPath id="'+id+'w"><ellipse cx="27" cy="80" rx="11" ry="24" transform="rotate(14 27 80)"/></clipPath><clipPath id="'+id+'s"><path d="M20 58H46V70Q60 96 74 70V58H100V98Q60 107 20 98z"/></clipPath></defs>');
   o.push(sleeve+'<g transform="translate(120 0) scale(-1 1)">'+sleeve+'</g>');
   o.push('<g clip-path="url(#'+id+')"><g clip-path="url(#'+id+'s)"><rect x="20" y="56" width="80" height="54" fill="'+S.c+'"/>');
@@ -54,6 +54,13 @@ function owlSVG(look,opt){look=cleanLook(look);const P=CAT.plumage.items[look.pl
  else if(H==='crown')o.push('<path d="M42 34V16l9 9 9-13 9 13 9-9v18z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5"/><circle cx="60" cy="27" r="2.5" fill="#E24B4A"/>');
  else if(H==='witch')o.push('<path d="M32 34h56l-4-5H36z" fill="#26215C"/><path d="M42 30q10-6 16-28q6 12 22 28z" fill="#3C3489"/><path d="M44 27h34" stroke="#FAC775" stroke-width="3"/>');
  o.push('</svg>');return o.join('')}
+/* Vingene til en ugle som er satt inn på siden med owlSVG. Gir en funksjon som løfter dem:
+   0 er inntil kroppen, 90 er rett ut. Til ugler som flyr eller flakser. Ermene følger med. */
+function owlWings(root){const v=root.querySelector('[data-vinge="v"]'),h=root.querySelector('[data-vinge="h"]'),e=root.querySelectorAll('[data-vinge="e"]');
+ return function(deg){deg=Math.round((+deg||0)*10)/10;
+  if(v)v.setAttribute('transform','rotate('+deg+' 32 60) rotate(14 27 80)');
+  if(h)h.setAttribute('transform','rotate('+(-deg)+' 88 60) rotate(-14 93 80)');
+  e.forEach(n=>n.setAttribute('transform','rotate('+deg+' 32 60)'))}}
 /* En mørkere utgave av en farge, til kanter på klær. */
 function shade(hex,f){const n=parseInt(hex.slice(1),16);return '#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*f).toString(16).padStart(2,'0')).join('')}
 function cleanLook(l){const r={};ORDER.forEach(k=>{const v=l&&l[k];r[k]=typeof v==='string'&&CAT[k].items[v]?v:DEFAULT_LOOK[k]});return r}
@@ -108,7 +115,7 @@ window.addEventListener('pagehide',()=>{if(me&&me.dirty)push()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&me&&me.dirty)push()});
 
 const Uhu={
- CAT,ORDER,DEFAULT_LOOK,owlSVG,cleanLook,startOwned,
+ CAT,ORDER,DEFAULT_LOOK,owlSVG,owlWings,cleanLook,startOwned,
  cloud,online:null,lastError:null,
  hubUrl:null,
  family(){return sess().family||null},

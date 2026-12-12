@@ -60,6 +60,7 @@ const spill = Uhu.startGame({
 | `spill.me`, `spill.nick`, `spill.look` | Ugla som spiller |
 | `spill.owlSVG()` | Ugla som SVG-tekst, til å sette inn på siden |
 | `spill.owlImage(px)` | Ugla som bilde, til spill som tegner på `<canvas>` |
+| `Uhu.owlWings(el)` | Vingene til en ugle som er satt inn med `owlSVG`. Gir en funksjon som løfter dem: `0` er inntil kroppen, `90` er rett ut. Til ugler som flyr |
 | `spill.setScore('12 fjær')` | Tallet øverst til høyre |
 | `spill.say('Uhu!')` | Ugla sier noe kort nederst på skjermen |
 | `spill.finish({ title, score, unit, record, text })` | Lagrer og viser resultatet. Gir `'again'` eller `'home'` |
