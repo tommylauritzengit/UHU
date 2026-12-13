@@ -292,6 +292,38 @@ button,input{font:inherit;color:inherit}
 .u-prikker i{width:22px;height:22px;border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klatt);background:var(--u-papir-lys)}
 .u-prikker i.pa{background:var(--u-hoved)}
 
+/* ---------- Styring: knapper som holdes inne mens man spiller ----------
+   Til spill som styres med tomlene. Knappene ligger nederst, i to grupper, så hver tommel har sin.
+   Spillet setter klassen .nede mens en knapp holdes (se games/blokkert). */
+.u-styring{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:var(--u-luft-3)}
+.u-styring__gruppe{display:flex;align-items:flex-end;gap:var(--u-luft-3)}
+.u-styring__par{display:flex;flex-direction:column;gap:var(--u-luft-3)}
+.u-styreknapp{
+  --_bg:var(--u-papir-lys); --_str:clamp(var(--u-trykk),15.5vw,72px);
+  appearance:none; flex:none; width:var(--_str); height:var(--_str);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:4px 0 0;
+  font:800 var(--u-t-xs)/1 var(--u-skrift-tittel); color:var(--u-blekk);
+  background:var(--_bg); border:var(--u-strek) solid var(--u-blekk); border-radius:var(--u-klipp-liten);
+  box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--u-skyggefarge);
+  cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none;
+  transition:translate 80ms,box-shadow 80ms;
+}
+.u-styreknapp svg{width:46%;height:46%;flex:none}
+.u-styreknapp.nede{translate:var(--u-skygge-x) var(--u-skygge-y);box-shadow:0 0 0 var(--u-skyggefarge)}
+.u-styreknapp--stor{--_bg:var(--u-hoved);--_str:clamp(72px,21vw,96px);font-size:var(--u-t-s)}
+.u-styreknapp--lyng{--_bg:var(--lyng)}
+.u-styreknapp--bekk{--_bg:var(--bekk)}
+
+/* ---------- Brett: papirarket et spill med ruter tegnes på ---------- */
+.u-brett{
+  position:relative; flex:none; overflow:hidden; line-height:0;
+  background:var(--u-papir-lys); border:var(--u-strek) solid var(--u-blekk); border-radius:var(--u-klipp-rute);
+  box-shadow:var(--u-skygge-x) var(--u-skygge-y) 0 var(--u-skyggefarge);
+}
+.u-brett canvas{display:block}
+.u-brett--liten{box-shadow:none}
+.u-brett--fare{border-color:var(--u-fare)}
+
 /* ---------- Valg: en rute å velge mellom, som en hatt til ugla ---------- */
 .u-valgrute{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:var(--u-luft-3)}
 .u-valg{

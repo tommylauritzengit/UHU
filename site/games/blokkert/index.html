@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Blokkert</title>
+<!--
+  BLOKKERT
+  Klosser faller ned på et brett. Fyll hele rader, så forsvinner de.
+  Alene: fjern så mange rader du klarer. Kamp: to ugler i samme familie spiller på hvert sitt brett,
+  og hver rad du fjerner, sender en straffrad til den andre.
+  Regler og beslutninger står i prosjektdokumentet Blokkert.md. Sanntid: kit/sanntid.js.
+-->
+<link rel="stylesheet" href="../../kit/uhu.css">
+<style>
+/* Bare plassering. Farger, strek og skrift hentes fra tokens. */
+html,body{overscroll-behavior:none}
+#scene{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.skjerm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-5);padding:var(--u-luft-5) var(--u-luft-4);overflow:auto;text-align:center}
+.skjerm>:first-child{margin-top:auto}
+.skjerm>:last-child{margin-bottom:auto}
+.skjerm .u-snakk{max-width:520px;text-align:left}
+.knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center}
+.lobby .u-kort{width:100%;max-width:520px;text-align:left;display:flex;flex-direction:column;gap:var(--u-luft-3)}
+.lobby h2{margin:0}
+
+.bane{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:var(--u-luft-3);
+  padding:0 max(var(--u-luft-4),env(safe-area-inset-right)) max(var(--u-luft-3),env(safe-area-inset-bottom)) max(var(--u-luft-4),env(safe-area-inset-left))}
+.flate{min-height:0;min-width:0;display:flex;justify-content:center;align-items:center;gap:var(--u-luft-3)}
+.side{flex:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:var(--u-luft-3);min-height:0}
+.rute{display:flex;flex-direction:column;gap:var(--u-luft-1);align-items:flex-start;min-width:0}
+.rute b{font:800 var(--u-t-xs)/1.1 var(--u-skrift-tittel);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teller{position:absolute;inset:0;display:grid;place-items:center;font:900 var(--u-t-3xl)/1 var(--u-skrift-tittel);color:var(--u-blekk)}
+.smell{animation:smell .28s linear}
+@keyframes smell{0%,100%{translate:0 0}25%{translate:-5px 3px}50%{translate:4px -2px}75%{translate:-3px 2px}}
+/* Liggende skjerm, som iPad på bordet: knappene flyttes ut til hver sin side av brettet. */
+@media (min-aspect-ratio:11/10) and (min-width:700px){
+  .bane{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);column-gap:var(--u-luft-5)}
+  .bane .u-styring{display:contents}
+  .bane .u-styring__gruppe{grid-row:1;align-self:end;padding-bottom:var(--u-luft-2)}
+  .bane .u-styring__gruppe:first-child{grid-column:1}
+  .bane .flate{grid-column:2;grid-row:1}
+  .bane .u-styring__gruppe:last-child{grid-column:3}
+}
+</style>
+</head>
+<body>
+<main class="u-scene" id="scene">
+
+  <div class="skjerm" id="meny">
+    <div class="u-snakk">
+      <span class="u-ramme u-ramme--stor u-ramme--bekk" id="menyUgle"></span>
+      <p class="u-boble">Fyll hele rader med klosser, så forsvinner de. Vil du spille alene eller mot noen?</p>
+    </div>
+    <div class="knapper">
+      <button class="u-knapp u-knapp--stor u-knapp--bra" id="aleneKnapp" type="button">Spill alene</button>
+      <button class="u-knapp u-knapp--stor" id="kampKnapp" type="button">Kamp</button>
+    </div>
+    <div class="knapper">
+      <button class="u-knapp u-knapp--papir" id="toppKnapp" type="button">Toppliste</button>
+    </div>
+  </div>
+
+  <div class="skjerm lobby" id="lobby" hidden>
+    <div class="u-kort">
+      <h2>Hvem er her?</h2>
+      <p id="lobbyTekst">Kobler til …</p>
+      <div class="u-liste" id="inneListe"></div>
+      <p class="u-smatt">Bare familien ser hvem som er her, og bare mens de er her. Ingenting lagres.</p>
+    </div>
+    <div class="knapper">
+      <button class="u-knapp u-knapp--papir" id="lobbyTilbake" type="button">Tilbake</button>
+    </div>
+  </div>
+
+  <div class="bane" id="bane" hidden>
+    <div class="flate" id="flate">
+      <div class="u-brett" id="brettramme">
+        <canvas id="brett" aria-label="Brettet ditt"></canvas>
+        <div class="teller" id="teller" hidden></div>
+      </div>
+      <aside class="side" id="side">
+        <div class="rute"><b>Neste</b><div class="u-brett u-brett--liten"><canvas id="neste" aria-label="Neste kloss"></canvas></div></div>
+        <div class="rute" id="motRute" hidden><b id="motNavn">Motstander</b><div class="u-brett u-brett--liten" id="motRamme"><canvas id="mot" aria-label="Brettet til motstanderen"></canvas></div></div>
+      </aside>
+    </div>
+    <nav class="u-styring" id="styring" aria-label="Styring">
+      <div class="u-styring__gruppe">
+        <button class="u-styreknapp" data-k="venstre" type="button" aria-label="Flytt til venstre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4.5L5.5 12 16 19.5z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></button>
+        <button class="u-styreknapp" data-k="hoyre" type="button" aria-label="Flytt til høyre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5L18.5 12 8 19.5z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="u-styring__gruppe">
+        <button class="u-styreknapp u-styreknapp--stor" data-k="snu" type="button" aria-label="Snu klossen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M17.5 1.8v5.4h-5.4" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>snu</button>
+        <div class="u-styring__par">
+          <button class="u-styreknapp u-styreknapp--lyng" data-k="opp" type="button" aria-label="Treigere ned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16L12 5.5 19.5 16z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>treigt</button>
+          <button class="u-styreknapp u-styreknapp--bekk" data-k="ned" type="button" aria-label="Fortere ned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8L12 18.5 19.5 8z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>fort</button>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+</main>
+
+<script src="../../config.js"></script>
+<script src="../../uhu.js"></script>
+<script src="../../kit/spill.js"></script>
+<script src="../../kit/sanntid.js"></script>
+<script>
+/* ---------- Likt i alle spill ---------- */
+const spill = Uhu.startGame({
+  id: 'blokkert',                       // navnet spillet lagres under. Endres aldri etter at noen har spilt
+  title: 'Blokkert',
+  defaults: { best: 0, runder: 0 },     // best = flest rader i ett spill alene
+  pub: d => ({ best: d.best })
+});
+
+/* ---------- SPILLET STARTER HER ---------- */
+const $ = id => document.getElementById(id);
+const el = Uhu.ui.el;
+const KOL = 10, RAD = 20;
+const css = getComputedStyle(document.documentElement);
+const farge = n => css.getPropertyValue('--' + n).trim();
+const STREK = parseFloat(css.getPropertyValue('--u-strek')) || 3;
+
+/* Klossene. Fargene er Uhu sine, satt sammen på vår egen måte. G er straffkloss. */
+const FORMER = {
+  I: { f: 'gulrot', m: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] },
+  O: { f: 'lyng', m: [[1,1],[1,1]] },
+  T: { f: 'mose', m: [[0,1,0],[1,1,1],[0,0,0]] },
+  S: { f: 'eggeplomme', m: [[0,1,1],[1,1,0],[0,0,0]] },
+  Z: { f: 'bekk', m: [[1,1,0],[0,1,1],[0,0,0]] },
+  J: { f: 'tyttebaer', m: [[1,0,0],[1,1,1],[0,0,0]] },
+  L: { f: 'fiol', m: [[0,0,1],[1,1,1],[0,0,0]] }
+};
+const NAVN = Object.keys(FORMER);
+const FARGE = { G: farge('dus') };
+NAVN.forEach(n => { FARGE[n] = farge(FORMER[n].f); });
+const BLEKK = farge('u-blekk'), LYS = farge('u-papir-lys'), PAPIR = farge('u-papir'), DEMPET = farge('u-dempet'), GULL = farge('u-hoved');
+
+/* ---------- Brettet ---------- */
+let rutenett = [], brikke = null, neste = null, pose = [];
+let tilstand = 'meny';            /* meny | lobby | teller | spiller | rydder | slutt */
+let modus = 'alene';              /* alene | kamp */
+let rader = 0, fall = 0, hvile = 0, ryddTid = 0, fulle = [], ventende = [];
+let hold = null, nedInne = false, oppInne = false, skitten = true;
+
+const tomRad = () => new Array(KOL).fill(null);
+function tomt() { rutenett = []; for (let y = 0; y < RAD; y++) rutenett.push(tomRad()); }
+function trekk() {
+  if (!pose.length) { pose = NAVN.slice(); for (let i = pose.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pose[i], pose[j]] = [pose[j], pose[i]]; } }
+  return pose.pop();
+}
+function ny(navn) { const m = FORMER[navn].m.map(r => r.slice()); return { navn, m, x: Math.floor((KOL - m.length) / 2), y: navn === 'I' ? -1 : 0 }; }
+function kolliderer(m, px, py) {
+  for (let y = 0; y < m.length; y++) for (let x = 0; x < m.length; x++) {
+    if (!m[y][x]) continue;
+    const bx = px + x, by = py + y;
+    if (bx < 0 || bx >= KOL || by >= RAD) return true;
+    if (by >= 0 && rutenett[by][bx]) return true;
+  }
+  return false;
+}
+function snudd(m) { const n = m.length, r = []; for (let y = 0; y < n; y++) { r.push([]); for (let x = 0; x < n; x++) r[y].push(m[n - 1 - x][y]); } return r; }
+function flytt(dx) { if (!brikke || kolliderer(brikke.m, brikke.x + dx, brikke.y)) return false; brikke.x += dx; skitten = true; return true; }
+function ettNed() { if (!brikke || kolliderer(brikke.m, brikke.x, brikke.y + 1)) return false; brikke.y += 1; skitten = true; return true; }
+function snu() {
+  if (!brikke || tilstand !== 'spiller') return;
+  const m = snudd(brikke.m), prov = [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1],[-1,-1],[1,-1]];
+  for (const [dx, dy] of prov) {
+    if (!kolliderer(m, brikke.x + dx, brikke.y + dy)) { brikke.m = m; brikke.x += dx; brikke.y += dy; skitten = true; return; }
+  }
+}
+/* Millisekunder per rute. Farten øker for hver femte rad. */
+function grunnfart() { return Math.max(140, 800 - 50 * Math.floor(rader / 5)); }
+function nesteBrikke() {
+  brikke = ny(neste); neste = trekk(); fall = 0; hvile = 0;
+  if (kolliderer(brikke.m, brikke.x, brikke.y)) { slutt(); return; }
+  tegnNeste(); skitten = true;
+}
+function las() {
+  let over = false;
+  for (let y = 0; y < brikke.m.length; y++) for (let x = 0; x < brikke.m.length; x++) {
+    if (!brikke.m[y][x]) continue;
+    const by = brikke.y + y;
+    if (by < 0) { over = true; continue; }
+    rutenett[by][brikke.x + x] = brikke.navn;
+  }
+  brikke = null; skitten = true; lyd('las');
+  if (over) { slutt(); return; }
+  fulle = [];
+  for (let r = 0; r < RAD; r++) if (rutenett[r].every(c => c)) fulle.push(r);
+  if (fulle.length) { tilstand = 'rydder'; ryddTid = 170; lyd('rad'); return; }
+  if (taImotStraff()) return;
+  sendBrett(); nesteBrikke();
+}
+function rydd() {
+  const n = fulle.length;
+  fulle.forEach(r => { rutenett.splice(r, 1); rutenett.unshift(tomRad()); });
+  rader += n; fulle = []; visTall(); tilstand = 'spiller';
+  if (modus === 'kamp') sendStraff(n);
+  if (taImotStraff()) return;
+  sendBrett(); nesteBrikke();
+}
+/* Straffrader fra motstanderen: grå rader nedenfra, med ett hull. De kommer med en gang.
+   Gir true hvis brettet ble fullt av dem. */
+function leggTilStraff(n, hull) {
+  let over = false;
+  for (let i = 0; i < n; i++) {
+    if (rutenett[0].some(c => c)) over = true;
+    rutenett.shift();
+    const r = new Array(KOL).fill('G'); r[hull] = null; rutenett.push(r);
+  }
+  if (brikke) { let opp = 0; while (kolliderer(brikke.m, brikke.x, brikke.y) && opp++ < RAD) brikke.y--; hvile = 0; }
+  skitten = true;
+  return over;
+}
+function taImotStraff() {
+  if (!ventende.length) return false;
+  let over = false;
+  ventende.splice(0).forEach(s => { if (leggTilStraff(s.n, s.hull)) over = true; });
+  lyd('smell'); rist();
+  if (over) { slutt(); return true; }
+  return false;
+}
+function visTall() { spill.setScore(rader + (rader === 1 ? ' rad' : ' rader')); }
+
+function oppdater(dt) {
+  if (tilstand === 'rydder') { ryddTid -= dt; skitten = true; if (ryddTid <= 0) rydd(); return; }
+  if (tilstand !== 'spiller') return;
+  if (ventende.length) { if (taImotStraff()) return; sendBrett(); }
+  if (!brikke) return;
+  if (hold) { hold.t += dt; while (hold && hold.t >= hold.neste) { flytt(hold.dx); hold.neste += 70; } }
+  let steg = grunnfart();
+  if (nedInne) steg = Math.min(steg, 45); else if (oppInne) steg *= 2;      /* treigt = halv fart, aldri stille */
+  fall += dt;
+  while (fall >= steg) { fall -= steg; if (!ettNed()) { fall = 0; break; } }
+  if (kolliderer(brikke.m, brikke.x, brikke.y + 1)) { hvile += dt; if (hvile >= (nedInne ? 130 : 450)) las(); } else hvile = 0;
+}
+
+/* ---------- Tegning ---------- */
+const brettC = $('brett'), nesteC = $('neste'), motC = $('mot');
+let celle = 24, dpr = 1, motCelle = 6, motBrett = null;
+const nesteMal = { w: 60, h: 44, s: 12 };
+function rund(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function kloss(c, x, y, s, f, stiplet) {
+  /* Bitte små ruter, som på motstanderens brett, får farge uten strek. Ellers blir alt bare strek. */
+  if (s < 9) { c.fillStyle = f; c.fillRect(x + .5, y + .5, s - 1, s - 1); return; }
+  const lw = Math.max(1.5, Math.min(STREK, s * 0.1)), m = lw / 2 + Math.max(0.5, s * 0.03);
+  rund(c, x + m, y + m, s - 2 * m, s - 2 * m, s * 0.22);
+  c.lineWidth = lw;
+  if (stiplet) { c.setLineDash([s * 0.22, s * 0.2]); c.strokeStyle = DEMPET; c.stroke(); c.setLineDash([]); return; }
+  c.fillStyle = f; c.fill(); c.strokeStyle = BLEKK; c.stroke();
+}
+function lerret(cv, w, h) { cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+function tegnBrikke(c, m, px, py, s, f, stiplet) {
+  for (let y = 0; y < m.length; y++) for (let x = 0; x < m.length; x++) if (m[y][x] && py + y >= 0) kloss(c, (px + x) * s, (py + y) * s, s, f, stiplet);
+}
+function tegn() {
+  const c = brettC.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = LYS; c.fillRect(0, 0, KOL * celle, RAD * celle);
+  c.fillStyle = PAPIR; for (let x = 1; x < KOL; x += 2) c.fillRect(x * celle, 0, celle, RAD * celle);   /* annenhver kolonne, så det er lett å sikte */
+  for (let y = 0; y < RAD; y++) for (let x = 0; x < KOL; x++) if (rutenett[y] && rutenett[y][x]) {
+    const blink = tilstand === 'rydder' && fulle.indexOf(y) >= 0;
+    kloss(c, x * celle, y * celle, celle, blink ? GULL : FARGE[rutenett[y][x]]);
+  }
+  if (brikke) {
+    let gy = brikke.y; while (!kolliderer(brikke.m, brikke.x, gy + 1)) gy++;
+    if (gy !== brikke.y) tegnBrikke(c, brikke.m, brikke.x, gy, celle, null, true);      /* skyggen viser hvor klossen lander */
+    tegnBrikke(c, brikke.m, brikke.x, brikke.y, celle, FARGE[brikke.navn], false);
+  }
+}
+function tegnNeste() {
+  const c = nesteC.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = LYS; c.fillRect(0, 0, nesteMal.w, nesteMal.h);
+  if (!neste) return;
+  const m = FORMER[neste].m; let minX = 9, maxX = -1, minY = 9, maxY = -1;
+  for (let y = 0; y < m.length; y++) for (let x = 0; x < m.length; x++) if (m[y][x]) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const s = nesteMal.s, ox = (nesteMal.w - (maxX - minX + 1) * s) / 2, oy = (nesteMal.h - (maxY - minY + 1) * s) / 2;
+  for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) if (m[y][x]) kloss(c, ox + (x - minX) * s, oy + (y - minY) * s, s, FARGE[neste]);
+}
+/* Motstanderens brett: et lite bilde av det siste de sendte. Rød kant når de er nær toppen. */
+function tegnMot() {
+  const c = motC.getContext('2d'), s = motCelle; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = LYS; c.fillRect(0, 0, KOL * s, RAD * s);
+  let hoyt = false;
+  if (motBrett) for (let y = 0; y < RAD; y++) for (let x = 0; x < KOL; x++) {
+    const t = motBrett[y * KOL + x]; if (t === '.') continue;
+    if (y < 6) hoyt = true;
+    kloss(c, x * s, y * s, s, FARGE[t]);
+  }
+  $('motRamme').classList.toggle('u-brett--fare', hoyt);
+}
+
+/* Plass: regn ut hvor stort brettet kan bli. */
+function maal() {
+  if ($('bane').hidden) return;
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  const r = $('flate').getBoundingClientRect(); if (r.width < 50 || r.height < 50) return;
+  const sideB = Math.max(58, Math.min(112, Math.floor(r.width * 0.2))), luft = 12, kant = 2 * STREK;
+  celle = Math.max(8, Math.floor(Math.min((r.width - sideB - luft - kant - 8) / KOL, (r.height - kant - 10) / RAD)));
+  lerret(brettC, KOL * celle, RAD * celle);
+  $('side').style.width = sideB + 'px';
+  nesteMal.s = Math.max(8, Math.floor((sideB - kant) / 4.6)); nesteMal.w = sideB - kant; nesteMal.h = nesteMal.s * 2 + 16;
+  lerret(nesteC, nesteMal.w, nesteMal.h);
+  motCelle = Math.max(3, Math.floor(Math.min((sideB - kant) / KOL, (RAD * celle - nesteMal.h - 70) / RAD)));
+  lerret(motC, KOL * motCelle, RAD * motCelle);
+  tegnNeste(); tegnMot(); skitten = true;
+}
+if (window.ResizeObserver) new ResizeObserver(maal).observe($('flate'));
+window.addEventListener('resize', maal);
+window.addEventListener('orientationchange', () => setTimeout(maal, 250));
+function rist() { const b = $('brettramme'); b.classList.remove('smell'); void b.offsetWidth; b.classList.add('smell'); }
+
+/* ---------- Lyd. Lages med Uhu.audio(), så den spiller selv om enheten står på stille. ---------- */
+const LYDER = {
+  las: [[180, 140, .05, .12]],
+  rad: [[520, 780, .09, .18], [780, 1040, .09, .18, .09]],
+  smell: [[160, 70, .22, .22]],
+  seier: [[520, 520, .12, .18], [660, 660, .12, .18, .13], [880, 880, .22, .18, .26]],
+  tap: [[400, 300, .18, .16], [300, 200, .28, .16, .2]],
+  tell: [[440, 440, .08, .14]],
+  start: [[880, 880, .2, .16]]
+};
+function lyd(navn) {
+  const ac = Uhu.audio(); if (!ac || ac.state !== 'running') return;
+  (LYDER[navn] || []).forEach(([fra, til, lengde, styrke, vent]) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (vent || 0);
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(fra, t); o.frequency.exponentialRampToValueAtTime(til, t + lengde);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(styrke, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + lengde + .06);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + lengde + .1);
+  });
+}
+
+/* ---------- Knappene ---------- */
+function trykk(k, inne) {
+  if (inne) Uhu.audio();
+  if (tilstand !== 'spiller' && tilstand !== 'rydder') { if (!inne) { hold = null; nedInne = oppInne = false; } return; }
+  if (k === 'venstre' || k === 'hoyre') {
+    const dx = k === 'venstre' ? -1 : 1;
+    if (inne) { flytt(dx); hold = { dx, t: 0, neste: 220 }; } else if (hold && hold.dx === dx) hold = null;
+  } else if (k === 'ned') { nedInne = inne; if (inne) fall = Math.max(fall, 45); }
+  else if (k === 'opp') oppInne = inne;
+  else if (k === 'snu' && inne) snu();
+}
+const knapp = k => document.querySelector('.u-styreknapp[data-k="' + k + '"]');
+document.querySelectorAll('.u-styreknapp').forEach(b => {
+  const k = b.dataset.k; let inne = false;
+  const ned = e => { e.preventDefault(); if (inne) return; inne = true; b.classList.add('nede'); if (e.pointerId !== undefined && b.setPointerCapture) { try { b.setPointerCapture(e.pointerId); } catch (x) { /* virker uten */ } } trykk(k, true); };
+  const opp = e => { if (e && e.cancelable) e.preventDefault(); if (!inne) return; inne = false; b.classList.remove('nede'); trykk(k, false); };
+  b.addEventListener('pointerdown', ned); b.addEventListener('pointerup', opp); b.addEventListener('pointercancel', opp); b.addEventListener('lostpointercapture', opp);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', e => e.preventDefault());
+});
+const TAST = { ArrowLeft: 'venstre', ArrowRight: 'hoyre', ArrowDown: 'ned', ArrowUp: 'opp', ' ': 'snu', x: 'snu', X: 'snu' };
+window.addEventListener('keydown', e => {
+  if ($('bane').hidden || document.querySelector('.u-ark-bak')) return;
+  const k = TAST[e.key]; if (!k) return; e.preventDefault(); if (e.repeat) return;
+  knapp(k).classList.add('nede'); trykk(k, true);
+});
+window.addEventListener('keyup', e => { const k = TAST[e.key]; if (!k) return; knapp(k).classList.remove('nede'); trykk(k, false); });
+function slipp() { hold = null; nedInne = oppInne = false; document.querySelectorAll('.u-styreknapp.nede').forEach(b => b.classList.remove('nede')); }
+window.addEventListener('blur', slipp); document.addEventListener('visibilitychange', slipp);
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- Skjermene ---------- */
+function vis(navn) { ['meny', 'lobby', 'bane'].forEach(n => { $(n).hidden = n !== navn; }); if (navn === 'bane') maal(); }
+function tilMeny() { tilstand = 'meny'; spill.setScore(''); vis('meny'); }
+function nyttBrett() {
+  tomt(); pose = []; rader = 0; fulle = []; ventende = []; brikke = null; visTall(); neste = trekk(); slipp();
+  motBrett = null; $('motRute').hidden = modus !== 'kamp'; $('teller').hidden = true;
+  vis('bane'); skitten = true;
+}
+
+/* ---------- Alene ---------- */
+function startAlene() {
+  Uhu.audio(); modus = 'alene'; nyttBrett();
+  tilstand = 'spiller'; nesteBrikke();
+}
+function slutt() {
+  if (tilstand === 'slutt') return;
+  tilstand = 'slutt'; brikke = null; slipp(); skitten = true;
+  if (modus === 'kamp') { kampSlutt(false); return; }
+  lyd('tap');
+  const rekord = rader > spill.data.best;
+  if (rekord) spill.data.best = rader;
+  spill.data.runder++;
+  spill.finish({
+    title: 'Brettet er fullt', score: rader, unit: rader === 1 ? 'rad' : 'rader', record: rekord,
+    text: rekord ? 'Det er det meste du har klart!' : 'Rekorden din er ' + spill.data.best + '.'
+  }).then(v => { if (v === 'again') startAlene(); });
+}
+
+/* ---------- Kamp: lobby ----------
+   Rommet åpnes først når noen trykker Kamp, og lukkes når de går tilbake til menyen.
+   Det som vises om de andre, er kallenavn og ugle. Ingenting av det lagres (se kit/sanntid.js). */
+let rom = null, inne = [], kamp = null, sporsmal = null, borteTid = null;
+const megKey = () => (spill.me && spill.me.id) || '';
+const ledig = () => tilstand === 'lobby' && !sporsmal && !kamp;
+function visMeg() { if (rom) rom.vis({ nick: spill.nick, look: spill.look, s: kamp ? 'spiller' : 'ledig' }); }
+function ren(p) { return { key: String(p.key || ''), nick: String(p.nick || 'Ugle').slice(0, 16), look: Uhu.cleanLook(p.look), s: p.s === 'spiller' ? 'spiller' : 'ledig' }; }
+
+function apneLobby() {
+  Uhu.audio(); tilstand = 'lobby'; spill.setScore(''); vis('lobby');
+  if (!rom) {
+    rom = Uhu.sanntid({ rom: 'blokkert', nokkel: megKey() });
+    rom.on('tilstand', tegnLobby);
+    rom.on('inne', liste => { inne = liste.map(ren).filter(p => p.key && p.key !== megKey()); tegnLobby(); sjekkMotstander(); });
+    rom.on('utfordre', fikkUtfordring);
+    rom.on('svar', fikkSvar);
+    rom.on('avbryt', d => { if (sporsmal && sporsmal.inn && d.k === sporsmal.k) sporsmal.ark.close('borte'); });
+    rom.on('brett', d => { if (kamp && d.k === kamp.k && d.til === megKey() && /^[.IOTSZJLG]{200}$/.test(d.b)) { motBrett = d.b; tegnMot(); } });
+    rom.on('straff', d => {
+      if (!kamp || kamp.ferdig || d.k !== kamp.k || d.til !== megKey()) return;
+      const n = Math.max(1, Math.min(4, d.n | 0)), hull = Math.max(0, Math.min(KOL - 1, d.hull | 0));
+      ventende.push({ n, hull });
+    });
+    rom.on('tapt', d => { if (kamp && !kamp.ferdig && d.k === kamp.k && d.til === megKey()) { tilstand = 'slutt'; brikke = null; slipp(); skitten = true; kamp.gikk = d.ut === true; kampSlutt(true); } });
+  }
+  visMeg(); tegnLobby();
+}
+function lukkLobby() { if (rom) { rom.lukk(); rom = null; } inne = []; tilMeny(); }
+function tegnLobby() {
+  if (tilstand !== 'lobby') return;
+  const t = rom ? rom.tilstand : 'ute', liste = $('inneListe');
+  liste.textContent = '';
+  if (t === 'kobler') { $('lobbyTekst').textContent = 'Kobler til …'; return; }
+  if (t === 'ute') { $('lobbyTekst').textContent = 'Fikk ikke kontakt. Gå tilbake og prøv igjen.'; return; }
+  if (!inne.length) { $('lobbyTekst').textContent = 'Ingen andre er her nå. Be noen i familien åpne Blokkert og trykke Kamp.'; return; }
+  $('lobbyTekst').textContent = 'Trykk Utfordre for å spille mot noen.';
+  inne.forEach(p => {
+    const r = el('div', 'u-rad');
+    const b = el('span', 'u-rad__bilde'); b.appendChild(Uhu.ui.owlFrame(p.look, 'u-ramme--liten ' + Uhu.ui.blob(p.key)));
+    const tekst = el('span', 'u-rad__tekst'); tekst.appendChild(el('b', null, p.nick)); tekst.appendChild(el('span', null, p.s === 'spiller' ? 'Spiller en kamp nå' : 'Klar til kamp'));
+    const k = el('button', 'u-knapp', 'Utfordre'); k.type = 'button'; k.disabled = p.s === 'spiller';
+    k.onclick = () => utfordre(p);
+    r.appendChild(b); r.appendChild(tekst); r.appendChild(k); liste.appendChild(r);
+  });
+}
+
+/* Jeg utfordrer noen: vent på svar i opptil et halvt minutt. */
+function utfordre(p) {
+  if (!ledig() || !rom) return;
+  Uhu.audio();
+  const k = Math.random().toString(36).slice(2, 10);
+  const ark = Uhu.ui.sheet({ title: 'Venter på ' + p.nick, owl: p.look, body: 'Ugla har fått spørsmålet ditt.', closable: false, actions: [{ id: 'avbryt', label: 'Avbryt', kind: 'papir' }] });
+  sporsmal = { k, p, ark, inn: false };
+  rom.send('utfordre', { k, fra: megKey(), til: p.key });
+  const tid = setTimeout(() => ark.close('tid'), 30000);
+  ark.then(v => {
+    clearTimeout(tid); sporsmal = null;
+    if (v === 'ja') { startKamp(k, p); return; }
+    if (v === 'avbryt' || v === 'tid') rom && rom.send('avbryt', { k, fra: megKey(), til: p.key });
+    if (v === 'tid') Uhu.ui.say(p.nick + ' svarte ikke.', { look: p.look });
+    if (v === 'nei') Uhu.ui.say(p.nick + ' kan ikke akkurat nå.', { look: p.look });
+  });
+}
+function fikkSvar(d) { if (sporsmal && !sporsmal.inn && d.k === sporsmal.k && d.til === megKey()) sporsmal.ark.close(d.ja === true ? 'ja' : 'nei'); }
+/* Noen utfordrer meg. */
+function fikkUtfordring(d) {
+  if (!d || d.til !== megKey() || typeof d.k !== 'string') return;
+  const p = inne.find(x => x.key === d.fra);
+  if (!p || !ledig()) { rom.send('svar', { k: d.k, fra: megKey(), til: d.fra, ja: false }); return; }
+  lyd('start');
+  const ark = Uhu.ui.sheet({ title: p.nick + ' vil spille mot deg!', owl: p.look, closable: false, wait: 400, actions: [{ id: 'ja', label: 'Ja, kamp!', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] });
+  sporsmal = { k: d.k, p, ark, inn: true };
+  ark.then(v => {
+    sporsmal = null;
+    if (v === 'borte') { Uhu.ui.say(p.nick + ' ombestemte seg.', { look: p.look }); return; }
+    rom && rom.send('svar', { k: d.k, fra: megKey(), til: p.key, ja: v === 'ja' });
+    if (v === 'ja') startKamp(d.k, p);
+  });
+}
+
+/* ---------- Kamp: selve kampen ----------
+   Hver spiller har sitt eget brett på sin egen enhet. Det eneste som sendes, er:
+   brett (et bilde av brettet, så den andre kan se det), straff (rader til den andre) og tapt. */
+function startKamp(k, p) {
+  Uhu.audio(); modus = 'kamp'; kamp = { k, p, ferdig: false };
+  nyttBrett(); visMeg();
+  $('motNavn').textContent = p.nick; tegnMot();
+  tilstand = 'teller';
+  let n = 3; const t = $('teller'); t.hidden = false; t.textContent = n; lyd('tell');
+  const tikk = setInterval(() => {
+    if (!kamp || kamp.k !== k || kamp.ferdig) { clearInterval(tikk); t.hidden = true; return; }
+    n--;
+    if (n > 0) { t.textContent = n; lyd('tell'); return; }
+    clearInterval(tikk); t.hidden = true; lyd('start');
+    tilstand = 'spiller'; nesteBrikke(); sendBrett();
+  }, 800);
+}
+function sendBrett() {
+  if (modus !== 'kamp' || !kamp || kamp.ferdig || !rom) return;
+  let b = ''; for (let y = 0; y < RAD; y++) for (let x = 0; x < KOL; x++) b += rutenett[y][x] || '.';
+  rom.send('brett', { k: kamp.k, fra: megKey(), til: kamp.p.key, b });
+}
+/* Én straffrad for hver rad jeg fjerner. Hullet er på samme sted i alle radene fra ett angrep. */
+function sendStraff(n) {
+  if (!kamp || kamp.ferdig || !rom) return;
+  rom.send('straff', { k: kamp.k, fra: megKey(), til: kamp.p.key, n, hull: Math.floor(Math.random() * KOL) });
+}
+function kampSlutt(vant, avbrutt) {
+  if (!kamp || kamp.ferdig) return;
+  kamp.ferdig = true; clearTimeout(borteTid); borteTid = null;
+  const p = kamp.p;
+  if (!vant && !avbrutt && rom) { sendBrett0(); rom.send('tapt', { k: kamp.k, fra: megKey(), til: p.key }); }
+  if (avbrutt) lyd('tap'); else if (vant) { lyd('seier'); Uhu.ui.confetti(); } else lyd('tap');
+  Uhu.ui.sheet({
+    title: avbrutt ? 'Kampen stoppet' : vant ? 'Du vant!' : p.nick + ' vant',
+    owl: avbrutt || !vant ? p.look : spill.look,
+    sticker: vant && !avbrutt ? 'Seier!' : null,
+    body: avbrutt || (vant ? (kamp.gikk ? p.nick + ' gikk ut av kampen.' : 'Brettet til ' + p.nick + ' ble fullt.') : 'Brettet ditt ble fullt. Prøv en gang til!'),
+    closable: false, wait: 600,
+    actions: [{ id: 'lobby', label: 'Ny kamp', kind: 'bra' }, { id: 'home', label: 'Til Uhu', kind: 'papir' }]
+  }).then(v => {
+    kamp = null; modus = 'alene';
+    if (v === 'home') { if (rom) { rom.lukk(); rom = null; } spill.exit(); return; }
+    apneLobby();
+  });
+}
+/* Siste bilde av brettet mitt, sendt uten sjekken på om kampen er ferdig. */
+function sendBrett0() { let b = ''; for (let y = 0; y < RAD; y++) for (let x = 0; x < KOL; x++) b += rutenett[y][x] || '.'; rom.send('brett', { k: kamp.k, fra: megKey(), til: kamp.p.key, b }); }
+/* Forsvinner motstanderen, eller mister jeg kontakten, stopper kampen etter noen sekunder. Ingen vinner da. */
+function sjekkMotstander() {
+  if (!kamp || kamp.ferdig) return;
+  const her = rom && rom.tilstand === 'inne' && inne.some(p => p.key === kamp.p.key);
+  if (her) { clearTimeout(borteTid); borteTid = null; return; }
+  if (borteTid) return;
+  const k = kamp.k;
+  borteTid = setTimeout(() => {
+    borteTid = null;
+    if (!kamp || kamp.k !== k || kamp.ferdig) return;
+    tilstand = 'slutt'; brikke = null; slipp(); skitten = true;
+    kampSlutt(false, rom && rom.tilstand === 'inne' ? kamp.p.nick + ' ble borte.' : 'Kontakten ble borte.');
+  }, 8000);
+}
+/* Den som går ut midt i en kamp, har tapt. */
+window.addEventListener('pagehide', () => { if (kamp && !kamp.ferdig && rom) rom.send('tapt', { k: kamp.k, fra: megKey(), til: kamp.p.key, ut: true }); });
+
+/* ---------- Start ---------- */
+$('menyUgle').innerHTML = spill.owlSVG();
+spill.ready.then(() => { $('menyUgle').innerHTML = spill.owlSVG(); });
+$('aleneKnapp').onclick = startAlene;
+$('kampKnapp').onclick = apneLobby;
+$('lobbyTilbake').onclick = lukkLobby;
+$('toppKnapp').onclick = () => spill.showTop({ field: 'best', title: 'Flest rader alene', unit: 'rader' });
+tomt();
+Uhu.loop({ draw: dt => { oppdater(dt * 1000); if (rom && kamp && !kamp.ferdig && rom.tilstand !== 'inne') sjekkMotstander(); if (skitten && !$('bane').hidden) { skitten = false; tegn(); } } });
+/* ---------- SPILLET SLUTTER HER ---------- */
+</script>
+</body>
+</html>

@@ -62,6 +62,20 @@ Bakgrunn: 13. desember 2026 ble en rekord på rundt 120 etasjer i stabletårnet 
 
 En gave legges i `uhu_gifts`. Mottakeren henter gaven (`uhu_claim_gifts`) neste gang spillet åpnes. Da kan ikke en gave bli overskrevet hvis mottakeren spiller samtidig på en annen enhet.
 
+## Sanntid og pålogget-status
+
+Spill med kamp mellom to enheter bruker Supabase Realtime (Broadcast og Presence) gjennom `site/kit/sanntid.js`. Det går utenom databasen: ingen tabeller, ingen endring i `supabase/schema.sql`.
+
+Regler for personvern:
+
+- **Hvem som er inne, vises bare i lobbyen til spillet**, ikke på forsiden og ikke i andre spill. I Blokkert blir man synlig når man trykker Kamp, og usynlig når man går tilbake.
+- **Ingenting lagres.** Verken hvem som var inne, når de var det, eller hvem som spilte mot hvem. Det finnes ikke noe «sist sett».
+- **Bare kallenavn og ugleutseende sendes** om spilleren, sammen med det spillet trenger (i Blokkert: brettet, straffrader og hvem som tapte).
+- **Rommet finnes ved hjelp av familiekoden.** Navnet på rommet er et avtrykk (SHA-256) av familiekoden og spillets navn. Koden selv sendes ikke som romnavn. Den som har familiekoden, kan være med, slik som ellers i Uhu.
+- **PIN beskytter ikke rommet.** Realtime kan ikke sjekke PIN uten innlogging hos Supabase. En enhet med familiekoden kan altså vise seg med hvilket som helst kallenavn. Det er godtatt så lenge bare familien har koden. Skal resultater fra kamper lagres på en toppliste senere, må dette løses først.
+
+Gratisplanen hos Supabase tåler 200 enheter koblet til samtidig og 100 meldinger i sekundet. En kamp i Blokkert sender omtrent én melding i sekundet per spiller.
+
 ## Demomodus
 
 Er `site/config.js` tom, bruker `uhu.js` en lokal etterligning av de samme funksjonene i `localStorage` (`uhu-demo-db`). Fint for testing uten database.

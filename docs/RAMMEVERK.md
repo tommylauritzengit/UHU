@@ -111,6 +111,27 @@ function pling() {
 - Når siden legges bort, stopper `Uhu.audio` lyden. Den starter igjen ved neste trykk som kaller `Uhu.audio()`.
 - Safari eldre enn 16.4 kan ikke overstyre stillebryteren. Der følger lyden bryteren.
 
+## To enheter samtidig: sanntid
+
+Spill der to ugler spiller mot hverandre, bruker `Uhu.sanntid` fra `site/kit/sanntid.js`. Filen lastes etter `spill.js`, bare i spill som trenger den. Blokkert er eksempelet.
+
+```js
+const rom = Uhu.sanntid({ rom: 'blokkert', nokkel: spill.me.id });
+rom.on('tilstand', t => …);     // 'kobler', 'inne' eller 'ute'
+rom.on('inne', liste => …);     // hvem som er i rommet nå: [{ key, nick, look, … }]
+rom.on('straff', data => …);    // egne hendelser fra de andre
+rom.vis({ nick: spill.nick, look: spill.look });   // vis meg for de andre
+rom.send('straff', { til, n: 2 });                 // til alle andre i rommet
+rom.lukk();                                        // gå ut
+```
+
+- Hver enhet kjører sitt eget spill. Bare hendelser sendes, aldri hele spillet bilde for bilde.
+- Alle i rommet får alt som sendes. Legg derfor ved hvem meldingen er til, og sjekk det hos mottakeren.
+- Det som kommer inn, er ikke til å stole på: sjekk tall og tekst før de brukes. Utseendet til en annen ugle går gjennom `Uhu.cleanLook`, og navn settes inn som tekst.
+- Ingenting lagres, og rommet åpnes først når spilleren ber om det (i Blokkert: knappen Kamp). Se «Sanntid og pålogget-status» i [ARKITEKTUR.md](ARKITEKTUR.md).
+- Med database går sanntid over Supabase Realtime. I demomodus går den mellom faner i samme nettleser.
+- Knapper som holdes inne mens man spiller, er `.u-styreknapp` i en `.u-styring`. Brett med ruter tegnes på en `.u-brett`. Begge står i designguiden.
+
 ## Regler
 
 1. **Én lagring.** Spill lagrer bare gjennom `spill.save()`. Ingen egne profiler, ingen egen `localStorage` for fremgang.
