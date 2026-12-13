@@ -193,6 +193,15 @@ Bestemt 2026-12-13. Regelen gjelder alle spill.
 | Snøugle, natteravn, gullugle, flosshatt, krone, nisselue | Kjøpes i Tyvebutikken i Ugletyven |
 | Stabletårn-t-skjorte | Bygg til månen i Uglebarnas stabletårn |
 
+### Ting som følger en tittel
+
+En tittel er en vandrepokal: den som står øverst på stigen i et spill, har den. Tingen som følger med, for eksempel majorlua til Klossmajoren, eies aldri og ligger ikke i `owned`.
+
+- I katalogen ligger slike ting under `tittel`, med feltet `tittel` satt til spillets id. Ugla har på seg én av dem om gangen, eller ingen. Den tegnes oppå hatten.
+- Ugleverkstedet lar ugla velge tingen bare så lenge tittelen er dens (`Uhu.titler()`). Det er alltid valgfritt å ha den på.
+- Mister ugla tittelen, tas tingen av: for ugla på enheten når den hentes (`Uhu.sjekkTitler()`), og for de andre når familien listes opp (`Uhu.listProfiles()`). Hatten under kommer fram igjen av seg selv.
+- Spillet tilbyr «Ta den på» når ugla får tittelen, slik som med ting som vinnes.
+
 ## Ikke bestemt ennå
 
 | Spørsmål | Status |

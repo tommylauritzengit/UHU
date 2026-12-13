@@ -21,6 +21,11 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.10', date: '2026-12-13', title: 'Titler til ugla', items: [
+        'Ugleverkstedet har fått en ny fane: Tittel.',
+        'Der ligger ting du bare har så lenge du har en tittel, som majorlua til Klossmajoren i Blokkert.',
+        'Mister du tittelen, tas tingen av, og hatten du hadde under, kommer fram igjen.'
+      ] },
       { v: '2.9', date: '2026-12-13', title: 'Tyveutstyr til ugla', items: [
         'Ugleverkstedet har fått tyvemaske, nisselue, natteravn og gullugle.',
         'Tyvemaska, den stripete skjorta, trollhatten og gullnebbet vinner du i Ugletyven.',
@@ -121,6 +126,11 @@
     ],
 
     blokkert: [
+      { v: '1.2', date: '2026-12-13', title: 'Majorlua', items: [
+        'Klossmajoren får en majorlue til ugla si.',
+        'Lua er din så lenge du står øverst på stigen. Tar noen tittelen, går lua videre til dem.',
+        'Du velger selv om ugla skal ha den på. Det gjør du i ugleverkstedet, under Tittel.'
+      ] },
       { v: '1.1', date: '2026-12-13', title: 'Stigen og Klossmajoren', items: [
         'Kampene telles nå på en stige. Slår du en som står over deg, tar du plassen.',
         'Den som står øverst, er Klossmajor.',
