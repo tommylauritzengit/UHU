@@ -130,6 +130,7 @@ rom.lukk();                                        // gå ut
 - Det som kommer inn, er ikke til å stole på: sjekk tall og tekst før de brukes. Utseendet til en annen ugle går gjennom `Uhu.cleanLook`, og navn settes inn som tekst.
 - Ingenting lagres, og rommet åpnes først når spilleren ber om det (i Blokkert: knappen Kamp). Se «Sanntid og pålogget-status» i [ARKITEKTUR.md](ARKITEKTUR.md).
 - Med database går sanntid over Supabase Realtime. I demomodus går den mellom faner i samme nettleser.
+- Skal kampene telles, bruker spillet stigen: `Uhu.meldTap(spill, vinner)` fra enheten til den som tapte, og `Uhu.stige(spill)` for å vise den. Den øverste har tittelen. Se «Stige og titler» i [ARKITEKTUR.md](ARKITEKTUR.md). Blokkert er eksempelet.
 - Knapper som holdes inne mens man spiller, er `.u-styreknapp` i en `.u-styring`. Brett med ruter tegnes på en `.u-brett`. Begge står i designguiden.
 
 ## Regler

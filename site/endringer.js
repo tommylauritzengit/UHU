@@ -121,6 +121,12 @@
     ],
 
     blokkert: [
+      { v: '1.1', date: '2026-12-13', title: 'Stigen og Klossmajoren', items: [
+        'Kampene telles nå på en stige. Slår du en som står over deg, tar du plassen.',
+        'Den som står øverst, er Klossmajor.',
+        'Står du rett under Klossmajoren, kan du utfordre. Da må dere spille innen 7 dager, ellers bytter dere plass.',
+        'Stigen ser du når du trykker Kamp.'
+      ] },
       { v: '1.0', date: '2026-12-13', title: 'Blokkert er her', items: [
         'Klosser faller ned på brettet. Fyll en hel rad, så forsvinner den.',
         'Styr med knappene nederst: til siden, snu, treigt og fort.',
