@@ -1,6 +1,6 @@
 # Oppsett av Uhu
 
-Tre gratis tjenester: **GitHub** (koden), **Supabase** (databasen) og **Netlify** (nettsiden). Rekkefølgen under fungerer best.
+Tre gratis tjenester: **GitHub** (koden), **Supabase** (databasen) og **Cloudflare** (nettsiden). Rekkefølgen under fungerer best.
 
 ## 1. Databasen i Supabase
 
@@ -26,12 +26,14 @@ window.UHU_CONFIG = {
 
 Den offentlige nøkkelen er laget for å ligge i nettsider. Databasen svarer bare på Uhus egne funksjoner, og de sjekker familiekode og PIN.
 
-## 3. Nettsiden på Netlify
+## 3. Nettsiden på Cloudflare
 
-1. Lag en gratis konto på netlify.com og logg inn med GitHub.
-2. Velg å importere et prosjekt fra GitHub og velg repoet `uhu`.
-3. Netlify leser `netlify.toml` og publiserer mappen `site`. Det trengs ingen byggekommando.
-4. Gi nettstedet et navn under innstillingene, for eksempel `uhu-familien`. Adressen blir da `https://uhu-familien.netlify.app`.
+1. Lag en gratis konto på cloudflare.com.
+2. Gå til **Workers & Pages**, velg **Create application** og importer repoet `UHU` fra GitHub. Gi Cloudflare tilgang bare til dette repoet.
+3. Kall Workeren `uhu`. Navnet må være likt `name` i `wrangler.jsonc`.
+4. Cloudflare leser `wrangler.jsonc` og legger ut mappen `site`. Det trengs ingen byggekommando.
+5. Adressen blir `https://uhu.<kontoens navn>.workers.dev`. Kontoens navn byttes på siden **Workers & Pages**, i boksen **Account details**, med blyanten ved **Subdomain**. Uhu bruker `uglefamilien`, så adressen er `https://uhu.uglefamilien.workers.dev`.
+6. Etter et bytte av navn må det publiseres én gang til før den nye adressen svarer.
 
 Etter dette publiseres nettsiden på nytt automatisk hver gang `main` på GitHub endres.
 
@@ -53,6 +55,7 @@ Fremgangen slås sammen med det ugla har, så ingenting går tapt.
 
 ## 6. Drift
 
+- **Flyttet fra Netlify:** Uhu lå først på `uhu-familien.netlify.app`. Gratisplanen der tåler 20 publiseringer i måneden og legger et «Powered by Netlify»-merke nederst på siden, så Uhu ble flyttet til Cloudflare 2026-12-13.
 - **Pause ved lite bruk:** Supabase setter gratisprosjekter på pause etter en uke uten aktivitet. Trykk **Resume project** i Supabase for å starte igjen. Dataene beholdes.
 - **Endre databasen:** nye endringer legges som egne filer i `supabase/` og kjøres i SQL Editor. Ikke endre `schema.sql` etter at den er kjørt; legg heller til en ny fil, for eksempel `supabase/002-ny-funksjon.sql`.
 - **Slette en familie:** i Supabase, **Table Editor**, tabellen `uhu_families`. Uglene og gavene slettes automatisk med den.

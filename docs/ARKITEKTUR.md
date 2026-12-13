@@ -4,7 +4,7 @@ Uhu er en statisk nettside (HTML, CSS og JavaScript uten byggesteg) med Supabase
 
 ## Delene
 
-- **Nettsiden** (`site/`) publiseres på Netlify. Hver gang `main` oppdateres på GitHub, publiserer Netlify på nytt.
+- **Nettsiden** (`site/`) publiseres hos Cloudflare, på https://uhu.uglefamilien.workers.dev. Det er en Worker som bare legger ut filene i `site/`, satt opp i `wrangler.jsonc`. Hver gang `main` oppdateres på GitHub, publiserer Cloudflare på nytt.
 - **Databasen** (Supabase/Postgres) har tre tabeller: `uhu_families`, `uhu_profiles` og `uhu_gifts`. Tabellene er låst for direkte tilgang (RLS uten regler, og rettigheter fjernet for `anon`).
 - **Funksjonene** (`uhu_*` i `supabase/schema.sql`) er den eneste veien inn. De kjøres som `security definer` og sjekker alltid familiekode og PIN.
 

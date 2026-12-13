@@ -2,6 +2,8 @@
 
 Familiens spillplattform med ugler. Hver i familien lager sin egen ugle med kallenavn, fjærdrakt, øyne, nebb, hatt og t-skjorte, og spiller ugle-spill på hver sin iPad. Fremgang, gull og topplister deles i familien gjennom en liten database.
 
+Uhu ligger på https://uhu.uglefamilien.workers.dev.
+
 ## Spill
 
 | Spill | Status | Mappe |
@@ -14,7 +16,7 @@ Familiens spillplattform med ugler. Hver i familien lager sin egen ugle med kall
 ## Mappene
 
 ```
-site/                 Nettsiden som publiseres (Netlify publiserer denne mappen)
+site/                 Nettsiden som publiseres (Cloudflare legger ut denne mappen)
   index.html          Forsiden: familie, ugleprofiler, ugleverksted
   uhu.js              Kjernen: profil, lagring, gaver, ugletegner
   kit/                Rammeverket alle spill og sider bygges på
@@ -26,12 +28,14 @@ site/                 Nettsiden som publiseres (Netlify publiserer denne mappen)
   endringer.js        Hva er nytt: endringshistorikken spillerne ser
   config.js           Adressen og den offentlige nøkkelen til Supabase
   manifest.webmanifest, icons/   App-ikon og hjemskjerm-oppsett
+  _headers            Svarhoder som Cloudflare setter på filene
   games/liste.js      Spillisten: alle spill med navn, status og tegning
   games/<spill>/      Ett spill per mappe
   games/_mal/         Malen nye spill kopieres fra
 supabase/             Databaseoppsettet: schema.sql og nummererte endringer
 docs/                 Oppsett, rammeverk, designguide og arkitektur
-netlify.toml          Forteller Netlify at site/ skal publiseres
+wrangler.jsonc        Forteller Cloudflare at site/ skal legges ut
+netlify.toml          Fra den gamle nettsiden hos Netlify. Brukes ikke lenger
 CLAUDE.md             Faste regler for Claude når det jobbes i repoet
 ```
 
