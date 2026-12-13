@@ -1,5 +1,6 @@
 -- Uhu: stige (toppliste i kamp) og utfordring med frist
 -- Lim inn hele denne filen i SQL Editor i Supabase og trykk Run. Den kan kjøres flere ganger.
+-- Kjørt i Supabase-prosjektet uhu 2026-12-13.
 --
 -- Stigen er en vandrepokal per familie og spill. Den som står øverst, har tittelen
 -- (i Blokkert: Klossmajor). Reglene:
