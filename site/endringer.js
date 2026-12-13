@@ -103,6 +103,10 @@
     ],
 
     stabletarn: [
+      { v: '1.2', date: '2026-12-13', title: 'Litt fortere høyt oppe', items: [
+        'Brikkene går bitte litt fortere fra etasje 32 til 100.',
+        'Over 250 etasjer går de litt fortere for hver etasje, så det blir vanskeligere jo høyere du kommer.'
+      ] },
       { v: '1.1', date: '2026-12-13', title: 'Vinn gulltårnet', items: [
         'Bygger du tårnet 250 etasjer høyt, vinner du t-skjorta med stabletårnet i gull.',
         'Uglebarna sier fra når det er ti etasjer igjen.'
