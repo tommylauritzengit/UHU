@@ -11,3 +11,10 @@
   for = "/config.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# Uhu flyttet til Cloudflare 2026-12-13. Den gamle adressen sender videre til den nye.
+[[redirects]]
+  from = "/*"
+  to = "https://uhu.uglefamilien.workers.dev/:splat"
+  status = 302
+  force = true
