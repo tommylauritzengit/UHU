@@ -21,6 +21,10 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.8', date: '2026-12-13', title: 'Klossespillet heter Blokkert', items: [
+        'Spillet som het Klossekampen på forsiden, heter nå Blokkert.',
+        'Det er fortsatt ikke ferdig. Du skal kunne spille alene, eller mot en annen ugle.'
+      ] },
       { v: '2.7', date: '2026-12-13', title: 'Rekorder som ikke forsvinner', items: [
         'Spiller du som samme ugle på to iPader eller telefoner samtidig, tar Uhu nå vare på rekordene fra begge.',
         'Før kunne den ene skrive over rekorden fra den andre.',

@@ -19,8 +19,8 @@
     { id: 'stabletarn', title: 'Uglebarnas stabletårn', desc: 'Hjelp uglebarna å stable et tårn helt opp til månen, og vinn en t-skjorte til ugla di.', status: 'live', file: 'games/stabletarn/index.html', art: 'stack', tags: 'stable tårn klosser brikker barn måne' },
     { id: 'diskoparty', title: 'Tante Kajas diskoparty', desc: 'Dans med Tante Kaja i stua hennes. Treff pilene i takt, eller trykk på rutene som lyser.', status: 'live', file: 'games/diskoparty/index.html', art: 'disco', tags: 'disko dans musikk rytme tante kaja pil ruter gulv' },
     { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' },
-    /* Arbeidstittel. Navn og id kan byttes helt til spillet er 'live'. */
-    { id: 'klossekamp', title: 'Klossekampen', desc: 'To ugler, hvert sitt brett. Fyll hele rader med klosser, og send straffeklosser over til den andre.', status: 'soon', art: 'duel', tags: 'klosser blokker kamp duell to mot hverandre rader straff' }
+    /* Navnet ble bestemt 2026-12-13. Id-en kan byttes helt til spillet er 'live'. */
+    { id: 'blokkert', title: 'Blokkert', desc: 'To ugler, hvert sitt brett. Fyll hele rader med klosser, og send straffeklosser over til den andre.', status: 'soon', art: 'duel', tags: 'blokkert blokk klosser blokker kamp duell to mot hverandre rader straff' }
   ];
 
   /* ---------- Tegningene på spillkortene ----------
