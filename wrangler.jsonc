@@ -5,5 +5,9 @@
   "compatibility_date": "2026-12-13",
   "assets": {
     "directory": "./site"
-  }
+  },
+  // Prøveutgaver: hver gren som ikke er main, får sin egen adresse hos Cloudflare.
+  // Blokken er tom fordi Uhu ikke har egne innstillinger for prøving.
+  "preview_urls": true,
+  "previews": {}
 }
