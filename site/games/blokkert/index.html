@@ -9,7 +9,7 @@
   Klosser faller ned på et brett. Fyll hele rader, så forsvinner de.
   Alene: fjern så mange rader du klarer. Kamp: to ugler i samme familie spiller på hvert sitt brett,
   og hver rad du fjerner, sender en straffrad til den andre.
-  Regler og beslutninger står i prosjektdokumentet Blokkert.md. Sanntid: kit/sanntid.js.
+  Regler og beslutninger står i prosjektdokumentet Blokkert.md. Lobby, kamp og stige: kit/duell.js.
 -->
 <link rel="stylesheet" href="../../kit/uhu.css">
 <style>
@@ -21,9 +21,6 @@ html,body{overscroll-behavior:none}
 .skjerm>:last-child{margin-bottom:auto}
 .skjerm .u-snakk{max-width:520px;text-align:left}
 .knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center}
-.lobby .u-kort{width:100%;max-width:520px;text-align:left;display:flex;flex-direction:column;gap:var(--u-luft-3)}
-.lobby h2{margin:0}
-.lobby .u-toppliste .u-lapp{margin-left:var(--u-luft-2)}
 
 .bane{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:var(--u-luft-3);
   padding:0 max(var(--u-luft-4),env(safe-area-inset-right)) max(var(--u-luft-3),env(safe-area-inset-bottom)) max(var(--u-luft-4),env(safe-area-inset-left))}
@@ -62,19 +59,8 @@ html,body{overscroll-behavior:none}
     </div>
   </div>
 
-  <div class="skjerm lobby" id="lobby" hidden>
-    <div class="u-kort">
-      <h2>Hvem er her?</h2>
-      <p id="lobbyTekst">Kobler til …</p>
-      <div class="u-liste" id="inneListe"></div>
-      <p class="u-smatt">Bare familien ser hvem som er her, og bare mens de er her. Ingenting lagres.</p>
-    </div>
-    <div class="u-kort u-kort--b" id="stigeKort" hidden>
-      <h2>Stigen</h2>
-      <p id="stigeTekst"></p>
-      <ol class="u-toppliste" id="stigeListe"></ol>
-      <div class="knapper" id="stigeKnapper"></div>
-    </div>
+  <div class="skjerm" id="lobby" hidden>
+    <div id="lobbyInnhold"></div>
     <div class="knapper">
       <button class="u-knapp u-knapp--papir" id="lobbyTilbake" type="button">Tilbake</button>
     </div>
@@ -112,6 +98,7 @@ html,body{overscroll-behavior:none}
 <script src="../../uhu.js"></script>
 <script src="../../kit/spill.js"></script>
 <script src="../../kit/sanntid.js"></script>
+<script src="../../kit/duell.js"></script>
 <script>
 /* ---------- Likt i alle spill ---------- */
 const spill = Uhu.startGame({
@@ -387,7 +374,7 @@ function startAlene() {
 function slutt() {
   if (tilstand === 'slutt') return;
   tilstand = 'slutt'; brikke = null; slipp(); skitten = true;
-  if (modus === 'kamp') { kampSlutt(false); return; }
+  if (modus === 'kamp') { sendBrett(); duell.tapte(); return; }
   lyd('tap');
   const rekord = rader > spill.data.best;
   if (rekord) spill.data.best = rader;
@@ -398,101 +385,33 @@ function slutt() {
   }).then(v => { if (v === 'again') startAlene(); });
 }
 
-/* ---------- Kamp: lobby ----------
-   Rommet åpnes først når noen trykker Kamp, og lukkes når de går tilbake til menyen.
-   Det som vises om de andre, er kallenavn og ugle. Ingenting av det lagres (se kit/sanntid.js). */
-let rom = null, inne = [], kamp = null, sporsmal = null, borteTid = null, arkOppe = false;
-const megKey = () => (spill.me && spill.me.id) || '';
-const ledig = () => tilstand === 'lobby' && !sporsmal && !kamp && !arkOppe;
-function visMeg() { if (rom) rom.vis({ nick: spill.nick, look: spill.look, s: kamp ? 'spiller' : 'ledig' }); }
-function ren(p) { return { key: String(p.key || ''), nick: String(p.nick || 'Ugle').slice(0, 16), look: Uhu.cleanLook(p.look), s: p.s === 'spiller' ? 'spiller' : 'ledig' }; }
-
-function apneLobby() {
-  Uhu.audio(); tilstand = 'lobby'; spill.setScore(''); vis('lobby');
-  if (!rom) {
-    rom = Uhu.sanntid({ rom: 'blokkert', nokkel: megKey() });
-    rom.on('tilstand', tegnLobby);
-    rom.on('inne', liste => { inne = liste.map(ren).filter(p => p.key && p.key !== megKey()); tegnLobby(); sjekkMotstander(); });
-    rom.on('utfordre', fikkUtfordring);
-    rom.on('svar', fikkSvar);
-    rom.on('avbryt', d => { if (sporsmal && sporsmal.inn && d.k === sporsmal.k) sporsmal.ark.close('borte'); });
-    rom.on('brett', d => { if (kamp && d.k === kamp.k && d.til === megKey() && /^[.IOTSZJLG]{200}$/.test(d.b)) { motBrett = d.b; tegnMot(); } });
-    rom.on('straff', d => {
-      if (!kamp || kamp.ferdig || d.k !== kamp.k || d.til !== megKey()) return;
-      const n = Math.max(1, Math.min(4, d.n | 0)), hull = Math.max(0, Math.min(KOL - 1, d.hull | 0));
-      ventende.push({ n, hull });
-    });
-    rom.on('stige', () => { if (tilstand === 'lobby') hentStige(); });
-    rom.on('tapt', d => { if (kamp && !kamp.ferdig && d.k === kamp.k && d.til === megKey()) { tilstand = 'slutt'; brikke = null; slipp(); skitten = true; kamp.gikk = d.ut === true; kampSlutt(true); } });
+/* ---------- Kamp ----------
+   Lobbyen, utfordringen, resultatet og stigen kommer fra rammeverket (kit/duell.js).
+   Her står bare det som er Blokkert: hva som sendes, og hva som skjer når det kommer.
+   Hver spiller har sitt eget brett på sin egen enhet. Det som sendes, er:
+   brett (et bilde av brettet, så den andre kan se det) og straff (rader til den andre). */
+const duell = Uhu.duell({
+  spill, lobby: $('lobbyInnhold'),
+  tittel: { navn: 'Klossmajor', bestemt: 'Klossmajoren', felt: 'major',
+    ting: { plass: 'tittel', id: 'major', merke: 'Majorlue!', tekst: 'Majorlua er din så lenge du står øverst på stigen. Du kan ta den av og på i ugleverkstedet.' } },
+  tekst: { vant: nick => 'Brettet til ' + nick + ' ble fullt.', tapte: 'Brettet ditt ble fullt. Prøv en gang til!' },
+  tilLobby() { tilstand = 'lobby'; modus = 'alene'; spill.setScore(''); vis('lobby'); },
+  start: startKamp,
+  stopp() { tilstand = 'slutt'; brikke = null; slipp(); skitten = true; },
+  endret: tegnMeny,
+  lyd(n) { lyd(n === 'utfordret' ? 'start' : n); },
+  pa: {
+    brett(d) { if (/^[.IOTSZJLG]{200}$/.test(d.b)) { motBrett = d.b; tegnMot(); } },
+    straff(d) { ventende.push({ n: Math.max(1, Math.min(4, d.n | 0)), hull: Math.max(0, Math.min(KOL - 1, d.hull | 0)) }); }
   }
-  visMeg(); tegnLobby(); hentStige();
-}
-function lukkLobby() { if (rom) { rom.lukk(); rom = null; } inne = []; tilMeny(); }
-function tegnLobby() {
-  if (tilstand !== 'lobby') return;
-  const t = rom ? rom.tilstand : 'ute', liste = $('inneListe');
-  liste.textContent = '';
-  if (t === 'kobler') { $('lobbyTekst').textContent = 'Kobler til …'; return; }
-  if (t === 'ute') { $('lobbyTekst').textContent = 'Fikk ikke kontakt. Gå tilbake og prøv igjen.'; return; }
-  if (!inne.length) { $('lobbyTekst').textContent = 'Ingen andre er her nå. Be noen i familien åpne Blokkert og trykke Kamp.'; return; }
-  $('lobbyTekst').textContent = 'Trykk Utfordre for å spille mot noen.';
-  inne.forEach(p => {
-    const r = el('div', 'u-rad');
-    const look = Object.assign({}, p.look);
-    if (look.tittel === 'major' && !(stige && stige.liste[0] && stige.liste[0].id === p.key)) look.tittel = 'none';
-    const b = el('span', 'u-rad__bilde'); b.appendChild(Uhu.ui.owlFrame(look, 'u-ramme--liten ' + Uhu.ui.blob(p.key)));
-    const tekst = el('span', 'u-rad__tekst'); tekst.appendChild(el('b', null, p.nick)); tekst.appendChild(el('span', null, p.s === 'spiller' ? 'Spiller en kamp nå' : 'Klar til kamp'));
-    const k = el('button', 'u-knapp', 'Utfordre'); k.type = 'button'; k.disabled = p.s === 'spiller';
-    k.onclick = () => utfordre(p);
-    r.appendChild(b); r.appendChild(tekst); r.appendChild(k); liste.appendChild(r);
-  });
-}
-
-/* Jeg utfordrer noen: vent på svar i opptil et halvt minutt. */
-function utfordre(p) {
-  if (!ledig() || !rom) return;
-  Uhu.audio();
-  const k = Math.random().toString(36).slice(2, 10);
-  const ark = Uhu.ui.sheet({ title: 'Venter på ' + p.nick, owl: p.look, body: 'Ugla har fått spørsmålet ditt.', closable: false, actions: [{ id: 'avbryt', label: 'Avbryt', kind: 'papir' }] });
-  sporsmal = { k, p, ark, inn: false };
-  rom.send('utfordre', { k, fra: megKey(), til: p.key });
-  const tid = setTimeout(() => ark.close('tid'), 30000);
-  ark.then(v => {
-    clearTimeout(tid); sporsmal = null;
-    if (v === 'ja') { startKamp(k, p); return; }
-    if (v === 'avbryt' || v === 'tid') rom && rom.send('avbryt', { k, fra: megKey(), til: p.key });
-    if (v === 'tid') Uhu.ui.say(p.nick + ' svarte ikke.', { look: p.look });
-    if (v === 'nei') Uhu.ui.say(p.nick + ' kan ikke akkurat nå.', { look: p.look });
-  });
-}
-function fikkSvar(d) { if (sporsmal && !sporsmal.inn && d.k === sporsmal.k && d.til === megKey()) sporsmal.ark.close(d.ja === true ? 'ja' : 'nei'); }
-/* Noen utfordrer meg. */
-function fikkUtfordring(d) {
-  if (!d || d.til !== megKey() || typeof d.k !== 'string') return;
-  const p = inne.find(x => x.key === d.fra);
-  if (!p || !ledig()) { rom.send('svar', { k: d.k, fra: megKey(), til: d.fra, ja: false }); return; }
-  lyd('start');
-  const ark = Uhu.ui.sheet({ title: p.nick + ' vil spille mot deg!', owl: p.look, closable: false, wait: 400, actions: [{ id: 'ja', label: 'Ja, kamp!', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] });
-  sporsmal = { k: d.k, p, ark, inn: true };
-  ark.then(v => {
-    sporsmal = null;
-    if (v === 'borte') { Uhu.ui.say(p.nick + ' ombestemte seg.', { look: p.look }); return; }
-    rom && rom.send('svar', { k: d.k, fra: megKey(), til: p.key, ja: v === 'ja' });
-    if (v === 'ja') startKamp(d.k, p);
-  });
-}
-
-/* ---------- Kamp: selve kampen ----------
-   Hver spiller har sitt eget brett på sin egen enhet. Det eneste som sendes, er:
-   brett (et bilde av brettet, så den andre kan se det), straff (rader til den andre) og tapt. */
-function startKamp(k, p) {
-  Uhu.audio(); modus = 'kamp'; kamp = { k, p, ferdig: false };
-  nyttBrett(); visMeg();
-  $('motNavn').textContent = p.nick; tegnMot();
+});
+function startKamp(mot) {
+  modus = 'kamp'; nyttBrett();
+  $('motNavn').textContent = mot.nick; tegnMot();
   tilstand = 'teller';
   let n = 3; const t = $('teller'); t.hidden = false; t.textContent = n; lyd('tell');
   const tikk = setInterval(() => {
-    if (!kamp || kamp.k !== k || kamp.ferdig) { clearInterval(tikk); t.hidden = true; return; }
+    if (!duell.iKamp() || tilstand !== 'teller') { clearInterval(tikk); t.hidden = true; return; }
     n--;
     if (n > 0) { t.textContent = n; lyd('tell'); return; }
     clearInterval(tikk); t.hidden = true; lyd('start');
@@ -500,137 +419,29 @@ function startKamp(k, p) {
   }, 800);
 }
 function sendBrett() {
-  if (modus !== 'kamp' || !kamp || kamp.ferdig || !rom) return;
+  if (modus !== 'kamp' || !duell.iKamp()) return;
   let b = ''; for (let y = 0; y < RAD; y++) for (let x = 0; x < KOL; x++) b += rutenett[y][x] || '.';
-  rom.send('brett', { k: kamp.k, fra: megKey(), til: kamp.p.key, b });
+  duell.send('brett', { b });
 }
 /* Én straffrad for hver rad jeg fjerner. Hullet er på samme sted i alle radene fra ett angrep. */
-function sendStraff(n) {
-  if (!kamp || kamp.ferdig || !rom) return;
-  rom.send('straff', { k: kamp.k, fra: megKey(), til: kamp.p.key, n, hull: Math.floor(Math.random() * KOL) });
-}
-function kampSlutt(vant, avbrutt) {
-  if (!kamp || kamp.ferdig) return;
-  kamp.ferdig = true; clearTimeout(borteTid); borteTid = null;
-  const p = kamp.p;
-  if (!vant && !avbrutt && rom) { sendBrett0(); rom.send('tapt', { k: kamp.k, fra: megKey(), til: p.key }); }
-  if (!vant && !avbrutt) meldTap(p.key);
-  if (avbrutt) lyd('tap'); else if (vant) { lyd('seier'); Uhu.ui.confetti(); } else lyd('tap');
-  Uhu.ui.sheet({
-    title: avbrutt ? 'Kampen stoppet' : vant ? 'Du vant!' : p.nick + ' vant',
-    owl: avbrutt || !vant ? p.look : spill.look,
-    sticker: vant && !avbrutt ? 'Seier!' : null,
-    body: avbrutt || (vant ? (kamp.gikk ? p.nick + ' gikk ut av kampen.' : 'Brettet til ' + p.nick + ' ble fullt.') : 'Brettet ditt ble fullt. Prøv en gang til!'),
-    closable: false, wait: 600,
-    actions: [{ id: 'lobby', label: 'Ny kamp', kind: 'bra' }, { id: 'home', label: 'Til Uhu', kind: 'papir' }]
-  }).then(v => {
-    kamp = null; modus = 'alene';
-    if (v === 'home') { if (rom) { rom.lukk(); rom = null; } spill.exit(); return; }
-    apneLobby();
-  });
-}
-/* Siste bilde av brettet mitt, sendt uten sjekken på om kampen er ferdig. */
-function sendBrett0() { let b = ''; for (let y = 0; y < RAD; y++) for (let x = 0; x < KOL; x++) b += rutenett[y][x] || '.'; rom.send('brett', { k: kamp.k, fra: megKey(), til: kamp.p.key, b }); }
-/* Forsvinner motstanderen, eller mister jeg kontakten, stopper kampen etter noen sekunder. Ingen vinner da. */
-function sjekkMotstander() {
-  if (!kamp || kamp.ferdig) return;
-  const her = rom && rom.tilstand === 'inne' && inne.some(p => p.key === kamp.p.key);
-  if (her) { clearTimeout(borteTid); borteTid = null; return; }
-  if (borteTid) return;
-  const k = kamp.k;
-  borteTid = setTimeout(() => {
-    borteTid = null;
-    if (!kamp || kamp.k !== k || kamp.ferdig) return;
-    tilstand = 'slutt'; brikke = null; slipp(); skitten = true;
-    kampSlutt(false, rom && rom.tilstand === 'inne' ? kamp.p.nick + ' ble borte.' : 'Kontakten ble borte.');
-  }, 8000);
-}
-/* Den som går ut midt i en kamp, har tapt. */
-window.addEventListener('pagehide', () => { if (kamp && !kamp.ferdig && rom) { kamp.ferdig = true; rom.send('tapt', { k: kamp.k, fra: megKey(), til: kamp.p.key, ut: true }); meldTap(kamp.p.key); } });
-
-/* ---------- Stigen: topplista i kamp ----------
-   Den som står øverst, er Klossmajor. Reglene ligger i databasen (supabase/004-stige.sql):
-   taperen melder tapet, vinneren tar plassen til en som står over, og den som står rett under
-   Klossmajoren, kan utfordre med 7 dagers frist. Bare stillingen lagres.
-   Er databasen ikke oppdatert ennå, vises ingen stige, og spillet virker som før. */
-const SPILL = 'blokkert';
-let stige = null, ugler = {};
-const dager = n => n === 1 ? '1 dag' : n + ' dager';
-const navn = id => (ugler[id] ? ugler[id].nick : 'En ugle');
-function meldTap(vinner) {
-  Uhu.meldTap(SPILL, vinner).then(s => { stige = s; if (rom) rom.send('stige', {}); }).catch(() => { /* kampen blir ikke telt */ });
-}
-function hentStige() {
-  return Promise.all([Uhu.stige(SPILL), Uhu.listProfiles()]).then(([s, liste]) => {
-    ugler = {}; liste.forEach(u => { ugler[u.id] = u; });
-    stige = s; s.liste = s.liste.filter(x => ugler[x.id]);
-    const major = s.liste[0] ? s.liste[0].id : null;
-    /* Si fra når tittelen har byttet eier siden sist, også om det skjedde mens ugla var borte. */
-    const erMajor = major === megKey();
-    if (erMajor && !spill.data.major) nyMajor();
-    else if (!erMajor && spill.data.major && major) Uhu.ui.say(navn(major) + ' er ny Klossmajor.', { look: Uhu.cleanLook(ugler[major].look), ms: 3600 });
-    if (spill.data.major !== erMajor) { spill.data.major = erMajor; spill.save(); }
-    /* Majorlua følger tittelen. Har ugla den på uten å være Klossmajor, tas den av. */
-    if (!erMajor && spill.look.tittel === 'major') Uhu.sjekkTitler().then(() => { tegnUgle(); visMeg(); });
-  }).catch(() => { stige = null; }).then(() => { tegnStige(); tegnMeny(); tegnLobby(); });
-}
-/* Ny Klossmajor: tilbud om å ta på majorlua. Den er valgfri, og kan tas av og på i ugleverkstedet. */
-function nyMajor() {
-  Uhu.ui.confetti();
-  if (spill.look.tittel === 'major') { Uhu.ui.say('Du er Klossmajor!', { ms: 3600 }); return; }
-  const medLue = Object.assign({}, spill.look, { tittel: 'major' });
-  arkOppe = true;   /* mens arket er oppe, får den som utfordrer, beskjed om å vente litt */
-  Uhu.ui.sheet({
-    title: 'Du er Klossmajor!', owl: medLue, sticker: 'Majorlue!',
-    body: 'Majorlua er din så lenge du står øverst på stigen. Du kan ta den av og på i ugleverkstedet.',
-    closable: false, wait: 500, actions: [{ id: 'pa', label: 'Ta den på', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }]
-  }).then(v => { arkOppe = false; if (v === 'pa') { Uhu.save({ look: medLue }); tegnUgle(); visMeg(); } });
-}
-function tegnUgle() { $('menyUgle').innerHTML = spill.owlSVG(); }
+function sendStraff(n) { duell.send('straff', { n, hull: Math.floor(Math.random() * KOL) }); }
 function tegnMeny() {
-  const u = stige && stige.utfordring;
-  $('menyBoble').textContent = u && u.til === megKey()
-    ? navn(u.fra) + ' har utfordret deg om tittelen Klossmajor! Dere må spille en kamp innen ' + dager(u.igjen) + '.'
+  $('menyUgle').innerHTML = spill.owlSVG();
+  const u = duell.utfordretAv();
+  $('menyBoble').textContent = u
+    ? u.nick + ' har utfordret deg om tittelen Klossmajor! Dere må spille en kamp innen ' + u.dager + '.'
     : 'Fyll hele rader med klosser, så forsvinner de. Vil du spille alene eller mot noen?';
 }
-function tegnStige() {
-  const kort = $('stigeKort'), liste = $('stigeListe'), knapper = $('stigeKnapper');
-  kort.hidden = !stige; if (!stige) return;
-  liste.textContent = ''; knapper.textContent = '';
-  const l = stige.liste, u = stige.utfordring, meg = megKey();
-  if (!l.length) { $('stigeTekst').textContent = 'Ingen har spilt kamp ennå. Den første som vinner, blir Klossmajor.'; return; }
-  $('stigeTekst').textContent = u
-    ? (u.fra === meg ? 'Du' : navn(u.fra)) + ' har utfordret ' + (u.til === meg ? 'deg' : navn(u.til)) + ' om tittelen. Kampen må spilles innen ' + dager(u.igjen) + '. Hvis ikke, bytter ' + (u.fra === meg || u.til === meg ? 'dere' : 'de to') + ' plass.'
-    : 'Slå en som står over deg, så tar du plassen. Den øverste er Klossmajor.';
-  l.forEach((x, i) => {
-    const li = el('li', x.id === meg ? 'meg' : null);
-    li.appendChild(el('span', 'u-toppliste__plass', String(i + 1)));
-    li.appendChild(Uhu.ui.owlFrame(Uhu.cleanLook(ugler[x.id].look), 'u-ramme--liten ' + Uhu.ui.blob(x.id)));
-    const n = el('span', 'u-toppliste__navn', navn(x.id));
-    if (i === 0) n.appendChild(el('span', 'u-lapp', 'Klossmajor'));
-    li.appendChild(n);
-    const t = el('span', 'u-toppliste__tall'); t.appendChild(document.createTextNode(String(x.seire))); t.appendChild(el('span', 'u-toppliste__enhet', x.seire === 1 ? 'seier' : 'seire'));
-    li.appendChild(t); liste.appendChild(li);
-  });
-  const knapp = (tekst, type, gjor) => { const b = el('button', 'u-knapp u-knapp--' + type, tekst); b.type = 'button'; b.onclick = gjor; knapper.appendChild(b); };
-  if (u && u.fra === meg) knapp('Trekk utfordringen', 'papir', () => Uhu.trekkUtfordring(SPILL).then(etterEndring, ikkeNa));
-  else if (!u && l[1] && l[1].id === meg) knapp('Utfordre Klossmajoren', 'lyng', () => {
-    Uhu.ui.sheet({ title: 'Utfordre ' + navn(l[0].id) + '?', owl: Uhu.cleanLook(ugler[l[0].id].look), body: navn(l[0].id) + ' må spille en kamp mot deg innen 7 dager. Hvis ikke, bytter dere plass, og du blir Klossmajor.', closable: true, actions: [{ id: 'ja', label: 'Utfordre', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] })
-      .then(v => { if (v === 'ja') Uhu.utfordre(SPILL).then(etterEndring, ikkeNa); });
-  });
-}
-function etterEndring(s) { stige = s; s.liste = s.liste.filter(x => ugler[x.id]); tegnStige(); tegnMeny(); if (rom) rom.send('stige', {}); }
-function ikkeNa() { Uhu.ui.say('Det gikk ikke akkurat nå. Prøv igjen.', { error: true }); hentStige(); }
 
 /* ---------- Start ---------- */
-$('menyUgle').innerHTML = spill.owlSVG();
-spill.ready.then(() => { $('menyUgle').innerHTML = spill.owlSVG(); hentStige(); });
+tegnMeny();
+spill.ready.then(() => { tegnMeny(); duell.hentStige(); });
 $('aleneKnapp').onclick = startAlene;
-$('kampKnapp').onclick = apneLobby;
-$('lobbyTilbake').onclick = lukkLobby;
+$('kampKnapp').onclick = duell.apne;
+$('lobbyTilbake').onclick = () => { duell.lukk(); tilMeny(); };
 $('toppKnapp').onclick = () => spill.showTop({ field: 'best', title: 'Flest rader alene', unit: 'rader' });
 tomt();
-Uhu.loop({ draw: dt => { oppdater(dt * 1000); if (rom && kamp && !kamp.ferdig && rom.tilstand !== 'inne') sjekkMotstander(); if (skitten && !$('bane').hidden) { skitten = false; tegn(); } } });
+Uhu.loop({ draw: dt => { oppdater(dt * 1000); if (skitten && !$('bane').hidden) { skitten = false; tegn(); } } });
 /* ---------- SPILLET SLUTTER HER ---------- */
 </script>
 </body>
