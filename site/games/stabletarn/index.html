@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Uglebarnas stabletårn</title>
-<meta name="claude:search" content="Uglebarnas stabletårn er et stablespill i Uhu. Brikker glir inn over tårnet, og du trykker for å slippe dem rett oppå. Det som stikker utenfor, klippes av. To små uglebarn sitter på brikkene, og spillerens egen ugle flyr ved siden av og ser på. Ved 150 etasjer hopper uglebarna over til månen, og du vinner en t-skjorte til ugla. Klippet papir, tykk strek, dag, kveld og natt.">
+<meta name="claude:search" content="Uglebarnas stabletårn er et stablespill i Uhu. Brikker glir inn over tårnet, og du trykker for å slippe dem rett oppå. Det som stikker utenfor, klippes av. To små uglebarn sitter på brikkene, og spillerens egen ugle flyr ved siden av og ser på. Ved 150 etasjer hopper uglebarna over til månen, og du vinner en t-skjorte til ugla. Ved 250 etasjer vinner du samme t-skjorte med tårnet i gull. Klippet papir, tykk strek, dag, kveld og natt.">
 <link rel="stylesheet" href="../../kit/uhu.css">
 <style>
 /* Uglebarnas stabletårn. Bare det som er spesielt for spillet. Farger, strek og skrift kommer fra tokens. */
@@ -126,6 +126,8 @@ const VOKS = 28;         // så mye vokser brikken etter tre rette på rad
 const FART0 = 190, FART_OPP = 9, FART_MAKS = 470, SLIPP = 340;
 const FARGER = ['--tyttebaer', '--eggeplomme', '--lyng', '--gulrot', '--mose'];
 const TROYE = 'stabletarn';              // t-skjorta i Uhu.CAT som vinnes på månen
+const GULL = 250;        // så høyt må tårnet være for å vinne t-skjorta med tårnet i gull
+const GULLTROYE = 'stabletarngull';
 /* Uglebarna er ikke spillere. De har faste utseender, tegnet med den vanlige ugletegneren. */
 const BARN_A = { plumage: 'rust', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' };
 const BARN_B = { plumage: 'snow', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' };
@@ -179,7 +181,7 @@ const pynt = [
 let tarn = [];           // brikkene som ligger: { x, w, n, el }
 let glir = null;         // brikken som er på vei: { x, w, n, el, dir, fart, y }
 const biter = [];        // det som er klippet av og faller
-let fase = 'start';      // start, glir, slipp, mane, bom, ferdig
+let fase = 'start';      // start, glir, slipp, mane, premie, bom, ferdig
 let paManen = false;     // uglebarna sitter på månen
 let hoyde = 0, rette = 0, flestRette = 0, startBest = 0;
 let cam = 0, t = 0, forrige = 0, pauset = false, bomTil = 0, gjemt = 0, himmelNa = 'dag';
@@ -187,6 +189,7 @@ const topp = () => tarn[tarn.length - 1];
 const baerer = () => (glir && (fase === 'glir' || fase === 'slipp')) ? glir : topp();
 const etasjer = n => n + (n === 1 ? ' etasje' : ' etasjer');
 const pust = ms => new Promise(r => setTimeout(r, ms));
+const harGull = () => { const m = Uhu.me(); return !!(m && m.data.owned.shirt.includes(GULLTROYE)); };
 
 function lagBrikke(n, kl) {
   const el = ui.el('div', 'brikke' + (kl ? ' ' + kl : ''));
@@ -335,8 +338,9 @@ function visStart() {
   k.setAttribute('aria-pressed', String(!!d.uendelig));
   k.classList.toggle('u-knapp--papir', !d.uendelig);
   $('startBoble').textContent = !d.mane ? 'Hjelp oss å stable et tårn helt opp til månen! Trykk når brikken er rett over tårnet.'
-    : d.uendelig ? 'Uendelig tårn er på. Vi blir med så høyt du klarer!'
-    : 'Vi hopper over til månen når tårnet er ' + MANE + ' etasjer. Slå på uendelig tårn hvis du vil bygge forbi.';
+    : d.uendelig ? (harGull() ? 'Uendelig tårn er på. Vi blir med så høyt du klarer!' : 'Uendelig tårn er på. Klarer du ' + GULL + ' etasjer, vinner du t-skjorta i gull!')
+    : harGull() ? 'Vi hopper over til månen når tårnet er ' + MANE + ' etasjer. Slå på uendelig tårn hvis du vil bygge forbi.'
+    : 'Vi hopper over til månen når tårnet er ' + MANE + ' etasjer. Bygger du videre til ' + GULL + ', vinner du t-skjorta i gull!';
 }
 function grunn() {
   tarn.forEach(b => b.el.remove()); biter.forEach(b => b.el.remove()); biter.length = 0;
@@ -397,7 +401,9 @@ function land() {
     /* Med uendelig tårn blir uglebarna med videre. Ellers hopper de over til månen. */
     if (!(spill.data.mane && spill.data.uendelig)) { tilManen(); return; }
     spill.say('Vi flyr forbi månen! Uhu!', { look: BARN_A, ms: 3400 });
-  } else if (ROP[hoyde]) spill.say(ROP[hoyde], { look: hoyde % 20 ? BARN_B : BARN_A });
+  } else if (hoyde === GULL && Uhu.unlock('shirt', GULLTROYE)) { gullPremie(); return; }
+  else if (hoyde === GULL - 10 && !harGull()) spill.say('Ti igjen til t-skjorta i gull!', { look: BARN_A, ms: 3400 });
+  else if (ROP[hoyde]) spill.say(ROP[hoyde], { look: hoyde % 20 ? BARN_B : BARN_A });
   ny(glad);
 }
 /* Tårnet er oppe ved månen. Uglebarna hopper over, og spilleren velger om tårnet skal bygges videre.
@@ -418,10 +424,22 @@ async function tilManen() {
     if (svar === 'pa') { Uhu.save({ look: med }); tegnUgla(); }
   }
   const valg = await ui.sheet({ title: 'Uglebarna er på månen!', owl: BARN_B, closable: false,
-    body: 'Tårnet er ' + MANE + ' etasjer høyt. Vil du bygge videre?' + (forste ? ' Fra nå kan du velge uendelig tårn før du starter.' : ''),
+    body: 'Tårnet er ' + MANE + ' etasjer høyt. Vil du bygge videre?' + (harGull() ? '' : ' Ved ' + GULL + ' etasjer venter t-skjorta i gull.') + (forste ? ' Fra nå kan du velge uendelig tårn før du starter.' : ''),
     actions: [{ id: 'videre', label: 'Bygg videre', kind: 'bra' }, { id: 'ferdig', label: 'Ferdig', kind: 'papir' }] });
   if (valg === 'videre') { paManen = false; $('pauseKnapp').hidden = false; $('pauseKnapp').blur(); ny(true, true); }
   else ferdig(true);
+}
+/* Tårnet er GULL etasjer høyt for første gang. Ugla vinner t-skjorta med tårnet i gull, og så bygges det videre. */
+async function gullPremie() {
+  fase = 'premie'; $('pauseKnapp').hidden = true;
+  barn.forEach(dump); ui.confetti(); lyd.mane();
+  const med = Object.assign({}, spill.look, { shirt: GULLTROYE });
+  const svar = await ui.sheet({ title: 'Du har vunnet gulltårnet!', owl: med, sticker: 'Premie!', closable: false,
+    body: 'Tårnet er ' + GULL + ' etasjer høyt! T-skjorta med stabletårnet i gull er din. Du finner den når du endrer ugla di.',
+    actions: [{ id: 'pa', label: 'Ta den på', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] });
+  if (svar === 'pa') { Uhu.save({ look: med }); tegnUgla(); }
+  $('pauseKnapp').hidden = false; $('pauseKnapp').blur();
+  ny(true);
 }
 function bom() {
   /* Brikken traff ikke tårnet. Den faller, og uglebarna flakser tilbake til toppen. */
@@ -507,8 +525,10 @@ flyttBarn(1); flyttUgla(0, true); rydd();
 addEventListener('resize', mal);
 if (window.ResizeObserver) new ResizeObserver(mal).observe(scene);
 spill.ready.then(() => {
-  /* Har ugla vært på månen, skal den ha t-skjorta. Den gis på nytt hvis den skulle mangle. */
+  /* Har ugla vært på månen, skal den ha t-skjorta. Den gis på nytt hvis den skulle mangle.
+     Det samme gjelder gulltårnet, for den som har en rekord på GULL etasjer eller mer. */
   if (spill.data.mane) Uhu.unlock('shirt', TROYE);
+  if (spill.data.best >= GULL) Uhu.unlock('shirt', GULLTROYE);
   tegnUgla(); visStart();
 });
 requestAnimationFrame(bilde);

@@ -238,6 +238,7 @@ Bestemt 2026-12-13. Regelen gjelder alle spill.
 | Gullnebb | Alle ni stjernene i Ugletyven |
 | Snøugle, natteravn, gullugle, flosshatt, krone, nisselue | Kjøpes i Tyvebutikken i Ugletyven |
 | Stabletårn-t-skjorte | Bygg til månen i Uglebarnas stabletårn |
+| Gulltårn (t-skjorte med stabletårnet i gull) | Bygg 250 etasjer i Uglebarnas stabletårn |
 
 ### Ting som følger en tittel
 

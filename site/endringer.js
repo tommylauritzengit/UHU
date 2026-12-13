@@ -21,6 +21,10 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.11', date: '2026-12-13', title: 'T-skjorte med gulltårn', items: [
+        'Ugleverkstedet har fått en ny t-skjorte: Gulltårn, med stabletårnet i gull.',
+        'Den vinner du i Uglebarnas stabletårn.'
+      ] },
       { v: '2.10', date: '2026-12-13', title: 'Titler til ugla', items: [
         'Ugleverkstedet har fått en ny fane: Tittel.',
         'Der ligger ting du bare har så lenge du har en tittel, som majorlua til Klossmajoren i Blokkert.',
@@ -99,6 +103,10 @@
     ],
 
     stabletarn: [
+      { v: '1.1', date: '2026-12-13', title: 'Vinn gulltårnet', items: [
+        'Bygger du tårnet 250 etasjer høyt, vinner du t-skjorta med stabletårnet i gull.',
+        'Uglebarna sier fra når det er ti etasjer igjen.'
+      ] },
       { v: '1.0', date: '2026-12-12', title: 'Stabletårnet åpner', items: [
         'Stable brikker til et høyt tårn. Trykk når brikken er rett over tårnet.',
         'To uglebarn sitter på brikkene, og ugla di flyr ved siden av og ser på.',

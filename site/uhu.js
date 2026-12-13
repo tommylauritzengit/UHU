@@ -14,7 +14,8 @@ const CAT={
  beak:{label:'Nebb',start:['small','hook'],items:{small:{n:'Lite'},hook:{n:'Krokete'},smile:{n:'Smil'},gold:{n:'Gullnebb',how:'Det vinner du i Ugletyven. Ta alle ni stjernene!'}}},
  hat:{label:'Hatt',start:['none','cap','beanie'],items:{none:{n:'Ingen'},cap:{n:'Caps'},beanie:{n:'Lue'},top:{n:'Flosshatt',how:KJOP},crown:{n:'Krone',how:KJOP},witch:{n:'Trollhatt',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 3!'},santa:{n:'Nisselue',how:KJOP}}},
  shirt:{label:'T-skjorte',start:['none','red','blue'],items:{none:{n:'Ingen'},red:{n:'Rød',c:'#E24B4A'},blue:{n:'Blå',c:'#378ADD'},stripes:{n:'Striper',c:'#FAEEDA',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 2!'},star:{n:'Stjerne',c:'#534AB7'},moon:{n:'Måne',c:'#0C447C'},
-  stabletarn:{n:'Stabletårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til månen!'}}},
+  stabletarn:{n:'Stabletårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til månen!'},
+  stabletarngull:{n:'Gulltårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet 250 etasjer høyt!'}}},
  /* Titler er en vandrepokal: tingen følger den som står øverst på stigen i et spill (tittel: spillets id), og eies aldri.
     Den ligger derfor ikke i owned. Mister ugla tittelen, tas tingen av, og hatten under kommer fram igjen. */
  tittel:{label:'Tittel',start:['none'],items:{none:{n:'Ingen'},major:{n:'Majorlue',tittel:'blokkert',how:'Den har du så lenge du er Klossmajor. Kom deg øverst på stigen i Blokkert!'}}}
@@ -41,7 +42,9 @@ function owlSVG(look,opt){look=cleanLook(look);const M=opt&&opt.mask?String(opt.
   o.push('<g clip-path="url(#'+id+')"><g clip-path="url(#'+id+'s)"><rect x="20" y="56" width="80" height="54" fill="'+S.c+'"/>');
   if(st)o.push('<path d="M20 76h80M20 86h80M20 96h80" stroke="#E24B4A" stroke-width="4"/>');
   if(look.shirt==='star')o.push('<path d="M60.0 85.2L61.9 90.3L67.4 90.6L63.1 94.0L64.6 99.3L60.0 96.3L55.4 99.3L56.9 94.0L52.6 90.6L58.1 90.3z" fill="#FAC775"/>');
-  if(look.shirt==='stabletarn')o.push('<g stroke="#27215F" stroke-width=".9"><rect x="52.5" y="93.6" width="15" height="4.4" rx="1.4" fill="#FF6652"/><rect x="54.6" y="89.2" width="13.4" height="4.4" rx="1.4" fill="#FFC83D"/><rect x="51.6" y="84.8" width="12.6" height="4.4" rx="1.4" fill="#F78FC4"/></g>');
+  /* Stabletårnet på brystet: tre brikker i farger, eller i gull på gulltårn-skjorta. */
+  if(look.shirt==='stabletarn'||look.shirt==='stabletarngull'){const f=look.shirt==='stabletarn'?['#FF6652','#FFC83D','#F78FC4']:['#EF9F27','#FFC83D','#EF9F27'];
+   o.push('<g stroke="#27215F" stroke-width=".9"><rect x="52.5" y="93.6" width="15" height="4.4" rx="1.4" fill="'+f[0]+'"/><rect x="54.6" y="89.2" width="13.4" height="4.4" rx="1.4" fill="'+f[1]+'"/><rect x="51.6" y="84.8" width="12.6" height="4.4" rx="1.4" fill="'+f[2]+'"/></g>')}
   if(look.shirt==='moon')o.push('<circle cx="60" cy="93" r="6.6" fill="#FAEEDA"/><circle cx="63.4" cy="90.6" r="5.8" fill="'+S.c+'"/>');
   o.push('<path d="M20 96Q60 105 100 96" fill="none" stroke="'+D+'" stroke-width="4"/></g>');
   o.push('<path d="M46 70Q60 96 74 70" fill="none" stroke="'+D+'" stroke-width="4" stroke-linecap="round"/></g>');
