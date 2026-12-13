@@ -125,9 +125,9 @@ const RETT = 12;         // så nær må brikken være for å telle som «rett p
 const VOKS = 28;         // så mye vokser brikken etter tre rette på rad
 const SLIPP = 340;       // så fort faller brikken når den slippes
 /* Farten på brikken, etasje for etasje: rette linjer mellom punktene [etasje, fart].
-   Raskt opp til etasje 32, så bitte litt fortere til 100, og likt derfra til gulltårnet.
+   Jevnt fortere opp til etasje 50, så bitte litt fortere til 100, og likt derfra til gulltårnet.
    Over siste punkt øker farten litt for hver etasje, uten tak, så ingen kan stable i det uendelige. */
-const FART = [[1, 190], [32, 470], [50, 480], [100, 490], [250, 490]], FART_ETTER = .5;
+const FART = [[1, 190], [50, 470], [100, 490], [250, 490]], FART_ETTER = .5;
 function fartFor(n) {
   for (let i = 1; i < FART.length; i++) {
     const a = FART[i - 1], b = FART[i];

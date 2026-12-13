@@ -103,8 +103,9 @@
     ],
 
     stabletarn: [
-      { v: '1.2', date: '2026-12-13', title: 'Litt fortere høyt oppe', items: [
-        'Brikkene går bitte litt fortere fra etasje 32 til 100.',
+      { v: '1.2', date: '2026-12-13', title: 'Ny fart på brikkene', items: [
+        'Farten øker litt roligere i starten. Toppfarten fra før kommer først ved etasje 50.',
+        'Fra etasje 50 til 100 går brikkene bitte litt fortere enn før.',
         'Over 250 etasjer går de litt fortere for hver etasje, så det blir vanskeligere jo høyere du kommer.'
       ] },
       { v: '1.1', date: '2026-12-13', title: 'Vinn gulltårnet', items: [
