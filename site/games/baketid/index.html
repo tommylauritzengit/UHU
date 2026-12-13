@@ -311,7 +311,8 @@ const VERKTOY = {
 /* En kake sett ovenfra, på et fat. Midten er (300, 215). */
 const KAKE = { blotkake: { r: 148 }, sjokoladekake: { x: 106, y: 91, w: 388, h: 248 } };
 function kake(o, skorpe, pynt) {
-  const lag = '<g id="pyntlag">' + (pynt || []).map(pyntTing).join('') + '</g>';
+  /* Laget har klasse og ikke id: den samme kaka tegnes også på oppskriftskortene og på fatet. */
+  const lag = '<g class="pyntlag">' + (pynt || []).map(pyntTing).join('') + '</g>';
   if (o.id === 'blotkake') return '<circle ' + S + ' cx="300" cy="215" r="192" fill="var(--melk)"/><circle ' + S + ' cx="300" cy="215" r="166" fill="var(' + skorpe + ')"/><circle ' + S + ' cx="300" cy="215" r="148" fill="var(--melk)"/>' + lag;
   return '<rect ' + S + ' x="58" y="45" width="484" height="340" rx="44" fill="var(--melk)"/><rect ' + S + ' x="88" y="73" width="424" height="284" rx="28" fill="var(' + skorpe + ')"/><rect ' + S + ' x="106" y="91" width="388" height="248" rx="18" fill="var(--sjokolade)"/>' + lag;
 }
@@ -782,7 +783,7 @@ const TRINN = {
     let valgt = verktoy[0][0], over = false;
     b.pynt = [];
     brett.innerHTML = kake(o, b.skorpe, b.pynt);
-    const lag = $('pyntlag');
+    const lag = brett.querySelector('.pyntlag');   // kaka på benken, ikke den på oppskriftskortet
     si('Nå pynter vi! Velg pynt, og trykk på kaka.');
     const k = $('knapper'); k.textContent = '';
     verktoy.forEach(v => {
