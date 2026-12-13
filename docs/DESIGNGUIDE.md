@@ -4,7 +4,7 @@ Uhu skal se ut som noe barna kunne ha laget selv ved kjøkkenbordet: farget papi
 
 Den levende guiden ligger i `site/designguide/` og vises på `/designguide/` på nettsiden. Den bruker de ekte byggeklossene, så den er alltid riktig. Dette dokumentet forklarer reglene bak.
 
-Status: retningen er godkjent 2026-12-12, og forsiden er bygget på den. Ugletyven har fortsatt det gamle utseendet.
+Status: retningen er godkjent 2026-12-12. Forsiden og alle spillene er bygget på den. Ugletyven kom over 2026-12-13 (versjon 2.0), med ett unntak, se «Unntak» nederst.
 
 ## Fem regler
 
@@ -72,6 +72,8 @@ Alle ligger i `site/kit/uhu.css` og vises i den levende guiden.
 | Ark | `.u-ark`, `--bred`, `--smal` (bruk `Uhu.ui.sheet` når arket bare har tekst og knapper) |
 | Talltastatur | `.u-tastatur`, `.u-prikker` |
 | Toppliste | `.u-toppliste` (bruk `spill.showTop`) |
+| Liste med rader | `.u-liste`, `.u-rad`, `--valgt`, `--last`, og `.u-liste__tittel` over en liste. Til butikkvarer, oppdrag og ting å velge mellom |
+| Måler | `.u-maler`: hvor langt man har kommet |
 | Hva er nytt | `.u-nytt` (bruk `Uhu.ui.news` eller `spill.showNews`) |
 | Pynt | `.u-teip`, `.u-klippelinje`, `.u-understrek` |
 
@@ -106,3 +108,8 @@ Alt som bruker `kit/`, følger med når tokens endres.
 - Like hjørner på alt
 - Svart eller nesten svart bakgrunn
 - Egne farger eller skrifter i et enkelt spill
+
+## Unntak
+
+- **Nattbyen i Ugletyven.** Det som tegnes inne i spillruta i Ugletyven (himmelen, husene, lyskasterne, skattene og eika), er laget før «Klipp og lim» og beholder sine egne farger. Lyskjeglene er gjennomsiktige, fordi ugla og husene skal synes gjennom lyset. Bestemt 2026-12-13: nattbyen står som den er. Alt rundt ruta (knapper, ark, butikk, toppliste, startskjerm) følger guiden, og skriften inne i ruta er Grandstander.
+- Unntaket gjelder bare det som tegnes på `<canvas>` i Ugletyven. Nye spill får ikke egne farger.

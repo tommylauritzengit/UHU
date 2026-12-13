@@ -334,6 +334,43 @@ button,input{font:inherit;color:inherit}
   .u-toppliste__enhet{font-size:var(--u-t-xs)}
 }
 
+/* ---------- Liste med rader: butikkvarer, oppdrag, ting å velge mellom ---------- */
+.u-liste{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:var(--u-luft-2);text-align:left}
+.u-liste__tittel{font:800 var(--u-t-m)/1.2 var(--u-skrift-tittel);margin-top:var(--u-luft-3)}
+.u-rad{
+  display:flex; align-items:center; gap:var(--u-luft-3); width:100%;
+  min-height:var(--u-trykk); padding:var(--u-luft-2) var(--u-luft-3);
+  background:var(--u-papir-lys); border:var(--u-strek) solid var(--u-blekk); border-radius:var(--u-klipp-liten);
+  font:inherit; color:var(--u-blekk); text-align:left;
+}
+.u-rad__bilde{flex:none;width:56px;height:56px;display:grid;place-items:center;font:900 var(--u-t-xl)/1 var(--u-skrift-tittel)}
+.u-rad__bilde svg,.u-rad__bilde canvas{width:100%;height:100%;display:block}
+.u-rad__tekst{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.u-rad__tekst b{font:800 var(--u-t-m)/1.15 var(--u-skrift-tittel)}
+.u-rad__tekst span{font-size:var(--u-t-s);line-height:1.3;color:var(--u-dempet)}
+.u-rad>.u-knapp{flex:none;margin-left:auto;padding-left:16px;padding-right:16px;font-size:var(--u-t-m)}
+.u-rad--valgt{background:var(--u-hoved)}
+.u-rad--valgt .u-rad__tekst span{color:var(--u-blekk)}
+.u-rad--last{border-style:dashed;border-color:var(--u-dempet);color:var(--u-dempet)}
+.u-rad--last .u-rad__bilde{filter:saturate(.25)}
+/* En rad som selv kan trykkes, har skygge som alt annet som kan trykkes. */
+button.u-rad{appearance:none;cursor:pointer;touch-action:manipulation;
+  box-shadow:calc(var(--u-skygge-x)*.6) calc(var(--u-skygge-y)*.6) 0 var(--u-skyggefarge);
+  transition:translate var(--u-fart) var(--u-sprett),box-shadow var(--u-fart) var(--u-sprett)}
+button.u-rad:active{translate:calc(var(--u-skygge-x)*.6) calc(var(--u-skygge-y)*.6);box-shadow:0 0 0 var(--u-skyggefarge)}
+button.u-rad--last{cursor:default;box-shadow:none;translate:none!important}
+/* Smal skjerm: alt er litt tettere, så bilde, tekst og knapp får plass på én rad. */
+@media (max-width:520px){
+  .u-rad{gap:var(--u-luft-2);padding:var(--u-luft-2)}
+  .u-rad__bilde{width:44px;height:44px}
+  .u-rad>.u-knapp{padding-left:10px;padding-right:10px;font-size:var(--u-t-s)}
+  .u-ark-bak--bred{padding-left:10px;padding-right:10px}
+  .u-ark--bred{padding-left:var(--u-luft-3);padding-right:var(--u-luft-3)}
+}
+/* Måler: hvor langt man har kommet. */
+.u-maler{height:16px;border:var(--u-strek) solid var(--u-blekk);border-radius:999px;background:var(--u-papir);overflow:hidden}
+.u-maler i{display:block;height:100%;background:var(--u-bra)}
+
 /* ---------- Hva er nytt: lista over versjoner ---------- */
 .u-nytt{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:var(--u-luft-3);text-align:left}
 .u-nytt>li{

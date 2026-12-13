@@ -21,6 +21,12 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.9', date: '2026-12-13', title: 'Tyveutstyr til ugla', items: [
+        'Ugleverkstedet har fått tyvemaske, nisselue, natteravn og gullugle.',
+        'Tyvemaska, den stripete skjorta, trollhatten og gullnebbet vinner du i Ugletyven.',
+        'Snøugle, natteravn, gullugle, flosshatt, krone og nisselue kjøper du for gull i Tyvebutikken.',
+        'Trykk på en låst ting i ugleverkstedet for å se hvordan du får den.'
+      ] },
       { v: '2.8', date: '2026-12-13', title: 'Klossespillet heter Blokkert', items: [
         'Spillet som het Klossekampen på forsiden, heter nå Blokkert.',
         'Det er fortsatt ikke ferdig. Du skal kunne spille alene, eller mot en annen ugle.'
@@ -70,6 +76,12 @@
     ],
 
     ugletyven: [
+      { v: '2.0', date: '2026-12-13', title: 'Ugletyven i papir', items: [
+        'Ugletyven har fått samme utseende som resten av Uhu, med store knapper og ny butikk.',
+        'Det er ugla di som flyr, med fjærdrakt, hatt og skjorte fra ugleverkstedet. Tyvemaska får den på i spillet.',
+        'Kom hjem til eika på natt 1, og vinn tyvemaska til ugla di. Natt 2 og 3 og alle ni stjernene har også premier.',
+        'Fjærdrakter og hatter fra Tyvebutikken kan ugla ha på i hele Uhu. Gull, kjøp, stjerner og rekorder er som før.'
+      ] },
       { v: '1.1', date: '2026-12-12', title: 'Riktig fart overalt', items: [
         'Ugletyven går nå like fort på alle iPader og telefoner.',
         'Før gikk spillet sakte når iPaden eller telefonen sparte strøm.'

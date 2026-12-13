@@ -78,12 +78,16 @@
     el, owlFrame, blob,
 
     /* Ark: vinduet som spretter opp. Gir tilbake en Promise med id-en til knappen som ble trykket.
-       opts: { title, owl (look), sticker, body (tekst eller element), actions:[{id,label,kind}], closable } */
+       opts: { title, owl (look), sticker, body (tekst eller element), actions:[{id,label,kind}], closable,
+               wide (bredt ark til lister), wait (ms før knappene virker, når fingeren kan ligge på skjermen
+               idet arket kommer), mask (farge på tyvemaska til ugla) }
+       Arket kan også lukkes fra koden: const ark = Uhu.ui.sheet(…); ark.close('valgt'). */
     sheet(opts) {
       opts = opts || {};
-      return new Promise(function (resolve) {
-        const back = el('div', 'u-ark-bak');
-        const sheet = el('div', 'u-ark');
+      let lukk = null;
+      const svar = new Promise(function (resolve) {
+        const back = el('div', 'u-ark-bak' + (opts.wide ? ' u-ark-bak--bred' : ''));
+        const sheet = el('div', 'u-ark' + (opts.wide ? ' u-ark--bred' : ''));
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
         sheet.appendChild(el('span', 'u-teip' + (opts.tape ? ' u-teip--' + opts.tape : '')));
@@ -93,10 +97,16 @@
           s.appendChild(el('span', null, opts.sticker));
           sheet.appendChild(s);
         }
-        if (opts.owl) sheet.appendChild(owlFrame(opts.owl, 'u-ramme--stor u-hopp'));
+        if (opts.owl) {
+          const f = owlFrame(opts.owl, 'u-ramme--stor u-hopp');
+          if (opts.mask) f.innerHTML = Uhu.owlSVG(opts.owl, { mask: opts.mask });
+          if (opts.wide) f.style.alignSelf = 'center';
+          sheet.appendChild(f);
+        }
         if (opts.title) { const h = el('h2', null, opts.title); h.id = 'u-ark-tittel'; sheet.setAttribute('aria-labelledby', h.id); sheet.appendChild(h); }
         if (opts.body) sheet.appendChild(typeof opts.body === 'string' ? el('p', null, opts.body) : opts.body);
-        function done(id) { back.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); resolve(id); }
+        function done(id) { if (!back.isConnected) return; back.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); resolve(id); }
+        lukk = done;
         function onKey(e) { if (e.key === 'Escape' && opts.closable !== false) done(null); }
         const row = el('div', 'u-ark__valg');
         (opts.actions || [{ id: 'ok', label: 'Ok' }]).forEach(function (a, i) {
@@ -116,8 +126,15 @@
         back.appendChild(sheet);
         document.body.appendChild(back);
         document.addEventListener('keydown', onKey);
-        const first = row.querySelector('button'); if (first) first.focus();
+        const first = row.querySelector('button');
+        if (opts.wait > 0) {
+          /* Knappene ligger flatt og tar ikke imot trykk før ventetiden er over. */
+          row.style.pointerEvents = 'none'; row.style.opacity = '.45';
+          setTimeout(function () { row.style.pointerEvents = ''; row.style.opacity = ''; if (first && back.isConnected) first.focus(); }, opts.wait);
+        } else if (first) first.focus();
       });
+      svar.close = function (id) { lukk(id); };
+      return svar;
     },
 
     /* Ugla sier noe kort nederst på skjermen. */
@@ -361,19 +378,34 @@
       },
 
       /* Familiens toppliste for dette spillet.
-         t: { field (navnet i pub), title, unit, low (true hvis lavest er best) } */
+         t: { field (navnet i pub), title, unit, low (true hvis lavest er best) }
+         Flere tall: t.fields = [{ field, label, unit, low }]. Da får lista en fane per tall. */
       showTop(t) {
         t = t || {};
-        const field = t.field || 'best';
+        const fields = t.fields && t.fields.length ? t.fields : [{ field: t.field || 'best', unit: t.unit, low: t.low }];
+        let valgt = 0, alle = null, feil = false;
+        const body = el('div'); body.style.width = '100%';
         const list = el('ol', 'u-toppliste');
-        list.appendChild(el('li', null, 'Henter uglene …'));
-        const done = ui.sheet({ title: t.title || 'Toppliste', body: list, closable: true, tape: 'bekk', actions: [{ id: 'ok', label: 'Lukk', kind: 'papir' }] });
-        /* Egne tall som ikke er sendt ennå, sendes først, så lista er riktig. */
-        Promise.resolve(Uhu.flush()).then(function () { return Uhu.listProfiles(); }).then(function (all) {
-          const rows = all.map(function (p) { return { p: p, v: p.pub && p.pub[id] ? p.pub[id][field] : null }; })
-            .filter(function (r) { return typeof r.v === 'number'; })
-            .sort(function (a, b) { return t.low ? a.v - b.v : b.v - a.v; });
+        if (fields.length > 1) {
+          const faner = el('div', 'u-faner'); faner.setAttribute('role', 'tablist');
+          fields.forEach(function (f, i) {
+            const b = el('button', 'u-fane', f.label || f.field);
+            b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === 0));
+            b.onclick = function () { valgt = i; faner.querySelectorAll('.u-fane').forEach(function (x, n) { x.setAttribute('aria-selected', String(n === i)); }); tegn(); };
+            faner.appendChild(b);
+          });
+          const kort = el('div', 'u-kort'); kort.style.padding = 'var(--u-luft-3)';
+          kort.appendChild(list);
+          body.appendChild(faner); body.appendChild(kort);
+        } else body.appendChild(list);
+        function tegn() {
           list.textContent = '';
+          if (feil) { list.appendChild(el('li', null, 'Får ikke hentet topplista nå. Prøv igjen om litt.')); return; }
+          if (!alle) { list.appendChild(el('li', null, 'Henter uglene …')); return; }
+          const f = fields[valgt];
+          const rows = alle.map(function (p) { return { p: p, v: p.pub && p.pub[id] ? p.pub[id][f.field] : null }; })
+            .filter(function (r) { return typeof r.v === 'number'; })
+            .sort(function (a, b) { return f.low ? a.v - b.v : b.v - a.v; });
           if (!rows.length) { list.appendChild(el('li', null, 'Ingen har spilt ennå. Bli den første!')); return; }
           const me = Uhu.me();
           rows.slice(0, 12).forEach(function (r, i) {
@@ -383,11 +415,17 @@
             li.appendChild(el('span', 'u-toppliste__navn', r.p.nick));
             const tall = el('span', 'u-toppliste__tall');
             tall.appendChild(el('b', null, String(r.v)));
-            if (t.unit) tall.appendChild(el('span', 'u-toppliste__enhet', t.unit));
+            if (f.unit) tall.appendChild(el('span', 'u-toppliste__enhet', f.unit));
             li.appendChild(tall);
             list.appendChild(li);
           });
-        }).catch(function () { list.textContent = ''; list.appendChild(el('li', null, 'Får ikke hentet topplista nå. Prøv igjen om litt.')); });
+        }
+        tegn();
+        const done = ui.sheet({ title: t.title || 'Toppliste', body: body, closable: true, tape: 'bekk', actions: [{ id: 'ok', label: 'Lukk', kind: 'papir' }] });
+        /* Egne tall som ikke er sendt ennå, sendes først, så lista er riktig. */
+        Promise.resolve(Uhu.flush()).then(function () { return Uhu.listProfiles(); })
+          .then(function (all) { alle = all; tegn(); })
+          .catch(function () { feil = true; tegn(); });
         return done;
       },
 

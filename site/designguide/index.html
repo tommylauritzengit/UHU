@@ -321,6 +321,16 @@
   </div>
 
   <div class="kloss">
+    <h3>Liste med rader</h3>
+    <span class="kode">.u-rad i en .u-liste, og .u-maler</span>
+    <div class="u-kort u-kort--c" style="max-width:560px">
+      <p class="u-liste__tittel" style="margin-top:0">Krefter</p>
+      <div class="u-liste" id="rader"></div>
+    </div>
+    <p class="forklar" style="margin-top:var(--u-luft-4)">Til butikkvarer, oppdrag og andre ting som står under hverandre: et bilde, en tekst og en knapp eller lapp. Den valgte raden er gul. En rad som er låst, ligger flatt med stiplet kant. Ugletyven bruker dem i butikken, i oppdragene og når man velger natt.</p>
+  </div>
+
+  <div class="kloss">
     <h3>Hva er nytt</h3>
     <span class="kode">.u-nytt, laget med Uhu.ui.news</span>
     <div class="u-kort u-kort--b" style="max-width:560px" id="nyttEks"></div>
@@ -498,6 +508,11 @@ let pin='';const prikk=()=>$('prikker').querySelectorAll('i').forEach((i,n)=>i.c
 [[UGLER[1],18],[UGLER[0],15],[UGLER[3],11],[UGLER[2],7]].forEach(([u,n],i)=>{const li=el('li',i===1?'meg':null);li.appendChild(el('span','u-toppliste__plass',String(i+1)));li.appendChild(Uhu.ui.owlFrame(u.look,'u-ramme--liten u-ramme--'+u.farge));li.appendChild(el('span','u-toppliste__navn',u.nick));const t=el('span','u-toppliste__tall');t.append(el('b',null,String(n)),el('span','u-toppliste__enhet','fjær'));li.appendChild(t);$('toppliste').appendChild(li)});
 let hatt='beanie';function tegnValg(){const V=$('valg');V.textContent='';Object.entries(Uhu.CAT.hat.items).forEach(([v,it])=>{const last=v==='crown'||v==='witch';const b=el('button','u-valg'+(last?' u-valg--last':''));b.type='button';const sp=el('span');sp.innerHTML=Uhu.owlSVG(Object.assign({},UGLER[0].look,{hat:v}));b.append(sp,el('span',null,it.n));if(last){b.appendChild(el('span','u-lapp','Låst'));b.setAttribute('aria-disabled','true')}else{b.setAttribute('aria-pressed',String(hatt===v));b.onclick=()=>{hatt=v;tegnValg()}}V.appendChild(b)})}
 tegnValg();
+[['Skjold','Tåler ett krasj.','60 gull',''],['Tyvemaske','Du har den på.','Har på',' u-rad--valgt'],['Samle 80 gull','35 av 80','',''],['Vinternatt','Låst. Kom hjem på natt 2 først.','',' u-rad--last']].forEach(([navn,tekst,knapp,mod],i)=>{
+ const r=el('div','u-rad'+mod);const b=el('span','u-rad__bilde');b.innerHTML=Uhu.owlSVG(Object.assign({},UGLER[i].look,i===1?{eyes:'mask'}:{}));const t=el('span','u-rad__tekst');t.append(el('b',null,navn),el('span',null,tekst));
+ if(i===2){const m=el('span','u-maler'),f=el('i');f.style.width='44%';m.appendChild(f);t.appendChild(m)}
+ r.append(b,t);if(knapp){const k=el('button','u-knapp'+(i?' u-knapp--papir':''),knapp);k.type='button';k.disabled=i===1;r.appendChild(k)}else if(i===2)r.appendChild(el('span','u-lapp u-lapp--gull','+60 gull'));
+ $('rader').appendChild(r)});
 $('nyttEks').appendChild(Uhu.ui.news('uhu',2));
 $('visArk').onclick=()=>Uhu.ui.sheet({title:'Vil du bytte ugle?',owl:UGLER[2].look,body:'Gullet ditt ligger trygt på ugla di til neste gang.',closable:true,actions:[{id:'ja',label:'Bytt ugle'},{id:'nei',label:'Bli her'}]});
 $('visResultat').onclick=()=>{Uhu.ui.confetti();const b=el('div');const s=el('p','u-tittel','18 fjær');s.style.cssText='font-size:var(--u-t-3xl);line-height:1';b.appendChild(s);b.appendChild(el('p',null,'Det er det meste du har klart.'));

@@ -63,11 +63,12 @@ const spill = Uhu.startGame({
 | `spill.me`, `spill.nick`, `spill.look` | Ugla som spiller |
 | `spill.owlSVG()` | Ugla som SVG-tekst, til å sette inn på siden |
 | `spill.owlImage(px)` | Ugla som bilde, til spill som tegner på `<canvas>` |
+| `Uhu.owlSVG(look, { mask: farge })` | Ugla med tyvemaske i en farge, uansett hvilke øyne den har. Ugletyven bruker det |
 | `Uhu.owlWings(el)` | Vingene til en ugle som er satt inn med `owlSVG`. Gir en funksjon som løfter dem: `0` er inntil kroppen, `90` er rett ut. Til ugler som flyr |
 | `spill.setScore('12 fjær')` | Tallet øverst til høyre |
 | `spill.say('Uhu!')` | Ugla sier noe kort nederst på skjermen |
 | `spill.finish({ title, score, unit, record, text })` | Lagrer og viser resultatet. Gir `'again'` eller `'home'` |
-| `spill.showTop({ field, title, unit, low })` | Familiens toppliste, hentet fra `pub` |
+| `spill.showTop({ field, title, unit, low })` | Familiens toppliste, hentet fra `pub`. Med `fields: [{ field, label, unit, low }]` får lista en fane per tall |
 | `spill.unlock('hat', 'crown')` | Gir ugla en ny ting fra katalogen, med konfetti |
 | `Uhu.unlock('shirt', 'stabletarn')` | Det samme uten feiring, når spillet feirer på sin egen måte. Gir `true` hvis tingen var ny. Ting som bare kan vinnes, får `how` i katalogen (`Uhu.CAT`): teksten ugleverkstedet viser når man trykker på den låste tingen |
 | `Uhu.loop({ step, draw, hz })` | Spilløkka. `step()` kalles 60 ganger i sekundet uansett skjerm, `draw(dt)` én gang per bilde med sekunder siden forrige bilde. Gir `{ stop() }`. Se «Fart og lyd» |
@@ -75,7 +76,7 @@ const spill = Uhu.startGame({
 | `spill.showNews()` | Viser hva som er nytt i spillet. Skallet legger også versjonen som en knapp øverst |
 | `spill.exit()` | Sender ulagrede endringer og går til forsiden |
 
-Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti` direkte. Designguiden gjør det. `Uhu.ui.copy(tekst)` kopierer til utklippstavla og må kalles rett fra et trykk.
+Uten et spill kan en side bruke `Uhu.ui.sheet`, `Uhu.ui.say` og `Uhu.ui.confetti` direkte. Designguiden gjør det. `Uhu.ui.sheet` tar også `wide` (bredt ark til lister), `wait` (millisekunder før knappene virker, til ark som kommer mens fingeren ligger på skjermen) og `mask` (tyvemaske på ugla i arket). Arket kan lukkes fra koden med `.close(id)` på det `sheet` gir tilbake. `Uhu.ui.copy(tekst)` kopierer til utklippstavla og må kalles rett fra et trykk.
 
 ## Fart og lyd
 
@@ -116,7 +117,7 @@ function pling() {
 2. **`id` endres aldri** etter at noen har spilt. Det er nøkkelen til gullet og rekordene deres.
 3. **Gamle data skal alltid virke.** Nye felt får en verdi i `defaults`. Felt som er i bruk, får ikke ny betydning. Må noe gjøres om, skrives en liten overgang som leser det gamle og lagrer det nye.
 4. **Lagre når noe viktig skjer**, ikke bare når spillet avsluttes. iPaden kan legges bort når som helst.
-5. **Ugla tegnes av `Uhu.owlSVG`.** Ingen spill tegner sin egen utgave av spillerens ugle.
+5. **Ugla tegnes av `Uhu.owlSVG`.** Ingen spill tegner sin egen utgave av spillerens ugle. Spill kan legge utstyr oppå, slik Ugletyven gjør med maska og tyvesekken.
 6. **Utseendet kommer fra `kit/`.** Ingen farger, streker eller skrifter skrives som tall i et spill. Se [DESIGNGUIDE.md](DESIGNGUIDE.md).
 7. **Det spillerne merker, skrives ned.** Hver slik endring får ny versjon og et innslag i `site/endringer.js`. Se [VERSJONER.md](VERSJONER.md).
 8. **Bare kallenavn, ugleutseende og spillfremgang lagres.** Ingen ekte navn, alder, bilder eller fritekst fra barna utover kallenavnet.
@@ -150,9 +151,28 @@ Spillet står der allerede som `status:'soon'` hvis det er planlagt. Da endres b
 - Testet med en ugle som har gamle data fra forrige versjon av spillet
 - Ny versjon og innslag i `site/endringer.js`
 
+## Ting til ugla: vinnes eller kjøpes
+
+Bestemt 2026-12-13. Regelen gjelder alle spill.
+
+- **Bragder vinnes, gull kjøper.** En ting til ugla er enten en premie for noe man har klart, eller en vare man kjøper for gull i et spill. Ingen ting er begge deler.
+- Tingen ligger i katalogen (`Uhu.CAT` i `uhu.js`) med `how`: teksten ugleverkstedet viser når man trykker på den låste tingen.
+- Spillet gir tingen med `Uhu.unlock(kind, item)` eller `spill.unlock(kind, item)`. Den lagres i `owned` på ugla og kan brukes i hele Uhu.
+- Spillet husker selv hvorfor ugla har fått tingen (en stjerne, et kjøp), og gir den på nytt hver gang spillet åpnes hvis ugla mangler den. Da får også ugler som vant eller kjøpte før tingen fantes, tingen sin.
+- **Gull hører til spillet.** Hvert spill har sin egen lommebok i sine egne data. Det finnes ikke felles gull på tvers av spill.
+- **Det ugla har på seg, bestemmes ett sted.** Fjærdrakt, øyne, nebb, hatt og skjorte er `look` på ugla. Et spill kan la spilleren ta på en ting (`Uhu.save({ look })`), men har ikke sin egen garderobe for de samme tingene. Utstyr som bare finnes i ett spill (maskefarger, spor og pynt i Ugletyven), ligger i spillets egne data.
+
+| Ting | Slik får ugla den |
+|---|---|
+| Tyvemaske (øyne) | Kom hjem til eika på natt 1 i Ugletyven |
+| Stripete skjorte | Kom hjem på natt 2 i Ugletyven |
+| Trollhatt | Kom hjem på natt 3 i Ugletyven |
+| Gullnebb | Alle ni stjernene i Ugletyven |
+| Snøugle, natteravn, gullugle, flosshatt, krone, nisselue | Kjøpes i Tyvebutikken i Ugletyven |
+| Stabletårn-t-skjorte | Bygg til månen i Uglebarnas stabletårn |
+
 ## Ikke bestemt ennå
 
 | Spørsmål | Status |
 |---|---|
-| Felles gull på tvers av spill | Ugletyven har egen lommebok i dag. Rammeverket har ingen felles lommebok ennå. Bør avgjøres før spill nummer to får gull |
-| Ugletyven over på `kit/` | Forsiden er bygget om. Ugletyven har fortsatt sitt gamle utseende og henter en skrift fra Google. Flyttes over uten at gull og rekorder går tapt. Den bruker allerede `Uhu.loop` og `Uhu.audio` |
+| Lyd av og på i alle spill | Ugletyven har en egen knapp under «Mer». De andre spillene har ingen |

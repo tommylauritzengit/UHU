@@ -47,7 +47,7 @@ Etter dette publiseres nettsiden på nytt automatisk hver gang `main` på GitHub
 
 1. Åpne den gamle Ugletyven i Claude, velg spilleren og åpne profilvinduet.
 2. Trykk **Kopier til Uhu**.
-3. I Uhu: åpne Ugletyven med riktig ugle, trykk på navnet øverst, lim inn under **Hent fra gamle Ugletyven** og trykk **Hent inn**.
+3. I Uhu: åpne Ugletyven med riktig ugle, trykk **Mer** på startskjermen, lim inn under **Hent fra gamle Ugletyven** og trykk **Hent inn**.
 
 Fremgangen slås sammen med det ugla har, så ingenting går tapt.
 
