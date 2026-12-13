@@ -401,9 +401,9 @@ function slutt() {
 /* ---------- Kamp: lobby ----------
    Rommet åpnes først når noen trykker Kamp, og lukkes når de går tilbake til menyen.
    Det som vises om de andre, er kallenavn og ugle. Ingenting av det lagres (se kit/sanntid.js). */
-let rom = null, inne = [], kamp = null, sporsmal = null, borteTid = null;
+let rom = null, inne = [], kamp = null, sporsmal = null, borteTid = null, arkOppe = false;
 const megKey = () => (spill.me && spill.me.id) || '';
-const ledig = () => tilstand === 'lobby' && !sporsmal && !kamp;
+const ledig = () => tilstand === 'lobby' && !sporsmal && !kamp && !arkOppe;
 function visMeg() { if (rom) rom.vis({ nick: spill.nick, look: spill.look, s: kamp ? 'spiller' : 'ledig' }); }
 function ren(p) { return { key: String(p.key || ''), nick: String(p.nick || 'Ugle').slice(0, 16), look: Uhu.cleanLook(p.look), s: p.s === 'spiller' ? 'spiller' : 'ledig' }; }
 
@@ -438,7 +438,9 @@ function tegnLobby() {
   $('lobbyTekst').textContent = 'Trykk Utfordre for å spille mot noen.';
   inne.forEach(p => {
     const r = el('div', 'u-rad');
-    const b = el('span', 'u-rad__bilde'); b.appendChild(Uhu.ui.owlFrame(p.look, 'u-ramme--liten ' + Uhu.ui.blob(p.key)));
+    const look = Object.assign({}, p.look);
+    if (look.tittel === 'major' && !(stige && stige.liste[0] && stige.liste[0].id === p.key)) look.tittel = 'none';
+    const b = el('span', 'u-rad__bilde'); b.appendChild(Uhu.ui.owlFrame(look, 'u-ramme--liten ' + Uhu.ui.blob(p.key)));
     const tekst = el('span', 'u-rad__tekst'); tekst.appendChild(el('b', null, p.nick)); tekst.appendChild(el('span', null, p.s === 'spiller' ? 'Spiller en kamp nå' : 'Klar til kamp'));
     const k = el('button', 'u-knapp', 'Utfordre'); k.type = 'button'; k.disabled = p.s === 'spiller';
     k.onclick = () => utfordre(p);
@@ -565,11 +567,26 @@ function hentStige() {
     const major = s.liste[0] ? s.liste[0].id : null;
     /* Si fra når tittelen har byttet eier siden sist, også om det skjedde mens ugla var borte. */
     const erMajor = major === megKey();
-    if (erMajor && !spill.data.major) { Uhu.ui.confetti(); Uhu.ui.say('Du er Klossmajor!', { ms: 3600 }); }
+    if (erMajor && !spill.data.major) nyMajor();
     else if (!erMajor && spill.data.major && major) Uhu.ui.say(navn(major) + ' er ny Klossmajor.', { look: Uhu.cleanLook(ugler[major].look), ms: 3600 });
     if (spill.data.major !== erMajor) { spill.data.major = erMajor; spill.save(); }
-  }).catch(() => { stige = null; }).then(() => { tegnStige(); tegnMeny(); });
+    /* Majorlua følger tittelen. Har ugla den på uten å være Klossmajor, tas den av. */
+    if (!erMajor && spill.look.tittel === 'major') Uhu.sjekkTitler().then(() => { tegnUgle(); visMeg(); });
+  }).catch(() => { stige = null; }).then(() => { tegnStige(); tegnMeny(); tegnLobby(); });
 }
+/* Ny Klossmajor: tilbud om å ta på majorlua. Den er valgfri, og kan tas av og på i ugleverkstedet. */
+function nyMajor() {
+  Uhu.ui.confetti();
+  if (spill.look.tittel === 'major') { Uhu.ui.say('Du er Klossmajor!', { ms: 3600 }); return; }
+  const medLue = Object.assign({}, spill.look, { tittel: 'major' });
+  arkOppe = true;   /* mens arket er oppe, får den som utfordrer, beskjed om å vente litt */
+  Uhu.ui.sheet({
+    title: 'Du er Klossmajor!', owl: medLue, sticker: 'Majorlue!',
+    body: 'Majorlua er din så lenge du står øverst på stigen. Du kan ta den av og på i ugleverkstedet.',
+    closable: false, wait: 500, actions: [{ id: 'pa', label: 'Ta den på', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }]
+  }).then(v => { arkOppe = false; if (v === 'pa') { Uhu.save({ look: medLue }); tegnUgle(); visMeg(); } });
+}
+function tegnUgle() { $('menyUgle').innerHTML = spill.owlSVG(); }
 function tegnMeny() {
   const u = stige && stige.utfordring;
   $('menyBoble').textContent = u && u.til === megKey()

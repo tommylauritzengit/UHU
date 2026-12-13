@@ -14,10 +14,13 @@ const CAT={
  beak:{label:'Nebb',start:['small','hook'],items:{small:{n:'Lite'},hook:{n:'Krokete'},smile:{n:'Smil'},gold:{n:'Gullnebb',how:'Det vinner du i Ugletyven. Ta alle ni stjernene!'}}},
  hat:{label:'Hatt',start:['none','cap','beanie'],items:{none:{n:'Ingen'},cap:{n:'Caps'},beanie:{n:'Lue'},top:{n:'Flosshatt',how:KJOP},crown:{n:'Krone',how:KJOP},witch:{n:'Trollhatt',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 3!'},santa:{n:'Nisselue',how:KJOP}}},
  shirt:{label:'T-skjorte',start:['none','red','blue'],items:{none:{n:'Ingen'},red:{n:'Rød',c:'#E24B4A'},blue:{n:'Blå',c:'#378ADD'},stripes:{n:'Striper',c:'#FAEEDA',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 2!'},star:{n:'Stjerne',c:'#534AB7'},moon:{n:'Måne',c:'#0C447C'},
-  stabletarn:{n:'Stabletårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til månen!'}}}
+  stabletarn:{n:'Stabletårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til månen!'}}},
+ /* Titler er en vandrepokal: tingen følger den som står øverst på stigen i et spill (tittel: spillets id), og eies aldri.
+    Den ligger derfor ikke i owned. Mister ugla tittelen, tas tingen av, og hatten under kommer fram igjen. */
+ tittel:{label:'Tittel',start:['none'],items:{none:{n:'Ingen'},major:{n:'Majorlue',tittel:'blokkert',how:'Den har du så lenge du er Klossmajor. Kom deg øverst på stigen i Blokkert!'}}}
 };
-const ORDER=['plumage','eyes','beak','hat','shirt'];
-const DEFAULT_LOOK={plumage:'brown',eyes:'round',beak:'small',hat:'none',shirt:'none'};
+const ORDER=['plumage','eyes','beak','hat','shirt','tittel'];
+const DEFAULT_LOOK={plumage:'brown',eyes:'round',beak:'small',hat:'none',shirt:'none',tittel:'none'};
 const startOwned=()=>Object.fromEntries(ORDER.map(k=>[k,[...CAT[k].start]]));
 
 /* ====== UGLETEGNER ====== */
@@ -57,7 +60,9 @@ function owlSVG(look,opt){look=cleanLook(look);const M=opt&&opt.mask?String(opt.
  else if(B==='smile')o.push('<path d="M54 64h12l-6 8z" fill="#EF9F27"/><path d="M50 76q10 7 20 0" stroke="#2C2C2A" stroke-width="2" fill="none" stroke-linecap="round"/>');
  else if(B==='gold')o.push('<path d="M53 63h14l-7 11z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5"/><circle cx="57" cy="66" r="1.3" fill="#fff"/>');
  else o.push('<path d="M55 64h10l-5 8z" fill="#EF9F27"/>');
- const H=look.hat;if(H==='cap')o.push('<path d="M38 33q22-20 44 0z" fill="#E24B4A"/><path d="M78 31q16 0 20 6l-22 0z" fill="#A32D2D"/><circle cx="60" cy="20" r="2.5" fill="#FAEEDA"/>');
+ const H=look.tittel!=='none'?look.tittel:look.hat;
+ if(H==='major')o.push('<path d="M33 31Q35 9 60 8Q85 9 87 31z" fill="#3C3489"/><path d="M36 27h48v8H36z" fill="#E24B4A"/><path d="M36 35h48" stroke="#FAC775" stroke-width="2.5"/><path d="M39 36h42q-5 7-21 7t-21-7z" fill="#26215C"/><path d="M60 13l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#FAC775" stroke="#EF9F27" stroke-width="1"/>');
+ else if(H==='cap')o.push('<path d="M38 33q22-20 44 0z" fill="#E24B4A"/><path d="M78 31q16 0 20 6l-22 0z" fill="#A32D2D"/><circle cx="60" cy="20" r="2.5" fill="#FAEEDA"/>');
  else if(H==='beanie')o.push('<path d="M37 36q23-30 46 0z" fill="#1D9E75"/><rect x="36" y="31" width="48" height="8" rx="4" fill="#9FE1CB"/><circle cx="60" cy="10" r="6" fill="#9FE1CB"/>');
  else if(H==='top')o.push('<rect x="36" y="30" width="48" height="5" rx="2" fill="#0b0b0b"/><rect x="45" y="6" width="30" height="26" fill="#0b0b0b"/><rect x="45" y="24" width="30" height="5" fill="#E24B4A"/>');
  else if(H==='crown')o.push('<path d="M42 34V16l9 9 9-13 9 13 9-9v18z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5"/><circle cx="60" cy="27" r="2.5" fill="#E24B4A"/>');
@@ -73,6 +78,9 @@ function owlWings(root){const v=root.querySelector('[data-vinge="v"]'),h=root.qu
   e.forEach(n=>n.setAttribute('transform','rotate('+deg+' 32 60)'))}}
 /* En mørkere utgave av en farge, til kanter på klær. */
 function shade(hex,f){const n=parseInt(hex.slice(1),16);return '#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*f).toString(16).padStart(2,'0')).join('')}
+/* Ting som følger en tittel: hvilke har ugla på seg, og ta av dem den ikke lenger har rett til. t er svaret fra uhu_titler. */
+function medTittel(look){return ORDER.filter(k=>CAT[k].items[look[k]]&&CAT[k].items[look[k]].tittel)}
+function taAvTitler(look,id,t){let endret=false;medTittel(look).forEach(k=>{if(!t||t[CAT[k].items[look[k]].tittel]!==id){look[k]=CAT[k].start[0];endret=true}});return endret}
 function cleanLook(l){const r={};ORDER.forEach(k=>{const v=l&&l[k];r[k]=typeof v==='string'&&CAT[k].items[v]?v:DEFAULT_LOOK[k]});return r}
 
 
@@ -158,7 +166,7 @@ const sett={},settPub={};
 const listeners=[];
 function emit(){listeners.forEach(f=>{try{f(me)}catch(e){}})}
 function freshData(look){return{look:cleanLook(look),owned:startOwned(),games:{},pub:{}}}
-function normData(d){d=d&&typeof d==='object'?d:{};const owned={};ORDER.forEach(k=>{const a=Array.isArray(d.owned&&d.owned[k])?d.owned[k].filter(v=>CAT[k].items[v]):[];owned[k]=[...new Set([...CAT[k].start,...a])]});const look=cleanLook(d.look);ORDER.forEach(k=>{if(!owned[k].includes(look[k]))look[k]=CAT[k].start[0]});
+function normData(d){d=d&&typeof d==='object'?d:{};const owned={};ORDER.forEach(k=>{const a=Array.isArray(d.owned&&d.owned[k])?d.owned[k].filter(v=>CAT[k].items[v]):[];owned[k]=[...new Set([...CAT[k].start,...a])]});const look=cleanLook(d.look);ORDER.forEach(k=>{if(!owned[k].includes(look[k])&&!CAT[k].items[look[k]].tittel)look[k]=CAT[k].start[0]});
  return{look,owned,games:d.games&&typeof d.games==='object'?d.games:{},pub:d.pub&&typeof d.pub==='object'?d.pub:{}}}
 
 let pushTimer=null,pushing=Promise.resolve();
@@ -204,10 +212,16 @@ const Uhu={
  utfordre(spill){const s=sess();return rpc('uhu_utfordre',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:spill})},
  trekkUtfordring(spill){const s=sess();return rpc('uhu_trekk_utfordring',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:spill})},
  titler(){return rpc('uhu_titler',{p_code:sess().family})},
+ /* Har ugla på denne enheten på seg en ting som følger en tittel, sjekkes det at tittelen fortsatt er dens. Kalles når ugla hentes, og når et spill vet at stigen er endret. */
+ async sjekkTitler(){if(!me||!medTittel(me.data.look).length)return;let t;try{t=await rpc('uhu_titler',{p_code:sess().family})}catch(e){return}if(me&&taAvTitler(me.data.look,me.id,t||{}))Uhu.save()},
  async createFamily(){const c=await rpc('uhu_create_family');setSess({family:c});return c},
  async joinFamily(code){code=String(code||'').toUpperCase().replace(/[^0-9A-F]/g,'');if(code.length!==12)return false;const c=code.slice(0,4)+'-'+code.slice(4,8)+'-'+code.slice(8);const ok=await rpc('uhu_family_exists',{p_code:c});if(ok)setSess({family:c});return ok},
  leaveFamily(){ls.del(LSK.sess);ls.del(LSK.me);me=null;emit()},
- async listProfiles(){const f=Uhu.family();if(!f)return[];const l=await rpc('uhu_list_profiles',{p_code:f});return (l||[]).map(p=>({id:p.id,nick:String(p.nick||'').slice(0,16),look:cleanLook(p.look),has_pin:!!p.has_pin,pub:p.pub&&typeof p.pub==='object'?p.pub:{}}))},
+ async listProfiles(){const f=Uhu.family();if(!f)return[];const l=await rpc('uhu_list_profiles',{p_code:f});
+  const ut=(l||[]).map(p=>({id:p.id,nick:String(p.nick||'').slice(0,16),look:cleanLook(p.look),has_pin:!!p.has_pin,pub:p.pub&&typeof p.pub==='object'?p.pub:{}}));
+  /* Har noen på seg en ting som følger en tittel, sjekkes det at tittelen fortsatt er deres. */
+  if(ut.some(p=>medTittel(p.look).length)){let t={};try{t=await rpc('uhu_titler',{p_code:f})||{}}catch(e){}ut.forEach(p=>taAvTitler(p.look,p.id,t))}
+  return ut},
  async createProfile(nick,pin,look){const f=Uhu.family();const data=freshData(look);const id=await rpc('uhu_create_profile',{p_code:f,p_nick:nick,p_pin:pin||null,p_data:data});setSess({family:f,pid:id,pin:pin||null});me={id,nick,data,updated:0,dirty:false,base:{nick,data:kopi(data)}};cacheMe(false);emit();return me},
  async login(id,pin){const f=Uhu.family();const r=await rpc('uhu_get_profile',{p_code:f,p_id:id,p_pin:pin||null});setSess({family:f,pid:id,pin:pin||null});me={id,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};me.base={nick:me.nick,data:kopi(me.data)};cacheMe(false);emit();return me},
  logout(){const f=Uhu.family();if(me&&me.dirty)push();setSess({family:f});ls.del(LSK.me);me=null;emit()},
@@ -217,8 +231,8 @@ const Uhu={
    if(me&&me.id===s.pid){
     /* Et svar som er eldre enn det enheten allerede har, kom fram for sent og brukes ikke. */
     if((+r.updated||0)>=(+me.updated||0)||!me.base){taInn(me,r);cacheMe(false);emit()}
-    if(me.dirty)await push();return me}
-   me={id:s.pid,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};me.base={nick:me.nick,data:kopi(me.data)};cacheMe(false);emit();return me}
+    if(me.dirty)await push();Uhu.sjekkTitler();return me}
+   me={id:s.pid,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};me.base={nick:me.nick,data:kopi(me.data)};cacheMe(false);emit();Uhu.sjekkTitler();return me}
   catch(e){Uhu.online=false;if(e.code==='feil-pin'||e.code==='ukjent-profil'){Uhu.logout();return null}if(me)me.data=normData(me.data);return me}},
  save(changes){if(!me)return;if(changes){if('nick'in changes)me.nick=String(changes.nick).slice(0,16);if(changes.look)me.data.look=cleanLook(changes.look)}me.data=normData(me.data);cacheMe(true);schedulePush();emit()},
  /* Spillets lagrede data, som en kopi spillet kan jobbe i. Gir null hvis ugla ikke har spilt og std mangler.
