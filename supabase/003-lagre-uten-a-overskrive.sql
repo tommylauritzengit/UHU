@@ -1,5 +1,5 @@
 -- Uhu: lagring som ikke skriver over det en annen enhet har lagret.
--- Funksjonen er lagt inn i Supabase-prosjektet uhu 2026-12-13. Den siste linjen (drop) er ikke kjørt ennå.
+-- Kjørt i Supabase-prosjektet uhu 2026-12-13. Den siste linjen (drop) ble kjørt etter at Uhu 2.7 var lagt ut.
 --
 -- Bakgrunn: samme ugle var i bruk på en iPad og en telefon samtidig. Hver enhet sendte hele ugla
 -- når den lagret, så iPaden skrev over en rekord som nettopp var satt på telefonen.
