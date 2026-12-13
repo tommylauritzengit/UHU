@@ -18,6 +18,7 @@
     { id: 'ugletyven', title: 'Ugletyven', desc: 'Fly gjennom natta, stjel gull og kom deg hjem til ungene før soloppgang.', status: 'live', file: 'games/ugletyven/index.html', art: 'thief', tags: 'tyv gull fly natt' },
     { id: 'stabletarn', title: 'Uglebarnas stabletårn', desc: 'Hjelp uglebarna å stable et tårn helt opp til månen, og vinn en t-skjorte til ugla di.', status: 'live', file: 'games/stabletarn/index.html', art: 'stack', tags: 'stable tårn klosser brikker barn måne' },
     { id: 'diskoparty', title: 'Tante Kajas diskoparty', desc: 'Dans med Tante Kaja i stua hennes. Treff pilene i takt, eller trykk på rutene som lyser.', status: 'live', file: 'games/diskoparty/index.html', art: 'disco', tags: 'disko dans musikk rytme tante kaja pil ruter gulv' },
+    { id: 'baketid', title: 'Baketid med mamma', desc: 'Bak boller, kaker og brød sammen med Mammaugla. Mål nøyaktig, og ta det ut av ovnen i tide.', status: 'live', file: 'games/baketid/index.html', art: 'bake', tags: 'bake baking kjøkken mamma boller kake bløtkake sjokoladekake brød oppskrift ovn' },
     { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' },
     /* Navnet ble bestemt 2026-12-13. Id-en kan byttes helt til spillet er 'live'. */
     { id: 'blokkert', title: 'Blokkert', desc: 'To ugler, hvert sitt brett. Fyll hele rader med klosser, og send straffeklosser over til den andre.', status: 'soon', art: 'duel', tags: 'blokkert blokk klosser blokker kamp duell to mot hverandre rader straff' }
@@ -58,6 +59,15 @@
       const pip = { plumage: 'snow', eyes: 'glasses', beak: 'small', hat: 'cap', shirt: 'blue' };
       return svg('<rect width="320" height="200" fill="var(--mose)"/><g ' + K + '><rect x="34" y="30" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(-6 70 78)"/><rect x="124" y="24" width="72" height="96" rx="12" fill="var(--melk)" transform="rotate(3 160 72)"/><rect x="214" y="34" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(7 250 82)"/><rect x="82" y="112" width="72" height="96" rx="12" fill="var(--melk)" transform="rotate(5 118 160)"/><rect x="172" y="116" width="72" height="96" rx="12" fill="var(--fiol)" transform="rotate(-4 208 164)"/><path d="M70 60l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="var(--eggeplomme)" stroke-width="4" transform="rotate(-6 70 78)"/></g>' +
         owl(pip, 128, 34, 66) + owl(pip, 86, 126, 66));
+    },
+    bake: function () {
+      /* Mammaugla med kokkelue ved benken, med en bolle, en sleiv og ferdige boller. Kokkelua er den samme som i spillet. */
+      const lue = '<path d="M41 32V24a10 10 0 0 1 6-15a14 14 0 0 1 26 0a10 10 0 0 1 6 15v8z" fill="var(--melk)"/><path d="M52 17v8M60 13v12M68 17v8" fill="none" stroke="var(--dus)" stroke-width="2" stroke-linecap="round"/><rect x="39" y="28" width="42" height="9" rx="3" fill="var(--mane)"/>';
+      const mamma = owl({ plumage: 'brown', eyes: 'round', beak: 'smile', hat: 'none', shirt: 'none' }, 24, 22, 128).replace('</svg>', lue + '</svg>');
+      return svg('<rect width="320" height="200" fill="var(--bekk)"/><ellipse cx="88" cy="92" rx="70" ry="66" fill="var(--lyng)" transform="rotate(-8 88 92)" ' + K + '/>' + mamma +
+        '<rect x="-10" y="146" width="340" height="70" fill="var(--kanel)" ' + K + '/>' +
+        '<g ' + K + '><path d="M236 62l22 66" fill="none"/><ellipse cx="232" cy="56" rx="13" ry="9" fill="var(--kanel)"/><path d="M170 112q4 62 56 62t56-62z" fill="var(--melk)"/><path d="M174 130q52 18 104 0" fill="none"/>' +
+        '<ellipse cx="96" cy="182" rx="62" ry="12" fill="var(--melk)"/><ellipse cx="70" cy="170" rx="23" ry="17" fill="var(--eggeplomme)"/><ellipse cx="120" cy="170" rx="23" ry="17" fill="var(--eggeplomme)"/><ellipse cx="95" cy="156" rx="23" ry="17" fill="var(--eggeplomme)"/></g>');
     },
     duel: function () {
       /* To brett med klosser i ruter på 22. Venstre ugle leder, høyre har fått to straffrader (med hull). */

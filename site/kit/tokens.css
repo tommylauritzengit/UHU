@@ -38,6 +38,8 @@
   --mose:#6FD08C;        /* riktig, ferdig, start */
   --bekk:#5CC8F2;
   --dus:#6B6599;         /* dempet tekst på papir */
+  --kanel:#CF8D45;       /* gyllen skorpe, tre og kjøkkenbenk */
+  --sjokolade:#8A5530;   /* sjokolade og mørk skorpe */
 
   /* ---------- Roller ----------
      Komponentene bruker rollene, ikke fargenavnene direkte. */

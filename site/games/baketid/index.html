@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Baketid med mamma</title>
+<meta name="claude:search" content="Baketid med mamma er et bakespill i Uhu. Du velger oppskrift for boller, sjokoladekake, bløtkake eller brød, og baker sammen med Mammaugla, som har kokkelue. Du måler opp ved å holde inne og slippe ved streken, rører, knar i takt, lar deigen heve, tar bakverket ut av ovnen i tide og pynter kaka. Til slutt serveres det til uglene ved bordet, og du får poeng og stjerner. Klippet papir og tykk strek.">
+<link rel="stylesheet" href="../../kit/uhu.css">
+<style>
+/* Baketid med mamma. Bare det som er spesielt for spillet. Farger, strek og skrift kommer fra tokens. */
+#scene{overflow:hidden}
+.skjerm{position:absolute;inset:0}
+.s{stroke:var(--u-blekk);stroke-width:var(--u-strek);vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.stjerner{display:flex;gap:var(--u-luft-1);justify-content:center}
+.stjerner svg{width:30px;height:30px;display:block}
+
+/* ---------- Oppskriftene: det første man ser ---------- */
+.velg{display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-5);overflow-y:auto;
+ padding:var(--u-luft-4) max(var(--u-luft-4),env(safe-area-inset-right)) max(var(--u-luft-5),env(safe-area-inset-bottom)) max(var(--u-luft-4),env(safe-area-inset-left))}
+.velg .u-snakk{max-width:560px}
+.velg__kort{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--u-luft-5) var(--u-luft-4);width:min(620px,100%)}
+.bakekort{appearance:none;display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-2);padding:var(--u-luft-3) var(--u-luft-3) var(--u-luft-4);
+ font:inherit;text-align:center;cursor:pointer;touch-action:manipulation;
+ transition:translate var(--u-fart) var(--u-sprett),box-shadow var(--u-fart) var(--u-sprett)}
+.bakekort:active{translate:var(--u-skygge-x) var(--u-skygge-y);box-shadow:0 0 0 var(--natt)}
+.bakekort>svg{display:block;width:100%;max-width:210px;aspect-ratio:3/2;overflow:visible}
+.bakekort h3{font-size:var(--u-t-xl)}
+@media (min-width:900px) and (orientation:landscape){.velg__kort{grid-template-columns:repeat(4,minmax(0,1fr));width:min(1000px,100%)}}
+@media (max-width:520px){.velg .u-ramme{--_str:84px}.bakekort h3{font-size:var(--u-t-l)}}
+
+/* ---------- Kjøkkenet ----------
+   Veggen er bakgrunnen. Benken er et eget ark som legges der benkekanten er i tegningen (se mal). */
+.kjokken{background:var(--bekk);display:grid;gap:var(--u-luft-2) var(--u-luft-4);
+ grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+ grid-template-areas:"lapp topp" "lapp arbeid" "bunn bunn";
+ padding:var(--u-luft-3) max(var(--u-luft-4),env(safe-area-inset-right)) max(var(--u-luft-3),env(safe-area-inset-bottom)) max(var(--u-luft-4),env(safe-area-inset-left))}
+.benk{position:absolute;left:0;right:0;bottom:0;top:var(--_benk,60%);background:var(--kanel) var(--u-korn);border-top:var(--u-strek) solid var(--u-blekk)}
+/* En rad fliser nederst på veggen. */
+.benk::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% + var(--u-strek));height:var(--u-luft-5);
+ background:repeating-linear-gradient(90deg,var(--melk) 0 28px,var(--lyng) 28px 56px);border-top:var(--u-strek) solid var(--u-blekk)}
+.kjokken>*:not(.benk){position:relative;z-index:1}
+
+/* Oppskriften oppe i hjørnet */
+.lapp{grid-area:lapp;align-self:start;width:232px;padding:var(--u-luft-5) var(--u-luft-3) var(--u-luft-3);z-index:2}
+.lapp h2{font-size:var(--u-t-l);text-align:center;margin-bottom:var(--u-luft-2);overflow-wrap:anywhere}
+.lapp ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--u-luft-1)}
+.lapp li{display:flex;align-items:center;gap:var(--u-luft-2);padding:1px var(--u-luft-2);font-weight:600;line-height:1.2;
+ border:var(--u-strek) solid var(--u-papir);border-radius:var(--u-hjorne-liten)}
+.lapp li svg{width:28px;height:28px;flex:none;display:block}
+.lapp li.na{background:var(--bekk);border-color:var(--u-blekk)}
+
+.toppen{grid-area:topp;display:flex;align-items:center;gap:var(--u-luft-3);min-height:var(--u-trykk)}
+.trinn{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--u-luft-2);flex:1;min-width:0}
+.trinn__nr{display:none}
+.toppen .u-knapp{margin-left:auto;flex:none}
+
+.arbeid{grid-area:arbeid;min-height:0}
+.arbeid svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;overflow:visible}
+.dom{position:absolute;left:50%;top:3%;translate:-50% 0;z-index:5;min-height:52px;padding:4px 22px 0;font-size:var(--u-t-xl);pointer-events:none;animation:u-sprett-inn .3s var(--u-sprett)}
+
+.bunn{grid-area:bunn;display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--u-luft-3) var(--u-luft-4);z-index:2}
+.bunn .u-snakk{flex:1 1 320px;min-width:0}
+.bunn .u-boble{flex:1;max-width:46ch}
+.handling{display:flex;align-items:center;justify-content:flex-end;gap:var(--u-luft-3);margin-left:auto;min-width:0}
+.knapper{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--u-luft-2)}
+.knapper .u-valg{min-width:76px}
+.knapper .u-valg svg{width:52px;height:52px;overflow:visible}
+.holdknapp{touch-action:none;-webkit-touch-callout:none}
+
+/* Tegningen på benken */
+.strek{fill:none;stroke:var(--tyttebaer);stroke-width:6;stroke-dasharray:16 9;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.etikett{font:900 24px/1 var(--u-skrift-tittel);fill:var(--u-blekk);text-anchor:middle}
+.ting{cursor:pointer}
+.bue{fill:none;stroke-width:20}
+.deig{transform-box:fill-box;transform-origin:50% 100%;transition:transform .13s var(--u-sprett)}
+.deig.klem{transform:scale(1.1,.8)}
+
+/* Stående nettbrett: tegningen får hele bredden under oppskriften. */
+@media (min-width:700px) and (orientation:portrait){
+ .kjokken{grid-template-areas:"lapp topp" "arbeid arbeid" "bunn bunn"}
+ .toppen{align-self:start}
+}
+@media (max-width:699px){
+ .kjokken{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"topp" "lapp" "arbeid" "bunn";gap:var(--u-luft-2)}
+ .lapp{width:auto;padding:var(--u-luft-2)}
+ .lapp .u-teip,.lapp h2{display:none}
+ .lapp ol{flex-direction:row;flex-wrap:wrap}
+ .lapp li{font-size:var(--u-t-s)}
+ .lapp li svg{width:22px;height:22px}
+ .lapp--ferdig{display:none}
+ .trinn li:not([aria-current]){display:none}
+ .trinn__nr{display:inline-flex}
+ .bunn .u-ramme{--_str:64px}
+ .bunn .u-boble{font-size:var(--u-t-s)}
+ /* Når man pynter, trengs plassen til kaka og pynten. */
+ .pynter .handling{flex:1 1 100%}
+ .pynter #meg{display:none}
+ .pynter .knapper{justify-content:center}
+ .pynter .knapper .u-valg{min-width:58px;padding:4px 2px 6px}
+ .pynter .knapper .u-valg svg{width:38px;height:38px}
+}
+
+/* ---------- Bordet: uglene som får servert ---------- */
+.bord{background:var(--fiol);display:flex;flex-direction:column}
+.gjester{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;gap:var(--u-luft-3);padding:var(--u-luft-3) var(--u-luft-3) 0}
+.gjest{display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-3);min-width:0}
+.gjest .u-ramme{--_str:clamp(72px,21vw,190px);margin-bottom:calc(var(--_str)*-.14)}
+.gjest .u-boble{font-size:var(--u-t-s);padding:var(--u-luft-2) var(--u-luft-3);text-align:center}
+.gjest svg{overflow:visible}
+.bordplate{position:relative;z-index:1;flex:none;min-height:46%;display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-3);
+ background:var(--lyng) var(--u-korn);border-top:var(--u-strek) solid var(--u-blekk);
+ padding:0 max(var(--u-luft-4),env(safe-area-inset-right)) max(var(--u-luft-4),env(safe-area-inset-bottom)) max(var(--u-luft-4),env(safe-area-inset-left))}
+.fat{width:min(64vw,340px);aspect-ratio:3/2;margin-top:calc(var(--u-luft-5)*-1)}
+.fat svg{display:block;width:100%;height:100%;overflow:visible;animation:u-sprett-inn .32s var(--u-sprett)}
+.bord .bunn{width:min(720px,100%);margin-top:auto;align-items:center}
+
+/* Resultatet */
+.resultat{display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-3)}
+.resultat .stjerner svg{width:56px;height:56px}
+.resultat__deler{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--u-luft-2)}
+</style>
+</head>
+<body>
+<main class="u-scene" id="scene">
+  <!-- Oppskriftene -->
+  <section class="skjerm velg" id="velg">
+    <div class="u-snakk">
+      <span class="u-ramme u-ramme--lyng" id="velgMamma"></span>
+      <p class="u-boble" id="velgBoble">Hei! Hva skal vi bake i dag?</p>
+    </div>
+    <div class="velg__kort u-bunke" id="kort"></div>
+    <button class="u-knapp u-knapp--papir" id="toppKnapp" type="button">Toppliste</button>
+  </section>
+
+  <!-- Kjøkkenet -->
+  <section class="skjerm kjokken" id="kjokken" hidden>
+    <div class="benk" aria-hidden="true"></div>
+    <aside class="u-kort u-vipp-v lapp" id="lapp">
+      <span class="u-teip u-teip--mose"></span>
+      <h2 id="lappTittel"></h2>
+      <ol id="ingr"></ol>
+    </aside>
+    <div class="toppen">
+      <ol class="trinn" id="trinn"></ol>
+      <span class="u-lapp trinn__nr" id="trinnNr"></span>
+      <button class="u-knapp u-knapp--rund u-knapp--papir" id="pauseKnapp" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div class="arbeid" id="arbeid">
+      <svg id="brett" viewBox="0 0 600 440" aria-hidden="true"></svg>
+      <span class="u-lapp dom" id="dom" hidden></span>
+    </div>
+    <div class="bunn">
+      <div class="u-snakk">
+        <span class="u-ramme u-ramme--lyng" id="mamma"></span>
+        <p class="u-boble" id="sier" role="status"></p>
+      </div>
+      <div class="handling">
+        <span class="u-ramme" id="meg"></span>
+        <div class="knapper" id="knapper"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bordet -->
+  <section class="skjerm bord" id="bord" hidden>
+    <div class="gjester" id="gjester"></div>
+    <div class="bordplate">
+      <div class="fat" id="fat"></div>
+      <div class="bunn">
+        <div class="u-snakk">
+          <span class="u-ramme" id="megBord"></span>
+          <p class="u-boble" id="bordSier" role="status"></p>
+        </div>
+        <div class="handling"><button class="u-knapp u-knapp--stor" id="serverKnapp" type="button">Server</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../../config.js"></script>
+<script src="../../uhu.js"></script>
+<script src="../../kit/spill.js"></script>
+<script>
+/* ---------- Likt i alle spill ---------- */
+const BAKVERK = ['boller', 'sjokoladekake', 'blotkake', 'brod'];
+const tomt = () => Object.fromEntries(BAKVERK.map(k => [k, 0]));
+const sumAv = o => BAKVERK.reduce((s, k) => s + (+(o && o[k]) || 0), 0);
+const spill = Uhu.startGame({
+  id: 'baketid',                        // endres aldri etter at noen har spilt
+  title: 'Baketid med mamma',
+  /* best: beste poengsum (0–100) for hvert bakverk. stjerner: flest stjerner (0–3) for hvert bakverk.
+     Begge er slik at høyest er best, så flettingen mellom enheter virker. */
+  defaults: { best: tomt(), stjerner: tomt(), runder: 0 },
+  pub: d => ({ best: sumAv(d.best), stjerner: sumAv(d.stjerner) })   // det familien får se i topplista
+});
+
+/* ---------- SPILLET STARTER HER ---------- */
+{
+const $ = id => document.getElementById(id);
+const ui = Uhu.ui;
+const scene = $('scene'), brett = $('brett');
+const S = 'class="s"';
+const pust = ms => new Promise(r => setTimeout(r, ms));
+const snitt = a => a.length ? Math.round(a.reduce((s, v) => s + v, 0) / a.length) : 0;
+
+/* ===== Uglene =====
+   Mammaugla og gjestene er ikke spillere. De har faste utseender, tegnet med den vanlige ugletegneren. */
+const MAMMA = { plumage: 'brown', eyes: 'round', beak: 'smile', hat: 'none', shirt: 'none' };
+const BARN_A = { plumage: 'rust', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' };
+const BARN_B = { plumage: 'snow', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' };
+/* Kokkelua finnes ikke i uglekatalogen ennå, så den legges oppå tegningen her.
+   Blir kokkelua en ting ugler kan vinne, flyttes den til Uhu.CAT i uhu.js. */
+const KOKKELUE = '<path d="M41 32V24a10 10 0 0 1 6-15a14 14 0 0 1 26 0a10 10 0 0 1 6 15v8z" fill="var(--melk)"/><path d="M52 17v8M60 13v12M68 17v8" fill="none" stroke="var(--dus)" stroke-width="2" stroke-linecap="round"/><rect x="39" y="28" width="42" height="9" rx="3" fill="var(--mane)"/>';
+const mammaSVG = () => Uhu.owlSVG(MAMMA).replace('</svg>', KOKKELUE + '</svg>');
+/* Pappaugla ligner Mammaugla, men fjærdrakten er litt mørkere, og han har ingen kokkelue.
+   Fargen regnes ut fra den brune fjærdrakten i katalogen. */
+function morkere(hex, f) { const n = parseInt(hex.slice(1), 16); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); }
+function pappaSVG() {
+  const P = Uhu.CAT.plumage.items.brown; let s = Uhu.owlSVG(MAMMA);
+  ['b', 'w', 'y'].forEach(k => { s = s.split(P[k]).join(morkere(P[k], .78)); });
+  return s;
+}
+/* Tante Kaja, slik hun er tegnet i Tante Kajas diskoparty. */
+function kajaSVG() {
+  const s = 'stroke="var(--u-blekk)" stroke-width="3" stroke-linejoin="round"';
+  const boa = [30, 39, 48, 57, 66, 75, 84, 92].map((x, i) => '<circle cx="' + x + '" cy="' + (79 + (i % 2) * 3) + '" r="6.5" fill="var(--fiol)" ' + s.replace('3"', '2"') + '/>').join('');
+  const oye = x => '<circle cx="' + x + '" cy="54" r="11" fill="var(--melk)" ' + s + '/><circle cx="' + (x + 1.5) + '" cy="55" r="5.5" fill="var(--u-blekk)"/><circle cx="' + (x + 3.3) + '" cy="52.6" r="1.8" fill="var(--melk)"/>' +
+    '<path d="M' + (x - 9) + ' 45l-4-5M' + (x - 3) + ' 42.5l-2-6M' + (x + 3) + ' 42.5l1-6" stroke="var(--u-blekk)" stroke-width="2.5" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<path d="M34 36l-5-21 17 12zM86 36l5-21-17 12z" fill="var(--lyng)" ' + s + '/>' +
+    '<ellipse cx="27" cy="82" rx="11" ry="23" fill="var(--lyng)" ' + s + ' transform="rotate(14 27 82)"/><ellipse cx="93" cy="82" rx="11" ry="23" fill="var(--lyng)" ' + s + ' transform="rotate(-14 93 82)"/>' +
+    '<ellipse cx="60" cy="74" rx="33" ry="38" fill="var(--lyng)" ' + s + '/>' +
+    '<ellipse cx="60" cy="93" rx="18" ry="16" fill="var(--melk)"/>' +
+    '<path d="M52 112l-4 5M56 112v6M64 112v6M68 112l4 5" stroke="var(--gulrot)" stroke-width="3.5" stroke-linecap="round"/>' +
+    boa +
+    '<circle cx="35" cy="67" r="4.5" fill="var(--tyttebaer)"/><circle cx="85" cy="67" r="4.5" fill="var(--tyttebaer)"/>' +
+    oye(45) + oye(75) +
+    '<path d="M54 62h12l-6 9z" fill="var(--gulrot)" ' + s.replace('3"', '2"') + '/>' +
+    '<path d="M60 25l-15-10v20zM60 25l15-10v20z" fill="var(--eggeplomme)" ' + s + '/><circle cx="60" cy="25" r="4.5" fill="var(--gulrot)" ' + s.replace('3"', '2"') + '/>' +
+    '</svg>';
+}
+/* De som sitter ved bordet. Hver har sin faste fargeklatt. */
+const GJESTER = [
+  { navn: 'Pappaugla', svg: pappaSVG, klatt: 'eggeplomme' },
+  { navn: 'Uglebarn', svg: () => Uhu.owlSVG(BARN_A), klatt: 'mose' },
+  { navn: 'Uglebarn', svg: () => Uhu.owlSVG(BARN_B), klatt: 'bekk' },
+  { navn: 'Tante Kaja', svg: kajaSVG, klatt: 'gulrot' }
+];
+
+/* ===== Oppskriftene =====
+   Målene er hentet fra vanlige oppskrifter og forenklet til få ingredienser.
+   En ingrediens er [navn i ING, mål, kar]. Kar er beger (dl), skje (ts og ss), vekt (gram) eller telle.
+   Ting som telles, er [navn, antall som skal oppi, 'telle', antall som ligger framme]. */
+const ING = {
+  melk: { n: 'melk', pakke: 'kartong', farge: '--melk', merke: '--bekk', etikett: 'Melk' },
+  vann: { n: 'vann', pakke: 'mugge', farge: '--bekk' },
+  smor: { n: 'smeltet smør', pakke: 'kjele', farge: '--eggeplomme' },
+  sukker: { n: 'sukker', pakke: 'pose', farge: '--melk', merke: '--lyng', etikett: 'Sukker' },
+  mel: { n: 'hvetemel', pakke: 'pose', farge: '--mane', merke: '--bekk', etikett: 'Mel' },
+  kakao: { n: 'kakao', pakke: 'boks', farge: '--sjokolade', merke: '--gulrot', etikett: 'Kakao' },
+  salt: { n: 'salt', pakke: 'boks', farge: '--melk', merke: '--bekk', etikett: 'Salt' },
+  bakepulver: { n: 'bakepulver', pakke: 'boks', farge: '--melk', merke: '--mose', etikett: 'Bake' },
+  olje: { n: 'olje', pakke: 'flaske', farge: '--eggeplomme' },
+  egg: { ting: 'egg', farge: '--melk', tekst: a => a + ' egg', be: a => 'Knekk ' + a + ' egg oppi bollen. Trykk på eggene, og trykk Ferdig.' },
+  gjaer: { ting: 'gjaer', farge: '--mane', tekst: a => a + ' pakke gjær', be: a => 'Ha i ' + a + ' pakke gjær. Trykk på pakken, og trykk Ferdig.' },
+  torrgjaer: { ting: 'pose', farge: '--mane', tekst: a => a + ' pose tørrgjær', be: a => 'Ha i ' + a + ' pose tørrgjær. Trykk på posen, og trykk Ferdig.' }
+};
+/* Fargen på skorpa etter hvor lenge bakverket har stått i ovnen. */
+const SKORPE = { raa: '--mane', blek: '--eggeplomme', perfekt: '--kanel', mork: '--sjokolade', brent: '--blabaer' };
+const SKORPE_SJOKO = { raa: '--kanel', blek: '--kanel', perfekt: '--sjokolade', mork: '--sjokolade', brent: '--blabaer' };
+const OPPSKRIFTER = [
+  { id: 'boller', navn: 'Boller', deig: '--mane', trinn: ['male', 'rore', 'kna', 'heve', 'steke'], stek: { tid: 9, bredde: .13 }, skorpe: SKORPE,
+    ingredienser: [['melk', '5 dl', 'beger'], ['smor', '150 g', 'vekt'], ['sukker', '1,5 dl', 'beger'], ['gjaer', 1, 'telle', 3], ['mel', '13 dl', 'beger']] },
+  { id: 'sjokoladekake', navn: 'Sjokoladekake', deig: '--sjokolade', trinn: ['male', 'rore', 'steke', 'pynte'], stek: { tid: 10, bredde: .15 }, skorpe: SKORPE_SJOKO,
+    ingredienser: [['egg', 3, 'telle', 6], ['sukker', '3 dl', 'beger'], ['smor', '150 g', 'vekt'], ['melk', '2 dl', 'beger'], ['mel', '4 dl', 'beger'], ['kakao', '4 ss', 'skje']] },
+  { id: 'blotkake', navn: 'Bløtkake', deig: '--eggeplomme', trinn: ['male', 'rore', 'steke', 'pynte'], stek: { tid: 10, bredde: .15 }, skorpe: SKORPE,
+    ingredienser: [['egg', 4, 'telle', 6], ['sukker', '1,5 dl', 'beger'], ['mel', '2 dl', 'beger'], ['bakepulver', '1 ts', 'skje']] },
+  { id: 'brod', navn: 'Brød', deig: '--mane', trinn: ['male', 'rore', 'kna', 'heve', 'steke'], stek: { tid: 12, bredde: .18 }, skorpe: SKORPE,
+    ingredienser: [['vann', '5 dl', 'beger'], ['torrgjaer', 1, 'telle', 3], ['salt', '2 ts', 'skje'], ['olje', '2 ss', 'skje'], ['mel', '12 dl', 'beger']] }
+];
+const ingrediens = r => { const def = ING[r[0]]; return r[2] === 'telle' ? { def, kar: 'telle', antall: r[1], av: r[3], tekst: def.tekst(r[1]) } : { def, kar: r[2], tekst: r[1] + ' ' + def.n }; };
+const TRINNAVN = { male: 'Måle', rore: 'Røre', kna: 'Kna', heve: 'Heve', steke: 'Steke', pynte: 'Pynte' };
+/* Så mange poeng trengs for én, to og tre stjerner. */
+const STJERNEGRENSER = [45, 68, 88];
+const stjernerFor = p => STJERNEGRENSER.filter(g => p >= g).length;
+/* Poeng for å treffe en strek. avvik er hvor langt unna man havnet: 0 er på streken, 0,1 er ti prosent for mye. */
+function treff(avvik) { const a = Math.abs(avvik); return a <= .05 ? 100 : Math.max(0, Math.round(95 - (a - .05) * 230)); }
+
+/* ===== Tegninger ===== */
+const STJERNE = 'M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z';
+function stjerner(n) {
+  const d = ui.el('div', 'stjerner'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', n + ' av 3 stjerner');
+  d.innerHTML = [0, 1, 2].map(i => '<svg viewBox="0 0 40 40" aria-hidden="true"><path ' + S + ' d="' + STJERNE + '" fill="var(' + (i < n ? '--eggeplomme' : '--melk') + ')"/></svg>').join('');
+  return d;
+}
+/* Pynten på kakene. x og y er der fingeren traff, i målene til tegningen på benken. */
+const NONSTOP = ['--tyttebaer', '--eggeplomme', '--mose', '--bekk', '--lyng', '--gulrot'];
+function pyntTing(p) {
+  const t = 'transform="translate(' + p.x + ' ' + p.y + ') rotate(' + p.r + ')"';
+  if (p.t === 'krem') return '<g ' + t + '><circle ' + S + ' r="24" fill="var(--melk)"/><path ' + S + ' d="M-10 5q3-17 15-9t-5 11" fill="none"/></g>';
+  if (p.t === 'jordbaer') return '<g ' + t + '><path ' + S + ' d="M0 21Q-23 2-14-12Q0-22 14-12Q23 2 0 21z" fill="var(--tyttebaer)"/><path ' + S + ' d="M-10-13l10 7 10-7-10-6z" fill="var(--mose)"/></g>';
+  if (p.t === 'blabaer') return '<g ' + t + '><circle ' + S + ' r="13" fill="var(--fiol)"/><circle cx="-3" cy="-3" r="3" fill="var(--u-blekk)"/></g>';
+  if (p.t === 'strossel') return '<g ' + t + ' fill="none" stroke-width="7" stroke-linecap="round"><path d="M-17-8l10 6" stroke="var(--lyng)"/><path d="M4-13l8 9" stroke="var(--bekk)"/><path d="M-7 9l15 2" stroke="var(--eggeplomme)"/></g>';
+  if (p.t === 'nonstop') return '<circle ' + S + ' cx="' + p.x + '" cy="' + p.y + '" r="13" fill="var(' + NONSTOP[p.c % NONSTOP.length] + ')"/>';
+  return '<g transform="translate(' + p.x + ' ' + p.y + ')"><rect ' + S + ' x="-7" y="-34" width="14" height="40" rx="4" fill="var(' + NONSTOP[p.c % 2 ? 3 : 4] + ')"/><path ' + S + ' d="M0-62q-12 14 0 24q12-10 0-24z" fill="var(--eggeplomme)"/></g>';
+}
+const VERKTOY = {
+  blotkake: [['krem', 'Krem'], ['jordbaer', 'Jordbær'], ['blabaer', 'Blåbær'], ['strossel', 'Strøssel'], ['lys', 'Lys']],
+  sjokoladekake: [['strossel', 'Strøssel'], ['nonstop', 'Non stop'], ['krem', 'Krem'], ['lys', 'Lys']]
+};
+/* En kake sett ovenfra, på et fat. Midten er (300, 215). */
+const KAKE = { blotkake: { r: 148 }, sjokoladekake: { x: 106, y: 91, w: 388, h: 248 } };
+function kake(o, skorpe, pynt) {
+  const lag = '<g id="pyntlag">' + (pynt || []).map(pyntTing).join('') + '</g>';
+  if (o.id === 'blotkake') return '<circle ' + S + ' cx="300" cy="215" r="192" fill="var(--melk)"/><circle ' + S + ' cx="300" cy="215" r="166" fill="var(' + skorpe + ')"/><circle ' + S + ' cx="300" cy="215" r="148" fill="var(--melk)"/>' + lag;
+  return '<rect ' + S + ' x="58" y="45" width="484" height="340" rx="44" fill="var(--melk)"/><rect ' + S + ' x="88" y="73" width="424" height="284" rx="28" fill="var(' + skorpe + ')"/><rect ' + S + ' x="106" y="91" width="388" height="248" rx="18" fill="var(--sjokolade)"/>' + lag;
+}
+function paKaka(o, p) {
+  const k = KAKE[o.id];
+  return k.r ? Math.hypot(p.x - 300, p.y - 215) <= k.r : p.x >= k.x && p.x <= k.x + k.w && p.y >= k.y && p.y <= k.y + k.h;
+}
+/* Det ferdige bakverket på et fat, i 300 x 200. Brukes på oppskriftskortene og på bordet. */
+function bakverk(o, skorpe, pynt) {
+  const f = 'fill="var(' + skorpe + ')"', fat = '<ellipse ' + S + ' cx="150" cy="166" rx="134" ry="26" fill="var(--melk)"/>';
+  if (o.id === 'boller') return fat + [[92, 134], [208, 134], [150, 104]].map(p => '<ellipse ' + S + ' cx="' + p[0] + '" cy="' + p[1] + '" rx="52" ry="40" ' + f + '/><path ' + S + ' d="M' + (p[0] - 24) + ' ' + (p[1] - 16) + 'q10-12 24-12" fill="none"/>').join('');
+  if (o.id === 'brod') return fat + '<path ' + S + ' d="M44 160Q34 60 150 60Q266 60 256 160z" ' + f + '/><path ' + S + ' d="M98 82l15 34M142 74l15 38M186 80l14 34" fill="none"/>';
+  return '<g transform="translate(150 100) scale(.5) translate(-300 -215)">' + kake(o, skorpe, pynt) + '</g>';
+}
+const bakverkSVG = (o, skorpe, pynt) => '<svg viewBox="0 0 300 200" aria-hidden="true">' + bakverk(o, skorpe, pynt) + '</svg>';
+
+/* Det ingrediensene står i, tegnet i 110 x 150. Tuten er oppe til høyre. */
+const merkelapp = d => '<rect ' + S + ' x="14" y="62" width="82" height="52" rx="10" fill="var(' + (d.merke || '--melk') + ')"/>' + (d.etikett ? '<text class="etikett" x="55" y="97">' + d.etikett + '</text>' : '');
+const PAKKE = {
+  kartong: d => '<path ' + S + ' d="M0 30L20 0H90L110 30V150H0z" fill="var(--melk)"/><path ' + S + ' d="M0 30H110" fill="none"/>' + merkelapp(d),
+  pose: d => '<path ' + S + ' d="M6 16Q55 2 104 16L110 150H0z" fill="var(--mane)"/><path ' + S + ' d="M6 16Q55 32 104 16" fill="none"/>' + merkelapp(d),
+  boks: d => '<rect ' + S + ' x="6" y="20" width="104" height="130" rx="12" fill="var(' + d.merke + ')"/><rect ' + S + ' x="0" y="4" width="116" height="26" rx="9" fill="var(--dus)"/>' + merkelapp({ etikett: d.etikett }),
+  mugge: () => '<path ' + S + ' d="M10 40H-8Q-20 40-20 54V96Q-20 110-8 110H10" fill="none"/><path ' + S + ' d="M10 10H92L110 0L100 28V138Q100 150 88 150H22Q10 150 10 138z" fill="var(--melk)"/><path ' + S + ' d="M10 62H100V138Q100 150 88 150H22Q10 150 10 138z" fill="var(--bekk)"/>',
+  kjele: () => '<path ' + S + ' d="M-52 62H0V80H-52Q-60 80-60 71T-52 62z" fill="var(--sjokolade)"/><path ' + S + ' d="M0 44H110V128Q110 150 88 150H22Q0 150 0 128z" fill="var(--dus)"/><path ' + S + ' d="M0 62H110" fill="none"/>',
+  flaske: () => '<path ' + S + ' d="M72 0H98V30Q110 42 110 60V138Q110 150 98 150H60Q48 150 48 138V60Q48 42 72 30z" fill="var(--eggeplomme)"/><rect ' + S + ' x="56" y="74" width="46" height="44" rx="8" fill="var(--melk)"/>'
+};
+/* Ting som telles, tegnet rundt (x, y). */
+const TING = {
+  egg: (x, y) => '<ellipse ' + S + ' cx="' + x + '" cy="' + y + '" rx="31" ry="39" fill="var(--melk)"/>',
+  gjaer: (x, y) => '<rect ' + S + ' x="' + (x - 36) + '" y="' + (y - 34) + '" width="72" height="68" rx="10" fill="var(--mane)"/><rect ' + S + ' x="' + (x - 36) + '" y="' + (y - 12) + '" width="72" height="24" fill="var(--lyng)"/>',
+  pose: (x, y) => '<path ' + S + ' d="M' + (x - 32) + ' ' + (y - 40) + 'h64l-6 80h-52z" fill="var(--mane)"/><rect ' + S + ' x="' + (x - 20) + '" y="' + (y - 14) + '" width="40" height="28" rx="6" fill="var(--mose)"/>'
+};
+/* Karene man måler i. d er formen, bunn er bunnen inni, og skala er hvor høyt opp streken står. */
+const KAR = {
+  beger: { d: 'M248 158L257 370Q258 380 268 380H332Q342 380 343 370L352 158z', bunn: 380, skala: 150, fart: .46, x: 244, w: 112 },
+  skje: { d: 'M236 268Q236 352 300 352Q364 352 364 268z', bunn: 352, skala: 58, fart: .62, x: 232, w: 136,
+    bak: '<path ' + S + ' d="M356 272L404 252Q416 248 420 258Q424 268 412 274L360 296z" fill="var(--lyng)"/>' },
+  vekt: { d: 'M214 232Q220 318 300 318Q380 318 386 232z', bunn: 318, skala: 56, fart: .5, x: 210, w: 180,
+    foran: '<rect ' + S + ' x="232" y="322" width="136" height="62" rx="14" fill="var(--lyng)"/><circle ' + S + ' cx="300" cy="354" r="24" fill="var(--melk)"/><path ' + S + ' d="M300 328l-7-11h14z" fill="var(--tyttebaer)"/><line id="naal" ' + S + ' x1="300" y1="354" x2="300" y2="335"/>' }
+};
+/* Bollen alt helles oppi, nede til høyre. n er hvor mye som ligger i den. */
+function bolleLiten(n, farge) {
+  return (n ? '<ellipse ' + S + ' cx="490" cy="302" rx="52" ry="' + Math.min(26, 8 + n * 4) + '" fill="var(' + farge + ')"/>' : '') +
+    '<path ' + S + ' d="M428 300Q430 374 490 374Q550 374 552 300z" fill="var(--melk)"/><path ' + S + ' d="M431 314Q490 332 549 314L545 332Q490 350 435 332z" fill="var(--lyng)"/>';
+}
+/* Den store bollen. Med innhold ser man ned i den. */
+function bolleStor(innhold) {
+  return '<path ' + S + ' d="M130 206Q138 392 300 392Q462 392 470 206z" fill="var(--melk)"/><path ' + S + ' d="M134 246Q300 286 466 246L461 278Q300 318 139 278z" fill="var(--lyng)"/>' +
+    (innhold ? '<ellipse ' + S + ' cx="300" cy="206" rx="170" ry="60" fill="var(--melk)"/><ellipse ' + S + ' cx="300" cy="209" rx="150" ry="48" fill="var(' + innhold + ')"/>' : '');
+}
+
+/* ===== Lyd: små lyder laget i nettleseren. Ingen lyd før første trykk. ===== */
+let ac = null, ut = null, hell = null;
+function lydPa() {
+  const a = Uhu.audio(); if (!a) return;
+  if (a !== ac || !ut) { ac = a; ut = ac.createGain(); ut.gain.value = .5; ut.connect(ac.destination); }
+}
+function tone(f, type, topp, ned, vent, f2) {
+  if (!ac || ac.state !== 'running') return;
+  const t0 = ac.currentTime + (vent || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + ned);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(topp, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + .008 + ned);
+  o.connect(g); g.connect(ut); o.start(t0); o.stop(t0 + ned + .06);
+}
+const lyd = {
+  plopp() { tone(420, 'sine', .4, .12, 0, 760); },
+  knekk() { tone(900, 'square', .12, .04); tone(300, 'sine', .3, .1, .04, 200); },
+  bra() { [0, 4, 7, 12].forEach((s, i) => tone(523 * Math.pow(2, s / 12), 'triangle', .35, .2, i * .07)); },
+  ok() { tone(523, 'triangle', .35, .18); tone(659, 'triangle', .3, .2, .09); },
+  uff() { tone(300, 'triangle', .35, .4, 0, 140); },
+  takt(hoy) { tone(hoy ? 880 : 520, 'square', .12, .05); },
+  klem() { tone(170, 'sine', .45, .1, 0, 90); },
+  runde() { tone(330, 'sine', .25, .14, 0, 520); },
+  pling() { tone(1320, 'sine', .4, .5); tone(1760, 'sine', .25, .6, .12); }
+};
+/* Lyden av noe som helles. Tonen stiger mens karet fylles, så man hører når streken nærmer seg. */
+function hellPa() {
+  if (hell || !ac || ac.state !== 'running') return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine'; o.frequency.value = 240; g.gain.value = .0001; g.gain.setTargetAtTime(.14, ac.currentTime, .03);
+  o.connect(g); g.connect(ut); o.start(); hell = { o, g };
+}
+function hellTone(niva) { if (hell) hell.o.frequency.setTargetAtTime(240 + niva * 420, ac.currentTime, .03); }
+function hellAv() {
+  if (!hell) return;
+  const h = hell; hell = null;
+  try { h.g.gain.setTargetAtTime(.0001, ac.currentTime, .03); h.o.stop(ac.currentTime + .2); } catch (e) { /* stopper av seg selv */ }
+}
+
+/* ===== Tilstand ===== */
+let bake = null;         // det som bakes nå: { opp, ing, nr, poeng, iBollen, skorpe, pynt }
+let trinn = null;        // trinnet som pågår: { tikk, ned, flytt, opp, holdPa, holdAv, knapp }
+let lokke = null, pauset = false;
+
+/* ===== Felles på kjøkkenet ===== */
+function visSkjerm(navn) {
+  ['velg', 'kjokken', 'bord'].forEach(s => { $(s).hidden = s !== navn; });
+  scene.dataset.skjerm = navn;
+}
+function si(tekst) { $('sier').textContent = tekst; }
+function vis(tekst, farge) {
+  const d = $('dom'); d.hidden = false; d.textContent = tekst;
+  d.className = 'u-lapp dom u-lapp--' + farge;
+  d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
+  clearTimeout(vis.t); vis.t = setTimeout(() => { d.hidden = true; }, 1300);
+}
+function hopp(el) { el.classList.remove('u-hopp'); void el.offsetWidth; el.classList.add('u-hopp'); }
+/* Knappene nede til høyre. hold: holdes inne. straks: virker idet fingeren treffer, ikke når den slipper. */
+function settKnapper(liste) {
+  const k = $('knapper'); k.textContent = '';
+  liste.forEach(b => {
+    const el = ui.el('button', 'u-knapp' + (b.kind ? ' u-knapp--' + b.kind : ''), b.label);
+    el.type = 'button';
+    if (b.hold) {
+      el.classList.add('holdknapp');
+      el.addEventListener('pointerdown', e => { e.preventDefault(); lydPa(); if (trinn && trinn.holdPa && !pauset) trinn.holdPa(); });
+      el.addEventListener('contextmenu', e => e.preventDefault());
+    } else if (b.straks) {
+      el.addEventListener('pointerdown', e => { e.preventDefault(); lydPa(); if (trinn && trinn.knapp && !pauset) trinn.knapp(b.id); });
+    } else el.onclick = () => { lydPa(); if (trinn && trinn.knapp && !pauset) trinn.knapp(b.id); };
+    k.appendChild(el);
+  });
+}
+function punkt(e) {
+  const m = brett.getScreenCTM(); if (!m) return { x: 0, y: 0 };
+  const p = brett.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  return p.matrixTransform(m.inverse());
+}
+function tegnTrinn() {
+  const ol = $('trinn'), alle = bake.opp.trinn; ol.textContent = '';
+  alle.forEach((t, i) => {
+    const li = ui.el('li', 'u-lapp' + (i < bake.nr ? ' u-lapp--mose' : i === bake.nr ? ' u-lapp--bekk' : ''), TRINNAVN[t]);
+    if (i === bake.nr) li.setAttribute('aria-current', 'step');
+    ol.appendChild(li);
+  });
+  $('trinnNr').textContent = (bake.nr + 1) + ' av ' + alle.length;
+}
+const PRIKK = farge => '<svg viewBox="0 0 28 28" aria-hidden="true"><circle ' + S + ' cx="14" cy="14" r="10" fill="var(' + farge + ')"/></svg>';
+const HAKE = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle ' + S + ' cx="14" cy="14" r="11" fill="var(--mose)"/><path ' + S + ' d="M8 14l4 4 8-9" fill="none"/></svg>';
+function tegnLapp() {
+  $('lappTittel').textContent = bake.opp.navn;
+  const ol = $('ingr'); ol.textContent = '';
+  bake.ing.forEach(g => { const li = ui.el('li'); li.innerHTML = PRIKK(g.def.farge); li.appendChild(ui.el('span', null, g.tekst)); ol.appendChild(li); });
+  $('lapp').classList.remove('lapp--ferdig');
+}
+/* Merker hvilken ingrediens som står for tur. Alle før den får en hake. */
+function merkLapp(na) {
+  [...$('ingr').children].forEach((li, i) => {
+    li.classList.toggle('na', i === na);
+    if (na < 0 || i < na) li.firstElementChild.outerHTML = HAKE;
+  });
+}
+function visPoeng() {
+  const p = Object.values(bake.poeng);
+  spill.setScore(p.length ? snitt(p) + ' poeng' : '');
+}
+/* Legger benken der benkekanten er i tegningen, også når skjermen snus. */
+const BENK = 345;
+function mal() {
+  const k = $('kjokken'); if (k.hidden) return;
+  const a = $('arbeid').getBoundingClientRect(), s = k.getBoundingClientRect();
+  if (!a.width || !a.height) return;
+  const sk = Math.min(a.width / 600, a.height / 440);
+  k.style.setProperty('--_benk', Math.round(a.top - s.top + (a.height - 440 * sk) / 2 + BENK * sk) + 'px');
+}
+
+/* ===== Trinnene =====
+   Hvert trinn tegner på benken og gir tilbake det som skal skje ved trykk og for hvert bilde.
+   Når trinnet er over, kaller det ferdigTrinn med poeng fra 0 til 100. */
+const TRINN = {
+  /* Måle: Mammaugla heller, og man slipper ved streken. Ting som telles, trykker man på. */
+  male() {
+    const b = bake, p = [];
+    let i = -1, g = null, K = null, niva = 0, holder = false, last = true, fart = 0, antall = 0;
+    let fyll, flate, straale, pakke, naal;
+    /* Pakka står på benken. Når man holder inne, løftes den over karet med tuten ned. */
+    const STAR = 'translate(70 204)', HELLER = 'translate(190 36) rotate(48 110 0)';
+    function neste() {
+      i++;
+      if (i >= b.ing.length) { merkLapp(-1); ferdigTrinn(snitt(p), null); return; }
+      g = b.ing[i]; niva = 0; antall = 0; holder = false; last = false; merkLapp(i);
+      if (g.kar === 'telle') {
+        tegnTelle(); si(g.def.be(g.antall));
+        settKnapper([{ id: 'ferdig', label: 'Ferdig' }]);
+      } else {
+        K = KAR[g.kar]; fart = K.fart * (.85 + Math.random() * .3);
+        tegnHell(); si('Vi trenger ' + g.tekst + '. Hold inne, og slipp ved streken.');
+        settKnapper([{ id: 'hold', label: 'Hold inne', kind: 'stor', hold: true }]);
+      }
+    }
+    function tegnHell() {
+      const y0 = K.bunn - K.skala;
+      brett.innerHTML = '<defs><clipPath id="karklipp"><path d="' + K.d + '"/></clipPath></defs>' + (K.bak || '') +
+        '<path ' + S + ' d="' + K.d + '" fill="var(--fiol)"/>' +
+        '<rect id="straale" ' + S + ' x="293" y="44" width="14" height="10" fill="var(' + g.def.farge + ')" visibility="hidden"/>' +
+        '<g clip-path="url(#karklipp)"><rect id="fyll" x="' + K.x + '" y="' + K.bunn + '" width="' + K.w + '" height="0" fill="var(' + g.def.farge + ')"/><line id="flate" ' + S + ' x1="' + K.x + '" x2="' + (K.x + K.w) + '" y1="' + K.bunn + '" y2="' + K.bunn + '" visibility="hidden"/></g>' +
+        '<path ' + S + ' d="' + K.d + '" fill="none"/>' + (K.foran || '') +
+        '<path class="strek" d="M' + (K.x - 2) + ' ' + y0 + 'H' + (K.x + K.w + 2) + '"/><path ' + S + ' d="M' + (K.x - 8) + ' ' + y0 + 'l-26-14v28z" fill="var(--tyttebaer)"/>' +
+        bolleLiten(b.iBollen, b.opp.deig) +
+        '<g id="pakke" transform="' + STAR + '">' + PAKKE[g.def.pakke](g.def) + '</g>';
+      fyll = $('fyll'); flate = $('flate'); straale = $('straale'); pakke = $('pakke'); naal = $('naal');
+      oppdater();
+    }
+    function oppdater() {
+      const y = K.bunn - niva * K.skala;
+      fyll.setAttribute('y', y.toFixed(1)); fyll.setAttribute('height', (K.bunn - y).toFixed(1));
+      flate.setAttribute('y1', y.toFixed(1)); flate.setAttribute('y2', y.toFixed(1));
+      flate.setAttribute('visibility', niva > .01 ? 'visible' : 'hidden');
+      straale.setAttribute('height', Math.max(0, y - 44).toFixed(1));
+      if (naal) naal.setAttribute('transform', 'rotate(' + ((niva - 1) * 120).toFixed(1) + ' 300 354)');
+    }
+    function helle(pa) {
+      holder = pa;
+      pakke.setAttribute('transform', pa ? HELLER : STAR);
+      straale.setAttribute('visibility', pa ? 'visible' : 'hidden');
+      if (pa) hellPa(); else hellAv();
+    }
+    function malt() {
+      last = true; helle(false);
+      const avvik = niva - 1, poeng = treff(avvik), a = Math.abs(avvik);
+      p.push(poeng); b.iBollen++;
+      vis(a <= .05 ? 'Akkurat!' : a <= .15 ? 'Nesten!' : avvik < 0 ? 'For lite' : 'For mye', a <= .05 ? 'mose' : a <= .15 ? 'gull' : 'lyng');
+      (a <= .05 ? lyd.bra : a <= .15 ? lyd.ok : lyd.uff)();
+      hopp($('mamma'));
+      videre();
+    }
+    function tegnTelle() {
+      const per = Math.min(3, g.av), rader = Math.ceil(g.av / per), topp = rader === 2 ? 140 : 180;
+      let s = '<rect ' + S + ' x="110" y="' + topp + '" width="320" height="' + (rader * 100 + 36) + '" rx="26" fill="var(--dus)"/>';
+      for (let j = 0; j < g.av; j++) {
+        const x = 270 + (j % per - (per - 1) / 2) * 100, y = topp + 68 + Math.floor(j / per) * 100;
+        s += '<g class="ting" data-i="' + j + '"><rect x="' + (x - 48) + '" y="' + (y - 50) + '" width="96" height="100" fill="none" pointer-events="all"/>' + TING[g.def.ting](x, y) + '</g>';
+      }
+      brett.innerHTML = s + '<g id="malbolle">' + bolleLiten(b.iBollen, b.opp.deig) + '</g>';
+    }
+    function ta(el) {
+      el.remove(); antall++;
+      (g.def.ting === 'egg' ? lyd.knekk : lyd.plopp)();
+      $('malbolle').innerHTML = bolleLiten(b.iBollen + 1, g.def.ting === 'egg' ? '--eggeplomme' : b.opp.deig);
+      vis(g.def.tekst(antall), 'gull');
+    }
+    function talt() {
+      if (!antall) { si(g.def.be(g.antall)); hopp($('mamma')); return; }
+      last = true;
+      const feil = Math.abs(antall - g.antall), poeng = feil === 0 ? 100 : feil === 1 ? 50 : 0;
+      p.push(poeng); b.iBollen++;
+      vis(feil === 0 ? 'Akkurat!' : antall < g.antall ? 'For få' : 'For mange', feil === 0 ? 'mose' : feil === 1 ? 'gull' : 'lyng');
+      (feil === 0 ? lyd.bra : feil === 1 ? lyd.ok : lyd.uff)();
+      hopp($('mamma'));
+      videre();
+    }
+    function videre() { settKnapper([]); pust(1000).then(() => { if (trinn === api) neste(); }); }
+    const api = {
+      tikk(dt) {
+        if (!holder || last) return;
+        niva += fart * dt * (niva < .12 ? .55 : 1);          // de første dråpene kommer rolig
+        if (niva >= 1.3) { niva = 1.3; oppdater(); malt(); return; }   // karet er fullt
+        oppdater(); hellTone(niva);
+      },
+      holdPa() { if (!last && g.kar !== 'telle' && !holder) helle(true); },
+      holdAv() {
+        if (!holder || last) return;
+        helle(false);
+        /* Et lite trykk ved et uhell teller ikke. Da kan man holde inne igjen. */
+        if (niva < .12) { si('Hold inne litt lenger. Slipp når det når streken.'); return; }
+        malt();
+      },
+      ned(e) {
+        if (last) return;
+        if (g.kar !== 'telle') { api.holdPa(); return; }
+        const el = e.target.closest && e.target.closest('.ting'); if (el) ta(el);
+      },
+      opp() { api.holdAv(); },
+      knapp(id) { if (id === 'ferdig' && !last && g.kar === 'telle') talt(); }
+    };
+    neste();
+    return api;
+  },
+
+  /* Røre: spillerens ugle rører. Man drar fingeren rundt i bollen til klumpene er borte. */
+  rore() {
+    const b = bake, HELT = Math.PI * 2 * 6;
+    const KLUMPER = [[-92, -8, 12], [-48, 22, 10], [-14, -22, 13], [38, 16, 11], [84, -10, 12], [112, 14, 9], [-116, 12, 9], [8, 28, 10], [60, -24, 10], [-66, -26, 9]];
+    let sum = 0, forrige = null, drar = false, over = false, runder = 0;
+    brett.innerHTML = bolleStor(b.opp.deig) +
+      '<g id="klumper">' + KLUMPER.map(k => '<circle ' + S + ' cx="' + (300 + k[0]) + '" cy="' + (209 + k[1]) + '" r="' + k[2] + '" fill="var(--melk)"/>').join('') + '</g>' +
+      '<g id="sleiv" transform="translate(300 209)"><path ' + S + ' d="M-7 0L44-150Q48-163 61-159Q72-155 68-142L13 7z" fill="var(--kanel)"/><ellipse ' + S + ' rx="22" ry="13" fill="var(--kanel)"/></g>' +
+      '<rect ' + S + ' x="150" y="404" width="300" height="24" rx="12" fill="var(--melk)"/><rect id="meter" ' + S + ' x="150" y="404" width="0" height="24" rx="12" fill="var(--mose)" visibility="hidden"/>';
+    const klumper = [...$('klumper').children], sleiv = $('sleiv'), meter = $('meter');
+    si('Din tur! Dra fingeren rundt og rundt i bollen til klumpene er borte.');
+    settKnapper([{ id: 'ferdig', label: 'Ferdig rørt', kind: 'papir' }]);
+    /* Hvor fingeren er rundt midten av bollen. Bollen er en oval, så den strekkes til en sirkel først. */
+    function sted(pt) {
+      const dx = (pt.x - 300) / 150, dy = (pt.y - 209) / 48, r = Math.hypot(dx, dy);
+      return { dx, dy, r, v: r < .12 || r > 2.6 ? null : Math.atan2(dy, dx) };
+    }
+    function flyttSleiv(s) {
+      const f = s.r > .82 ? .82 / s.r : 1;
+      sleiv.setAttribute('transform', 'translate(' + (300 + s.dx * f * 150).toFixed(1) + ' ' + (209 + s.dy * f * 48).toFixed(1) + ')');
+    }
+    function oppdater() {
+      const del = Math.min(1, sum / HELT), igjen = Math.ceil(KLUMPER.length * (1 - del));
+      klumper.forEach((k, i) => { k.setAttribute('visibility', i < igjen ? 'visible' : 'hidden'); });
+      meter.setAttribute('width', (300 * del).toFixed(1)); meter.setAttribute('visibility', del > .03 ? 'visible' : 'hidden');
+      const r = Math.floor(sum / (Math.PI * 2));
+      if (r > runder) { runder = r; lyd.runde(); hopp($('meg')); }
+      if (del >= 1) slutt();
+    }
+    function slutt() {
+      if (over) return; over = true;
+      const del = Math.min(1, sum / HELT);
+      ferdigTrinn(Math.round(del * 100), del >= 1 ? 'Jevn og fin!' : del > .6 ? 'Litt klumpete' : 'Mange klumper');
+    }
+    return {
+      ned(e, pt) { if (over) return; drar = true; const s = sted(pt); forrige = s.v; flyttSleiv(s); },
+      flytt(e, pt) {
+        if (!drar || over) return;
+        const s = sted(pt); flyttSleiv(s);
+        if (s.v !== null && forrige !== null) {
+          let d = s.v - forrige;
+          if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+          if (Math.abs(d) < 1.3) sum += Math.abs(d);
+        }
+        forrige = s.v; oppdater();
+      },
+      opp() { drar = false; forrige = null; },
+      knapp() {
+        if (over) return;
+        if (sum < HELT * .08) { si('Rør litt først. Dra fingeren rundt og rundt i bollen.'); hopp($('mamma')); return; }
+        slutt();
+      }
+    };
+  },
+
+  /* Kna: Mammaugla hopper i takt, og man trykker på deigen hver gang hun hopper. */
+  kna() {
+    const b = bake, TAKT = .72, INN = 3, SLAG = 10;
+    const slagene = new Array(SLAG).fill(null);
+    let t = -.5, sist = -1, over = false, utenfor = 0;
+    brett.innerHTML = '<g>' + slagene.map((r, i) => '<circle ' + S + ' data-slag="' + i + '" cx="' + (102 + i * 44) + '" cy="96" r="15" fill="var(--melk)"/>').join('') + '</g>' +
+      [[150, 372], [196, 398], [420, 392], [462, 368], [300, 412], [246, 420], [372, 418]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="var(--melk)"/>').join('') +
+      '<g class="deig" id="deig"><ellipse ' + S + ' cx="300" cy="306" rx="136" ry="84" fill="var(' + b.opp.deig + ')"/><path ' + S + ' d="M214 268q30-26 70-28" fill="none"/></g>';
+    const prikker = [...brett.querySelectorAll('[data-slag]')], deig = $('deig');
+    const farg = (i, farge) => prikker[i].setAttribute('fill', 'var(' + farge + ')');
+    si('Kna deigen i takt med meg. Trykk på deigen hver gang jeg hopper.');
+    settKnapper([{ id: 'kna', label: 'Kna', kind: 'stor', straks: true }]);
+    function trykk() {
+      if (over) return;
+      deig.classList.add('klem'); setTimeout(() => deig.classList.remove('klem'), 130);
+      lyd.klem();
+      const n = Math.round(t / TAKT) - INN, bom = Math.abs(t - (n + INN) * TAKT);
+      if (n < 0 || n >= SLAG) return;
+      if (bom > .27 || slagene[n] !== null) { utenfor++; return; }
+      slagene[n] = bom <= .13 ? 100 : 60;
+      farg(n, bom <= .13 ? '--mose' : '--eggeplomme');
+      hopp($('meg'));
+    }
+    return {
+      tikk(dt) {
+        if (over) return;
+        t += dt;
+        const i = Math.floor(t / TAKT);
+        if (t >= 0 && i > sist && i < INN + SLAG) {
+          sist = i; hopp($('mamma')); lyd.takt(i >= INN);
+          if (i >= INN && slagene[i - INN] === null) farg(i - INN, '--bekk');
+        }
+        /* Et slag ingen trykket på */
+        slagene.forEach((r, n) => { if (r === null && t > (n + INN) * TAKT + .3) { slagene[n] = 0; farg(n, '--tyttebaer'); } });
+        if (t > (INN + SLAG - 1) * TAKT + .5) {
+          over = true;
+          const poeng = Math.max(0, snitt(slagene) - utenfor * 4);
+          ferdigTrinn(poeng, poeng >= 85 ? 'Godt knadd!' : poeng >= 55 ? 'Bra knadd' : 'Ute av takt');
+        }
+      },
+      ned() { trykk(); },
+      knapp() { trykk(); }
+    };
+  },
+
+  /* Heve: deigen vokser under kledet. Man tar av kledet når den når streken. */
+  heve() {
+    const b = bake, fart = .15 * (.85 + Math.random() * .35), fase = Math.random() * 6;
+    let hoyde = .12, t = 0, over = false;
+    const form = h => 'M116 250L132 206Q300 ' + (206 - 2 * (16 + h * 84)).toFixed(1) + ' 468 206L484 250Q300 268 116 250z';
+    brett.innerHTML = bolleStor(null) + '<path id="klede" ' + S + ' d="' + form(hoyde) + '" fill="var(--eggeplomme)"/>' +
+      '<path class="strek" d="M150 106H450"/><path ' + S + ' d="M144 106l-26-14v28z" fill="var(--tyttebaer)"/>';
+    const klede = $('klede');
+    si('Nå hever deigen under kledet. Ta av kledet når den når streken.');
+    settKnapper([{ id: 'av', label: 'Ta av kledet' }]);
+    function slutt(falt) {
+      over = true;
+      const poeng = falt ? 15 : treff(hoyde - 1), a = Math.abs(hoyde - 1);
+      /* Under kledet: deigen, slik den ble. Har den hevet for lenge, har den falt sammen. */
+      klede.setAttribute('d', 'M146 206Q300 ' + (206 - 2 * (16 + (falt ? .16 : hoyde) * 84)).toFixed(1) + ' 454 206z'); klede.setAttribute('fill', 'var(' + b.opp.deig + ')');
+      ferdigTrinn(poeng, falt ? 'Deigen falt sammen!' : a <= .05 ? 'Perfekt hevet!' : a <= .15 ? 'Nesten!' : hoyde < 1 ? 'For lite hevet' : 'Hevet for lenge');
+    }
+    return {
+      tikk(dt) {
+        if (over) return;
+        t += dt; hoyde += fart * dt * (1 + .3 * Math.sin(t * 1.9 + fase));
+        if (hoyde >= 1.42) { hoyde = 1.42; slutt(true); return; }
+        klede.setAttribute('d', form(hoyde));
+      },
+      knapp() { if (!over) slutt(false); }
+    };
+  },
+
+  /* Steke: Mammaugla passer ovnen. Man tar ut bakverket når viseren er på det grønne. */
+  steke() {
+    const b = bake, o = b.opp, fart = 1 / o.stek.tid;
+    const fra = .55 + Math.random() * .13, til = fra + o.stek.bredde, brent = Math.min(1.24, til + .2);
+    const CX = 505, CY = 215, R = 62;
+    const grader = p => -135 + p / 1.3 * 270;
+    const pa = p => { const v = grader(p) * Math.PI / 180; return (CX + R * Math.sin(v)).toFixed(1) + ' ' + (CY - R * Math.cos(v)).toFixed(1); };
+    const bue = (p1, p2, farge) => '<path class="bue" d="M' + pa(p1) + 'A' + R + ' ' + R + ' 0 ' + (grader(p2) - grader(p1) > 180 ? 1 : 0) + ' 1 ' + pa(p2) + '" stroke="var(' + farge + ')"/>';
+    const stadie = p => p < fra * .5 ? 'raa' : p < fra ? 'blek' : p <= til ? 'perfekt' : p <= brent ? 'mork' : 'brent';
+    function iOvnen(farge) {
+      const f = 'fill="var(' + farge + ')"';
+      if (o.id === 'boller') return [176, 235, 294].map(x => '<ellipse ' + S + ' cx="' + x + '" cy="298" rx="27" ry="22" ' + f + '/>').join('');
+      if (o.id === 'brod') return '<path ' + S + ' d="M168 320Q162 256 235 256Q308 256 302 320z" ' + f + '/>';
+      return '<path ' + S + ' d="M160 320V276Q235 262 310 276V320z" ' + f + '/><path ' + S + ' d="M152 298H318L310 322H160z" fill="var(--dus)"/>';
+    }
+    let p = 0, over = false, na = 'raa';
+    brett.innerHTML = '<path ' + S + ' d="M92 384v22M378 384v22" fill="none"/>' +
+      '<rect ' + S + ' x="70" y="92" width="330" height="296" rx="24" fill="var(--tyttebaer)"/>' +
+      '<circle ' + S + ' cx="116" cy="126" r="13" fill="var(--melk)"/><circle ' + S + ' cx="160" cy="126" r="13" fill="var(--melk)"/><circle ' + S + ' cx="354" cy="126" r="13" fill="var(--eggeplomme)"/>' +
+      '<rect ' + S + ' x="100" y="176" width="270" height="170" rx="16" fill="var(--fiol)"/>' +
+      '<path ' + S + ' d="M112 322H358" fill="none"/><g id="ovnsting">' + iOvnen(o.skorpe.raa) + '</g>' +
+      '<rect ' + S + ' x="132" y="152" width="206" height="16" rx="8" fill="var(--melk)"/>' +
+      '<circle ' + S + ' cx="' + CX + '" cy="' + CY + '" r="' + (R + 22) + '" fill="var(--melk)"/>' +
+      bue(0, 1.3, '--mane') + bue(fra, til, '--mose') + bue(brent, 1.3, '--tyttebaer') +
+      '<path id="viser" ' + S + ' d="M' + (CX - 7) + ' ' + CY + 'L' + CX + ' ' + (CY - R - 6) + 'L' + (CX + 7) + ' ' + CY + 'z" fill="var(--u-blekk)"/><circle ' + S + ' cx="' + CX + '" cy="' + CY + '" r="9" fill="var(--eggeplomme)"/>';
+    const viser = $('viser'), ting = $('ovnsting');
+    function oppdater() {
+      viser.setAttribute('transform', 'rotate(' + grader(p).toFixed(1) + ' ' + CX + ' ' + CY + ')');
+      const s = stadie(p);
+      if (s !== na) { na = s; ting.innerHTML = iOvnen(o.skorpe[s]); }
+      /* Bakverket eser litt i ovnen. */
+      const k = (.78 + .22 * Math.min(1, p / fra)).toFixed(3);
+      ting.setAttribute('transform', 'translate(235 320) scale(' + k + ') translate(-235 -320)');
+    }
+    function slutt() {
+      over = true;
+      const s = stadie(p);
+      b.skorpe = o.skorpe[s];
+      const poeng = s === 'perfekt' ? 100 : Math.max(0, Math.round(92 - (p < fra ? (fra - p) / fra : (p - til) / (1.3 - til)) * 150));
+      lyd.pling();
+      ferdigTrinn(poeng, { raa: 'Rå i midten!', blek: 'Litt blek', perfekt: 'Perfekt stekt!', mork: 'Litt for mørk', brent: 'Brent!' }[s]);
+    }
+    oppdater();
+    si('Jeg passer ovnen. Ta ut når viseren er på det grønne.');
+    settKnapper([{ id: 'ut', label: 'Ta ut' }]);
+    return {
+      tikk(dt) {
+        if (over) return;
+        p += fart * dt;
+        if (p >= 1.3) { p = 1.3; oppdater(); slutt(); return; }
+        oppdater();
+      },
+      knapp() { if (!over) slutt(); }
+    };
+  },
+
+  /* Pynte: fritt, uten poeng. Man velger pynt og trykker på kaka. */
+  pynte() {
+    const b = bake, o = b.opp, verktoy = VERKTOY[o.id];
+    let valgt = verktoy[0][0], over = false;
+    b.pynt = [];
+    brett.innerHTML = kake(o, b.skorpe, b.pynt);
+    const lag = $('pyntlag');
+    si('Nå pynter vi! Velg pynt, og trykk på kaka.');
+    const k = $('knapper'); k.textContent = '';
+    verktoy.forEach(v => {
+      const el = ui.el('button', 'u-valg'); el.type = 'button';
+      el.setAttribute('aria-pressed', String(v[0] === valgt));
+      el.innerHTML = '<svg viewBox="' + (v[0] === 'lys' ? '-38 -68 76 80' : '-38 -38 76 76') + '" aria-hidden="true">' + pyntTing({ t: v[0], x: 0, y: 0, r: 0, c: 0 }) + '</svg>';
+      el.appendChild(ui.el('span', null, v[1]));
+      el.onclick = () => { valgt = v[0]; [...k.querySelectorAll('.u-valg')].forEach(x => x.setAttribute('aria-pressed', String(x === el))); };
+      k.appendChild(el);
+    });
+    const angre = ui.el('button', 'u-knapp u-knapp--papir', 'Angre'); angre.type = 'button';
+    angre.onclick = () => { if (over) return; b.pynt.pop(); lag.innerHTML = b.pynt.map(pyntTing).join(''); };
+    const ferdig = ui.el('button', 'u-knapp', 'Ferdig'); ferdig.type = 'button';
+    ferdig.onclick = () => { if (over) return; over = true; ferdigTrinn(null, 'Så fin!'); };
+    k.append(angre, ferdig);
+    return {
+      ned(e, pt) {
+        if (over || !paKaka(o, pt)) return;
+        if (b.pynt.length >= 70) { si('Nå er kaka full! Trykk Ferdig.'); return; }
+        b.pynt.push({ t: valgt, x: Math.round(pt.x), y: Math.round(pt.y), r: Math.round(Math.random() * 60 - 30), c: b.pynt.length });
+        lag.innerHTML = b.pynt.map(pyntTing).join('');
+        lyd.plopp();
+      }
+    };
+  }
+};
+
+/* ===== Gangen i en baking ===== */
+function startBaking(o) {
+  lydPa();
+  bake = { opp: o, ing: o.ingredienser.map(ingrediens), nr: 0, poeng: {}, iBollen: 0, skorpe: o.skorpe.perfekt, pynt: [] };
+  pauset = false;
+  visSkjerm('kjokken');
+  $('mamma').innerHTML = mammaSVG(); tegnUgla();
+  tegnLapp(); visPoeng(); $('dom').hidden = true;
+  if (!lokke) lokke = Uhu.loop({ draw: dt => { if (!pauset && trinn && trinn.tikk) trinn.tikk(dt); } });   // spillet går etter klokka
+  startTrinn();
+}
+function startTrinn() {
+  tegnTrinn();
+  $('lapp').classList.toggle('lapp--ferdig', bake.nr > 0);   // på smal skjerm gir oppskriften plass til resten når alt er målt
+  $('kjokken').classList.toggle('pynter', bake.opp.trinn[bake.nr] === 'pynte');
+  trinn = TRINN[bake.opp.trinn[bake.nr]]();
+  mal();
+}
+/* poeng er 0 til 100, eller null for trinn uten poeng. tekst vises midt på skjermen. */
+function ferdigTrinn(poeng, tekst) {
+  const b = bake;
+  if (poeng !== null) b.poeng[b.opp.trinn[b.nr]] = poeng;
+  trinn = null; settKnapper([]); hellAv();
+  if (tekst) {
+    const bra = poeng === null || poeng >= 85, greit = poeng >= 55;
+    vis(tekst, bra ? 'mose' : greit ? 'gull' : 'lyng');
+    (bra ? lyd.bra : greit ? lyd.ok : lyd.uff)();
+  }
+  visPoeng();
+  pust(tekst ? 1500 : 400).then(() => {
+    if (bake !== b) return;
+    b.nr++;
+    if (b.nr < b.opp.trinn.length) startTrinn(); else tilBordet();
+  });
+}
+function stopp() {
+  trinn = null; hellAv();
+  if (lokke) { lokke.stop(); lokke = null; }
+}
+
+/* ===== Bordet: spillerens ugle bærer fram, og uglene smaker ===== */
+const SIER = [
+  ['Hm …', 'Oi.', 'Takk … tror jeg.', 'Vi prøver igjen!'],
+  ['Litt rart.', 'Spennende!', 'Takk for maten.', 'Ikke verst!'],
+  ['Mmm!', 'Så godt!', 'Takk!', 'Deilig!'],
+  ['Nam, nam!', 'Uhu!', 'Mer, takk!', 'Helt perfekt!']
+];
+function tilBordet() {
+  stopp(); spill.setScore('');
+  visSkjerm('bord');
+  $('fat').textContent = '';
+  $('gjester').querySelectorAll('.u-boble').forEach(x => { x.hidden = true; });
+  $('bordSier').textContent = 'Ferdig bakt! Bær ' + ({ boller: 'bollene', brod: 'brødet' }[bake.opp.id] || 'kaka') + ' bort til bordet.';
+  $('serverKnapp').hidden = false;
+}
+async function server() {
+  const b = bake; if (!b) return;
+  lydPa();
+  $('serverKnapp').hidden = true;
+  const totalt = snitt(Object.values(b.poeng)), stj = stjernerFor(totalt);
+  $('fat').innerHTML = bakverkSVG(b.opp, b.skorpe, b.pynt);
+  hopp($('megBord')); lyd.plopp();
+  $('bordSier').textContent = 'Vær så god!';
+  await pust(700); if (bake !== b) return;
+  [...$('gjester').children].forEach((g, i) => {
+    const boble = g.querySelector('.u-boble'); boble.textContent = SIER[stj][i]; boble.hidden = false;
+    if (stj >= 2) setTimeout(() => hopp(g.querySelector('.u-ramme')), i * 110);
+  });
+  (stj === 3 ? lyd.bra : stj ? lyd.ok : lyd.uff)();
+  await pust(1900); if (bake !== b) return;
+  resultat(b, totalt, stj);
+}
+async function resultat(b, totalt, stj) {
+  const d = spill.data, id = b.opp.id;
+  d.best = Object.assign(tomt(), d.best); d.stjerner = Object.assign(tomt(), d.stjerner);
+  const bedre = totalt > d.best[id], rekord = bedre && stj > 0;   // en rekord uten stjerner feires ikke
+  if (bedre) d.best[id] = totalt;
+  d.stjerner[id] = Math.max(d.stjerner[id], stj);
+  d.runder = (d.runder || 0) + 1;
+  spill.save();
+  if (rekord) ui.confetti();   // konfetti bare ved ny rekord
+  const body = ui.el('div', 'resultat');
+  body.appendChild(stjerner(stj));
+  const tall = ui.el('p', 'u-tittel', totalt + ' poeng'); tall.style.fontSize = 'var(--u-t-2xl)'; body.appendChild(tall);
+  const deler = ui.el('div', 'resultat__deler');
+  b.opp.trinn.forEach(t => { if (t in b.poeng) deler.appendChild(ui.el('span', 'u-lapp', TRINNAVN[t] + ' ' + b.poeng[t])); });
+  body.appendChild(deler);
+  body.appendChild(ui.el('p', null, bedre ? 'Det er det beste du har klart med ' + b.opp.navn.toLowerCase() + '.' : 'Rekorden din med ' + b.opp.navn.toLowerCase() + ' er ' + d.best[id] + ' poeng.'));
+  const valg = await ui.sheet({
+    title: ['Vi øver litt til!', 'Ganske godt!', 'Kjempegodt!', 'Helt perfekt!'][stj],
+    owl: spill.look, sticker: rekord ? 'Ny rekord!' : null, body, closable: false,
+    actions: [{ id: 'igjen', label: 'Bak noe nytt', kind: 'bra' }, { id: 'hjem', label: 'Til Uhu', kind: 'papir' }]
+  });
+  if (valg === 'hjem') spill.exit(); else visVelg();
+}
+
+/* ===== Oppskriftene ===== */
+function visVelg() {
+  stopp(); bake = null; pauset = false;
+  visSkjerm('velg');
+  const d = spill.data, kort = $('kort'); kort.textContent = '';
+  OPPSKRIFTER.forEach(o => {
+    const el = ui.el('button', 'u-kort bakekort'); el.type = 'button';
+    el.innerHTML = bakverkSVG(o, o.skorpe.perfekt, o.id === 'blotkake' ? PYNT_KORT : o.id === 'sjokoladekake' ? PYNT_KORT.filter(p => p.t !== 'jordbaer') : []);
+    el.appendChild(ui.el('h3', null, o.navn));
+    el.appendChild(stjerner(+(d.stjerner && d.stjerner[o.id]) || 0));
+    el.onclick = () => startBaking(o);
+    kort.appendChild(el);
+  });
+  const stj = sumAv(d.stjerner);
+  spill.setScore(stj ? stj + (stj === 1 ? ' stjerne' : ' stjerner') : '');
+  const nick = spill.nick;
+  $('velgBoble').textContent = (nick ? 'Hei, ' + nick + '! ' : 'Hei! ') + 'Hva skal vi bake i dag?';
+}
+/* Litt pynt på kakene på oppskriftskortene. */
+const PYNT_KORT = [0, 1, 2, 3, 4, 5].map(i => { const v = i * Math.PI / 3; return { t: i % 2 ? 'krem' : 'jordbaer', x: Math.round(300 + 92 * Math.cos(v)), y: Math.round(215 + 92 * Math.sin(v)), r: 0, c: i }; }).concat([{ t: 'lys', x: 300, y: 225, r: 0, c: 0 }]);
+
+function tegnUgla() {
+  const klatt = 'u-ramme ' + ui.blob(spill.me && spill.me.id);   // samme fargeklatt som ellers i Uhu
+  ['meg', 'megBord'].forEach(id => { $(id).innerHTML = spill.owlSVG(); $(id).className = klatt; });
+}
+
+/* ===== Trykk, pause og oppstart ===== */
+brett.addEventListener('pointerdown', e => {
+  if (!trinn || pauset || !trinn.ned) return;
+  e.preventDefault(); lydPa(); trinn.ned(e, punkt(e));
+});
+brett.addEventListener('pointermove', e => { if (trinn && trinn.flytt && !pauset) trinn.flytt(e, punkt(e)); });
+function slipp(e) { if (trinn && trinn.opp) trinn.opp(e); }
+addEventListener('pointerup', slipp); addEventListener('pointercancel', slipp);
+/* Tastatur: mellomrom holder inne, kna og tar ut. */
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' || e.repeat || !trinn || pauset || document.querySelector('.u-ark-bak')) return;
+  e.preventDefault(); lydPa();
+  if (trinn.holdPa) trinn.holdPa(); else if (trinn.knapp && !trinn.flytt) trinn.knapp('tast');
+});
+addEventListener('keyup', e => { if (e.code === 'Space' && trinn && trinn.holdAv) trinn.holdAv(); });
+
+async function pause() {
+  if (pauset || !bake || $('kjokken').hidden) return;
+  pauset = true; hellAv();
+  if (trinn && trinn.holdAv) trinn.holdAv();
+  const svar = await ui.sheet({ title: 'Pause', closable: false,
+    actions: [{ id: 'fortsett', label: 'Fortsett', kind: 'bra' }, { id: 'annet', label: 'Velg noe annet', kind: 'papir' }] });
+  pauset = false; $('pauseKnapp').blur();
+  if (svar === 'annet') visVelg();
+}
+$('pauseKnapp').onclick = pause;
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('serverKnapp').onclick = server;
+$('toppKnapp').onclick = () => spill.showTop({ field: 'best', title: 'Beste bakere', unit: 'poeng' });
+
+$('velgMamma').innerHTML = mammaSVG();
+GJESTER.forEach(g => {
+  const el = ui.el('div', 'gjest'), boble = ui.el('span', 'u-boble u-boble--ned'), klatt = ui.el('span', 'u-ramme u-ramme--' + g.klatt);
+  boble.hidden = true; klatt.innerHTML = g.svg(); klatt.setAttribute('role', 'img'); klatt.setAttribute('aria-label', g.navn);
+  el.append(boble, klatt); $('gjester').appendChild(el);
+});
+tegnUgla(); visVelg();
+addEventListener('resize', mal);
+if (window.ResizeObserver) new ResizeObserver(mal).observe($('arbeid'));
+spill.ready.then(() => { tegnUgla(); if (!bake) visVelg(); });
+}
+/* ---------- SPILLET SLUTTER HER ---------- */
+</script>
+</body>
+</html>

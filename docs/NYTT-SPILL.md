@@ -49,7 +49,15 @@ Spillet står der allerede som `status:'soon'` hvis det er planlagt. Da endres b
 
 Legg spillet inn i `site/endringer.js` med versjon `1.0` og noen korte setninger om hva man gjør i spillet. Reglene står i [VERSJONER.md](VERSJONER.md). Skallet viser versjonen øverst i spillet av seg selv.
 
-## 6. Sjekkliste
+## 6. Lag en testversjon
+
+Et nytt spill prøves som testversjon før det legges i `main`. `verktoy/testversjon.py` lager spillet som én fil, med alt fra `kit/` lagt inn, tom `config.js` (demomodus) og en testugle som er valgt fra start. Filen legges ut som Claude-artefakt. Den snakker ikke med familiens database.
+
+```
+python3 verktoy/testversjon.py . <id> ut/<id>-test/index.html
+```
+
+## 7. Sjekkliste
 
 - Virker på iPad, stående og liggende
 - Alt som kan trykkes er minst 56 punkter høyt

@@ -31,6 +31,8 @@ Status: retningen er godkjent 2026-12-12. Forsiden og alle spillene er bygget p�
 | Mose | `--mose` | Start og riktig |
 | Bekk | `--bekk` | Det du står på akkurat nå |
 | Dus | `--dus` | Liten tekst på papir |
+| Kanel | `--kanel` | Gyllen skorpe, tre og kjøkkenbenk |
+| Sjokolade | `--sjokolade` | Sjokolade og mørk skorpe |
 
 Selve fargeverdiene står bare i `site/kit/tokens.css`. Blåbær på alle de lyse fargene, og Måne på Skumring, har kontrast på minst 4,5:1. Trenger et spill en ny farge, legges den i skrinet med et navn først.
 

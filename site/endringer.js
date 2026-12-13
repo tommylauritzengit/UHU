@@ -109,6 +109,15 @@
         'Blinkegulvet: trykk på rutene som lyser.',
         'Tre vanskelighetsgrader, stjerner og toppliste.'
       ] }
+    ],
+
+    baketid: [
+      { v: '1.0', date: '2026-12-13', title: 'Kjøkkenet åpner', items: [
+        'Bak boller, sjokoladekake, bløtkake og brød sammen med Mammaugla.',
+        'Mål opp ved å holde inne og slippe ved streken. Rør, kna i takt og la deigen heve.',
+        'Ta bakverket ut av ovnen når viseren er på det grønne, og pynt kakene som du vil.',
+        'Server til uglene ved bordet, og samle stjerner for hvert bakverk.'
+      ] }
     ]
   };
 })();
