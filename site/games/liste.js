@@ -19,9 +19,8 @@
     { id: 'stabletarn', title: 'Uglebarnas stabletårn', desc: 'Hjelp uglebarna å stable et tårn helt opp til månen, og vinn en t-skjorte til ugla di.', status: 'live', file: 'games/stabletarn/index.html', art: 'stack', tags: 'stable tårn klosser brikker barn måne' },
     { id: 'diskoparty', title: 'Tante Kajas diskoparty', desc: 'Dans med Tante Kaja i stua hennes. Treff pilene i takt, eller trykk på rutene som lyser.', status: 'live', file: 'games/diskoparty/index.html', art: 'disco', tags: 'disko dans musikk rytme tante kaja pil ruter gulv' },
     { id: 'baketid', title: 'Baketid med mamma', desc: 'Bak boller, brød, kaker, muffins og pepperkaker sammen med Mammaugla. Mål nøyaktig, og ta det ut av ovnen i tide.', status: 'live', file: 'games/baketid/index.html', art: 'bake', tags: 'bake baking kjøkken mamma boller kake bløtkake sjokoladekake gulrotkake muffins pepperkaker brød oppskrift ovn pynte' },
-    { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' },
-    /* Navnet ble bestemt 2026-12-13. Id-en kan byttes helt til spillet er 'live'. */
-    { id: 'blokkert', title: 'Blokkert', desc: 'To ugler, hvert sitt brett. Fyll hele rader med klosser, og send straffeklosser over til den andre.', status: 'soon', art: 'duel', tags: 'blokkert blokk klosser blokker kamp duell to mot hverandre rader straff' }
+    { id: 'blokkert', title: 'Blokkert', desc: 'Fyll hele rader med klosser. Spill alene, eller ta en kamp mot en annen ugle og send straffrader over.', status: 'live', file: 'games/blokkert/index.html', art: 'duel', tags: 'blokkert blokk klosser blokker kamp duell to mot hverandre rader straff' },
+    { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' }
   ];
 
   /* ---------- Tegningene på spillkortene ----------

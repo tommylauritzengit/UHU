@@ -87,6 +87,7 @@
     calc(var(--u-hjorne-liten) - var(--u-vingl)*.25) calc(var(--u-hjorne-liten) + var(--u-vingl)*.55)
     calc(var(--u-hjorne-liten) - var(--u-vingl)*.3) calc(var(--u-hjorne-liten) + var(--u-vingl)*.6);
   --u-klatt:58% 42% 55% 45% / 48% 56% 44% 52%;   /* formen rundt en ugle */
+  --u-klipp-rute:10px 7px 9px 6px / 7px 10px 6px 10px;   /* spillbrett med ruter: nesten rett, så ingen rute klippes bort */
 
   /* ---------- Skrift ---------- */
   --u-skrift-tittel:'Grandstander','Baloo 2','Arial Rounded MT Bold','Trebuchet MS',sans-serif;

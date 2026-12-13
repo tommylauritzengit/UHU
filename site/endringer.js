@@ -118,6 +118,15 @@
         'Ta bakverket ut av ovnen når viseren er på det grønne. Stikk ut pepperkaker, og pynt som du vil.',
         'Server til uglene ved bordet, og samle stjerner for hvert bakverk.'
       ] }
+    ],
+
+    blokkert: [
+      { v: '1.0', date: '2026-12-13', title: 'Blokkert er her', items: [
+        'Klosser faller ned på brettet. Fyll en hel rad, så forsvinner den.',
+        'Styr med knappene nederst: til siden, snu, treigt og fort.',
+        'Spill alene, eller trykk Kamp for å se hvem i familien som er inne, og utfordre dem.',
+        'I kamp sender du én straffrad til den andre for hver rad du fjerner. Den som får fullt brett, taper.'
+      ] }
     ]
   };
 })();
