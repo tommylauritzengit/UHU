@@ -37,7 +37,26 @@ Alle spill bygges på `site/uhu.js` (kjernen), `site/kit/spill.js` (spillskallet
 
 ## Lagring og nett
 
-`uhu.js` lagrer alltid først lokalt (`uhu-me`) og sender til databasen like etter. Er nettet borte, blir endringen liggende som ulagret og sendes neste gang. Når en ugle åpnes, hentes nyeste versjon fra databasen, med mindre enheten har endringer som ikke er sendt.
+`uhu.js` lagrer alltid først lokalt (`uhu-me`) og sender til databasen senest 0,7 sekunder etter. Er nettet borte, blir endringen liggende som ulagret og sendes neste gang. Når en ugle åpnes, hentes nyeste versjon fra databasen, og det enheten ikke har fått sendt, flettes inn.
+
+## Samme ugle på flere enheter
+
+En ugle kan være i bruk på to enheter samtidig, for eksempel når et barn spiller på telefonen til en voksen mens iPaden står på. Hver enhet sender hele ugla når den lagrer. Tre ting sørger for at den ene ikke skriver over den andre:
+
+1. **Databasen tar bare imot ugla hvis ingen andre har lagret siden enheten sist hentet den.** `uhu_sync_profile` får med tidspunktet enheten sist fikk (`p_base`). Stemmer det ikke, endres ingenting, og enheten får ugla slik den er i databasen.
+2. **Enheten fletter og prøver igjen.** `flett(mitt, deres, felles)` i `uhu.js` sammenligner med det enheten og databasen sist var enige om (`base`, lagret sammen med ugla i `uhu-me`). Har bare den ene endret noe, vinner den endringen. Har begge endret det samme, vinner det høyeste tallet, sant vinner over usant, lister med navn slås sammen, og for tekst vinner enheten som lagrer.
+3. **Et spill lagrer bare det det selv har endret.** `Uhu.game` husker hva spillet fikk utlevert, og `Uhu.saveGame` fletter spillets endringer inn i ugla. Et spill som jobber i en gammel kopi, kan derfor ikke sette en rekord ned igjen.
+
+Det betyr:
+
+- Rekorder, stjerner, gull og ting ugla eier går aldri ned fordi to enheter lagrer om hverandre.
+- Bruker ugla gull på én enhet, står det nye tallet. Gullet kommer ikke tilbake fra den andre enheten.
+- Tellere som begge enhetene øker samtidig (for eksempel antall runder), får det høyeste tallet, ikke summen. Tjener ugla gull på to enheter i samme øyeblikk, kan altså litt gull fra den ene mangle.
+- En side som hentes fram igjen med tilbake-knappen i nettleseren, lastes på nytt, så den ikke viser gamle tall.
+
+Flettingen testes med `node test/synk.test.js`, som lar to enheter spille som samme ugle mot en etterligning av databasen. Kjør den etter hver endring i lagringen i `uhu.js`.
+
+Bakgrunn: 13. desember 2026 ble en rekord på rundt 120 etasjer i stabletårnet skrevet over av en iPad som spilte som samme ugle og bare kjente den gamle rekorden på 66.
 
 ## Gaver
 

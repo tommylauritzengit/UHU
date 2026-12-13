@@ -433,8 +433,9 @@ function bom() {
 }
 async function ferdig(vedManen) {
   fase = 'ferdig'; $('pauseKnapp').hidden = true;
-  const rekord = hoyde > startBest;
   spill.data.best = Math.max(spill.data.best, hoyde);
+  /* Rekord bare hvis tårnet også slår det en annen enhet kan ha lagret på samme ugle mens runden gikk. */
+  const rekord = hoyde > startBest && hoyde >= spill.data.best;
   spill.data.rette = Math.max(spill.data.rette || 0, flestRette);
   spill.data.runder++;
   const svar = await spill.finish({

@@ -85,7 +85,7 @@ const demo={
  _check(d,a,id){const p=d.prof[id];if(!p||p.family!==String(a.p_code).toUpperCase())throw err('ukjent-profil');if(p.pin&&p.pin!==a.p_pin)throw err('feil-pin');return p},
  uhu_create_profile(a){const d=demoDB(),f=String(a.p_code).toUpperCase();if(!d.fam[f])throw err('ukjent-familie');if(Object.values(d.prof).filter(p=>p.family===f).length>=12)throw err('for-mange');const id=uuid();d.prof[id]={family:f,nick:String(a.p_nick).slice(0,16),pin:a.p_pin||null,data:a.p_data||{},updated:Date.now()};ls.set(LSK.demo,d);return id},
  uhu_get_profile(a){const d=demoDB(),p=demo._check(d,a,a.p_id);return{id:a.p_id,nick:p.nick,data:p.data,updated:p.updated}},
- uhu_save_profile(a){const d=demoDB(),p=demo._check(d,a,a.p_id);p.nick=String(a.p_nick).slice(0,16);p.data=a.p_data;p.updated=Date.now();ls.set(LSK.demo,d);return p.updated},
+ uhu_sync_profile(a){const d=demoDB(),p=demo._check(d,a,a.p_id);if(p.updated!==a.p_base)return{ok:false,nick:p.nick,data:p.data,updated:p.updated};p.nick=String(a.p_nick).slice(0,16);p.data=a.p_data;p.updated=Math.max(Date.now(),p.updated+1);ls.set(LSK.demo,d);return{ok:true,updated:p.updated}},
  uhu_send_gift(a){const d=demoDB();demo._check(d,a,a.p_from);const t=d.prof[a.p_to];if(!t||t.family!==String(a.p_code).toUpperCase())throw err('ukjent-mottaker');d.gifts.push({to:a.p_to,game:a.p_game,amount:a.p_amount,claimed:false});ls.set(LSK.demo,d)},
  uhu_claim_gifts(a){const d=demoDB();demo._check(d,a,a.p_id);let s=0;d.gifts.forEach(g=>{if(g.to===a.p_id&&g.game===a.p_game&&!g.claimed){g.claimed=true;s+=g.amount}});ls.set(LSK.demo,d);return s},
  uhu_delete_profile(a){const d=demoDB();demo._check(d,a,a.p_id);delete d.prof[a.p_id];ls.set(LSK.demo,d)}
@@ -93,7 +93,7 @@ const demo={
 
 async function rpc(fn,args){
  if(!cloud){await new Promise(r=>setTimeout(r,30));return demo[fn](args||{})}
- const r=await fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'apikey':cfg.anonKey,'Content-Type':'application/json'},/^eyJ/.test(cfg.anonKey)?{'Authorization':'Bearer '+cfg.anonKey}:{}),body:JSON.stringify(args||{})});
+ const r=await fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'apikey':cfg.anonKey,'Content-Type':'application/json'},/^eyJ/.test(cfg.anonKey)?{'Authorization':'Bearer '+cfg.anonKey}:{}),body:JSON.stringify(args||{}),keepalive:true});
  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
  if(!r.ok){const m=(j&&(j.message||j.hint))||('http-'+r.status);const known=['feil-pin','ukjent-profil','ukjent-familie','for-mange','pin-format','ukjent-mottaker','for-stor'].find(k=>String(m).includes(k));throw err(known||'nett')}
  return j}
@@ -101,8 +101,39 @@ async function rpc(fn,args){
 /* ---------- økt og egen profil ---------- */
 const sess=()=>ls.get(LSK.sess)||{};
 function setSess(s){ls.set(LSK.sess,s)}
+
+/* ---------- fletting: samme ugle på flere enheter ----------
+   En ugle kan være i bruk på to enheter samtidig. Hver enhet sender hele ugla når den lagrer,
+   så uten fletting ville den som lagret sist, skrive over alt den andre hadde gjort.
+   flett(mitt, deres, felles) sammenligner med det begge sist var enige om (felles):
+   - Har bare den ene endret noe, vinner den endringen.
+   - Har begge endret det samme: høyeste tall vinner, sant vinner over usant, lister med navn
+     slås sammen, og for tekst vinner mitt. Rekorder, gull og ting ugla eier går derfor aldri ned.
+   Uten felles (ukjent utgangspunkt) brukes bare reglene for «begge har endret». */
+const kopi=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+const erObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+function lik(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>lik(v,b[i]));
+ const ka=Object.keys(a).filter(k=>a[k]!==undefined),kb=Object.keys(b).filter(k=>b[k]!==undefined);return ka.length===kb.length&&ka.every(k=>lik(a[k],b[k]))}
+function flett(m,t,b){
+ if(lik(m,t))return kopi(m);
+ if(b!==undefined){if(lik(m,b))return kopi(t);if(lik(t,b))return kopi(m)}
+ if(m===undefined)return kopi(t);if(t===undefined)return kopi(m);
+ if(erObj(m)&&erObj(t)){const ut={};new Set([...Object.keys(t),...Object.keys(m)]).forEach(k=>{const v=flett(m[k],t[k],erObj(b)?b[k]:undefined);if(v!==undefined)ut[k]=v});return ut}
+ if(Array.isArray(m)&&Array.isArray(t)){const navn=a=>a.every(v=>typeof v==='string');
+  if(navn(m)&&navn(t))return[...new Set([...t,...m])];
+  if(m.length===t.length)return m.map((v,i)=>{const r=flett(v,t[i],Array.isArray(b)?b[i]:undefined);return r===undefined?null:r});
+  return kopi(m)}
+ if(typeof m==='number'&&typeof t==='number')return Math.max(m,t);
+ if(typeof m==='boolean'&&typeof t==='boolean')return m||t;
+ return kopi(m)}
+
 let me=ls.get(LSK.me);
 if(me&&me.id!==sess().pid)me=null;
+/* base: ugla slik databasen hadde den sist denne enheten snakket med den. */
+if(me&&!me.base&&!me.dirty)me.base={nick:me.nick,data:kopi(me.data)};
+/* Det hvert spill på denne siden sist fikk utlevert eller lagret. Se game og saveGame. */
+const sett={},settPub={};
 const listeners=[];
 function emit(){listeners.forEach(f=>{try{f(me)}catch(e){}})}
 function freshData(look){return{look:cleanLook(look),owned:startOwned(),games:{},pub:{}}}
@@ -111,14 +142,36 @@ function normData(d){d=d&&typeof d==='object'?d:{};const owned={};ORDER.forEach(
 
 let pushTimer=null,pushing=Promise.resolve();
 function cacheMe(dirty){if(!me)return;if(dirty)me.dirty=true;ls.set(LSK.me,me)}
-function schedulePush(){clearTimeout(pushTimer);pushTimer=setTimeout(push,700)}
-function push(){if(!me||!me.dirty)return pushing;const s=sess(),snap=JSON.parse(JSON.stringify(me));
- pushing=pushing.then(()=>rpc('uhu_save_profile',{p_code:s.family,p_id:snap.id,p_pin:s.pin||null,p_nick:snap.nick,p_data:snap.data})).then(t=>{if(me&&me.id===snap.id&&JSON.stringify(me.data)===JSON.stringify(snap.data)&&me.nick===snap.nick){me.dirty=false;me.updated=+t||Date.now();cacheMe(false)}Uhu.online=true}).catch(e=>{Uhu.online=false;Uhu.lastError=e.code});return pushing}
+/* Sendes senest 0,7 sekunder etter første endring, også når det kommer nye endringer hele tiden. */
+function schedulePush(){if(!pushTimer)pushTimer=setTimeout(push,700)}
+function push(){clearTimeout(pushTimer);pushTimer=null;if(!me||!me.dirty)return pushing;
+ /* Ugla og økten hentes nå, så sendingen går selv om man bytter ugle rett etterpå. */
+ const u=me,s=sess();
+ pushing=pushing.then(()=>send(u,s)).then(()=>{Uhu.online=true},e=>{Uhu.online=false;Uhu.lastError=e.code});return pushing}
+/* Databasen tar bare imot ugla hvis ingen andre har lagret siden denne enheten sist hentet den.
+   Har noen det, svarer den med sin utgave. Da flettes de to, og enheten prøver igjen. */
+async function send(u,s){
+ for(let i=0;i<4&&u.dirty;i++){
+  const snap=kopi({nick:u.nick,data:u.data});
+  const r=await rpc('uhu_sync_profile',{p_code:s.family,p_id:u.id,p_pin:s.pin||null,p_nick:snap.nick,p_data:snap.data,p_base:+u.updated||0});
+  if(r&&r.ok){u.base=snap;u.updated=+r.updated||0;u.dirty=!(lik(u.data,snap.data)&&u.nick===snap.nick);if(me===u)cacheMe(false);return}
+  if(!r||!r.data)throw err('nett');
+  taInn(u,r);if(me===u){cacheMe(false);emit()}}}
+/* Tar inn ugla slik databasen har den. Det denne enheten har endret og ikke fått sendt, beholdes. */
+function taInn(u,r){const deres=normData(kopi(r.data)),dnick=String(r.nick||'').slice(0,16),b=u.base;
+ u.data=normData(flett(u.data,deres,b?b.data:undefined));
+ if(!b||u.nick===b.nick)u.nick=dnick;
+ u.base={nick:dnick,data:kopi(deres)};u.updated=+r.updated||0;
+ u.dirty=!(lik(u.data,deres)&&u.nick===dnick)}
 window.addEventListener('pagehide',()=>{if(me&&me.dirty)push()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&me&&me.dirty)push()});
+window.addEventListener('online',()=>{if(me&&me.dirty)push()});
+/* En side som hentes fram igjen med tilbake-knappen, husker ugla slik den var da siden ble forlatt.
+   Den lastes på nytt, så den ikke viser eller lagrer gamle tall. */
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 const Uhu={
- CAT,ORDER,DEFAULT_LOOK,owlSVG,owlWings,cleanLook,startOwned,
+ CAT,ORDER,DEFAULT_LOOK,owlSVG,owlWings,cleanLook,startOwned,flett,
  cloud,online:null,lastError:null,
  hubUrl:null,
  family(){return sess().family||null},
@@ -126,19 +179,34 @@ const Uhu={
  async joinFamily(code){code=String(code||'').toUpperCase().replace(/[^0-9A-F]/g,'');if(code.length!==12)return false;const c=code.slice(0,4)+'-'+code.slice(4,8)+'-'+code.slice(8);const ok=await rpc('uhu_family_exists',{p_code:c});if(ok)setSess({family:c});return ok},
  leaveFamily(){ls.del(LSK.sess);ls.del(LSK.me);me=null;emit()},
  async listProfiles(){const f=Uhu.family();if(!f)return[];const l=await rpc('uhu_list_profiles',{p_code:f});return (l||[]).map(p=>({id:p.id,nick:String(p.nick||'').slice(0,16),look:cleanLook(p.look),has_pin:!!p.has_pin,pub:p.pub&&typeof p.pub==='object'?p.pub:{}}))},
- async createProfile(nick,pin,look){const f=Uhu.family();const data=freshData(look);const id=await rpc('uhu_create_profile',{p_code:f,p_nick:nick,p_pin:pin||null,p_data:data});setSess({family:f,pid:id,pin:pin||null});me={id,nick,data,updated:Date.now(),dirty:false};cacheMe(false);emit();return me},
- async login(id,pin){const f=Uhu.family();const r=await rpc('uhu_get_profile',{p_code:f,p_id:id,p_pin:pin||null});setSess({family:f,pid:id,pin:pin||null});me={id,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};cacheMe(false);emit();return me},
+ async createProfile(nick,pin,look){const f=Uhu.family();const data=freshData(look);const id=await rpc('uhu_create_profile',{p_code:f,p_nick:nick,p_pin:pin||null,p_data:data});setSess({family:f,pid:id,pin:pin||null});me={id,nick,data,updated:0,dirty:false,base:{nick,data:kopi(data)}};cacheMe(false);emit();return me},
+ async login(id,pin){const f=Uhu.family();const r=await rpc('uhu_get_profile',{p_code:f,p_id:id,p_pin:pin||null});setSess({family:f,pid:id,pin:pin||null});me={id,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};me.base={nick:me.nick,data:kopi(me.data)};cacheMe(false);emit();return me},
  logout(){const f=Uhu.family();if(me&&me.dirty)push();setSess({family:f});ls.del(LSK.me);me=null;emit()},
  me(){return me},
- /* hent nyeste versjon fra databasen; lokale endringer som ikke er sendt, vinner */
+ /* Hent nyeste versjon fra databasen. Det denne enheten har endret og ikke fått sendt, flettes inn og sendes. */
  async refresh(){const s=sess();if(!s.pid)return null;try{const r=await rpc('uhu_get_profile',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null});Uhu.online=true;
-   if(me&&me.dirty){await push();return me}
-   me={id:s.pid,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};cacheMe(false);emit();return me}
+   if(me&&me.id===s.pid){
+    /* Et svar som er eldre enn det enheten allerede har, kom fram for sent og brukes ikke. */
+    if((+r.updated||0)>=(+me.updated||0)||!me.base){taInn(me,r);cacheMe(false);emit()}
+    if(me.dirty)await push();return me}
+   me={id:s.pid,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};me.base={nick:me.nick,data:kopi(me.data)};cacheMe(false);emit();return me}
   catch(e){Uhu.online=false;if(e.code==='feil-pin'||e.code==='ukjent-profil'){Uhu.logout();return null}if(me)me.data=normData(me.data);return me}},
  save(changes){if(!me)return;if(changes){if('nick'in changes)me.nick=String(changes.nick).slice(0,16);if(changes.look)me.data.look=cleanLook(changes.look)}me.data=normData(me.data);cacheMe(true);schedulePush();emit()},
- game(id){if(!me)return null;return me.data.games[id]||null},
- saveGame(id,data,pub){if(!me)return;me.data.games[id]=data;if(pub)me.data.pub[id]=pub;cacheMe(true);schedulePush()},
- flush(){clearTimeout(pushTimer);return push()},
+ /* Spillets lagrede data, som en kopi spillet kan jobbe i. Gir null hvis ugla ikke har spilt og std mangler.
+    std:    standardverdier for felt som mangler.
+    arbeid: kopien spillet jobber i nå. Det spillet har endret der og ikke lagret, blir med videre. */
+ game(id,std,arbeid){if(!me)return null;const t=me.data.games[id];settPub[id]=kopi(me.data.pub[id]);
+  if(t===undefined&&!std){sett[id]=undefined;return null}
+  const full=Object.assign(kopi(std)||{},kopi(t)||{});
+  const ut=arbeid&&sett[id]?flett(arbeid,full,sett[id]):full;
+  sett[id]=kopi(full);return ut},
+ /* Lagrer det spillet har endret siden det sist hentet eller lagret. Har en annen enhet lagret noe
+    annet i mellomtiden (for eksempel en høyere rekord), blir det stående. */
+ saveGame(id,data,pub){if(!me)return;
+  me.data.games[id]=flett(kopi(data),me.data.games[id],sett[id]);sett[id]=kopi(data);
+  if(pub){me.data.pub[id]=flett(kopi(pub),me.data.pub[id],settPub[id]);settPub[id]=kopi(pub)}
+  cacheMe(true);schedulePush()},
+ flush(){return push()},
  async sendGift(to,game,amount){const s=sess();await rpc('uhu_send_gift',{p_code:s.family,p_from:s.pid,p_pin:s.pin||null,p_to:to,p_game:game,p_amount:amount})},
  async claimGifts(game){const s=sess();if(!s.pid)return 0;try{return +(await rpc('uhu_claim_gifts',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:game}))||0}catch(e){return 0}},
  async deleteMe(){const s=sess();await rpc('uhu_delete_profile',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null});setSess({family:s.family});ls.del(LSK.me);me=null;emit()},

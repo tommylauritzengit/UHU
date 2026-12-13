@@ -21,6 +21,11 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.7', date: '2026-12-13', title: 'Rekorder som ikke forsvinner', items: [
+        'Spiller du som samme ugle på to iPader eller telefoner samtidig, tar Uhu nå vare på rekordene fra begge.',
+        'Før kunne den ene skrive over rekorden fra den andre.',
+        'Topplista viser hele navnet til uglene, også på telefon.'
+      ] },
       { v: '2.6', date: '2026-12-12', title: 'Lyd selv på stille', items: [
         'Lyden i spillene høres nå selv om iPaden eller telefonen står på stille.',
         'Bruk volumknappene for å skru lyden opp eller ned.',

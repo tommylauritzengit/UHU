@@ -51,13 +51,14 @@ const spill = Uhu.startGame({
 2. Lager topplinjen med tilbakeknapp, tittel, poeng og ugla som spiller.
 3. Henter spillets lagrede data og fyller inn `defaults` for det som mangler.
 4. Henter nyeste versjon av ugla fra databasen, i tilfelle en annen iPad har spilt.
+5. Holder `spill.data` oppdatert hvis en annen enhet lagrer noe på samme ugle mens spillet er åpent.
 
 ## Det spillet får
 
 | Kall | Hva det gjør |
 |---|---|
-| `spill.data` | Spillets lagrede data for ugla. Endre verdiene rett i objektet |
-| `spill.save()` | Lagrer `spill.data`, og `pub` til topplista. Lagrer lokalt med en gang og sender til databasen like etter |
+| `spill.data` | Spillets lagrede data for ugla. Endre verdiene rett i objektet, og kall `spill.save()` med en gang. Innholdet kan bli byttet ut når en annen enhet har lagret, så les fra `spill.data` hver gang i stedet for å ta vare på deler av det |
+| `spill.save()` | Lagrer det spillet har endret i `spill.data`, og `pub` til topplista. Lagrer lokalt med en gang og sender til databasen like etter. Det en annen enhet har lagret i mellomtiden, blir stående |
 | `spill.ready` | En Promise som er klar når nyeste data er hentet. Vent på den før første runde hvis spillet avhenger av lagret fremgang |
 | `spill.me`, `spill.nick`, `spill.look` | Ugla som spiller |
 | `spill.owlSVG()` | Ugla som SVG-tekst, til å sette inn på siden |
@@ -122,6 +123,7 @@ function pling() {
 9. **Ingenting hentes fra andre nettsteder.** Skrifter og kode ligger i repoet. Det eneste Uhu snakker med, er sin egen database.
 10. **Spillet går etter klokka.** All bevegelse og all tidtaking går gjennom `Uhu.loop` eller lydklokka. Ingen spill teller bilder. Se «Fart og lyd».
 11. **Lyden går gjennom `Uhu.audio()`** og spiller selv om enheten står på stille. Se «Fart og lyd».
+12. **Samme ugle kan spille på to enheter samtidig.** Rammeverket fletter det de lagrer. Når begge har endret det samme tallet, vinner det høyeste. Lagre derfor rekorder slik at høyest er best. Skal lavest være best (for eksempel en tid), må flettingen i `uhu.js` utvides først. Se «Samme ugle på flere enheter» i [ARKITEKTUR.md](ARKITEKTUR.md).
 
 ## Vise spillet på forsiden
 

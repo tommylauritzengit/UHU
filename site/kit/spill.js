@@ -290,8 +290,19 @@
     if (!opts || !opts.id) throw new Error('Uhu.startGame trenger en id');
     const id = opts.id;
     const defaults = opts.defaults || {};
-    const fresh = function () { return Object.assign(JSON.parse(JSON.stringify(defaults)), Uhu.game(id) || {}); };
-    const data = fresh();
+    /* data er kopien spillet jobber i. hentInn fyller den med det som er lagret på ugla.
+       Kalles igjen når ugla er hentet fra databasen, eller en annen enhet har lagret noe nytt:
+       da kommer det nye inn, og det spillet selv har endret og ikke lagret ennå, blir stående. */
+    const data = {};
+    let hentet = false;
+    function hentInn() {
+      const ny = Uhu.game(id, defaults, hentet ? data : null) || JSON.parse(JSON.stringify(defaults));
+      Object.keys(data).forEach(function (k) { delete data[k]; });
+      Object.assign(data, ny);
+      hentet = true;
+    }
+    hentInn();
+    Uhu.onChange(function (me) { if (me) hentInn(); });
     let scoreChip = null;
 
     /* Ingen ugle valgt: tilbake til forsiden. Spillet får likevel et objekt, så ingenting krasjer på veien ut. */
@@ -357,7 +368,8 @@
         const list = el('ol', 'u-toppliste');
         list.appendChild(el('li', null, 'Henter uglene …'));
         const done = ui.sheet({ title: t.title || 'Toppliste', body: list, closable: true, tape: 'bekk', actions: [{ id: 'ok', label: 'Lukk', kind: 'papir' }] });
-        Uhu.listProfiles().then(function (all) {
+        /* Egne tall som ikke er sendt ennå, sendes først, så lista er riktig. */
+        Promise.resolve(Uhu.flush()).then(function () { return Uhu.listProfiles(); }).then(function (all) {
           const rows = all.map(function (p) { return { p: p, v: p.pub && p.pub[id] ? p.pub[id][field] : null }; })
             .filter(function (r) { return typeof r.v === 'number'; })
             .sort(function (a, b) { return t.low ? a.v - b.v : b.v - a.v; });
@@ -369,7 +381,10 @@
             li.appendChild(el('span', 'u-toppliste__plass', String(i + 1)));
             li.appendChild(owlFrame(r.p.look, 'u-ramme--liten ' + blob(r.p.id)));
             li.appendChild(el('span', 'u-toppliste__navn', r.p.nick));
-            li.appendChild(el('span', 'u-toppliste__tall', r.v + (t.unit ? ' ' + t.unit : '')));
+            const tall = el('span', 'u-toppliste__tall');
+            tall.appendChild(el('b', null, String(r.v)));
+            if (t.unit) tall.appendChild(el('span', 'u-toppliste__enhet', t.unit));
+            li.appendChild(tall);
             list.appendChild(li);
           });
         }).catch(function () { list.textContent = ''; list.appendChild(el('li', null, 'Får ikke hentet topplista nå. Prøv igjen om litt.')); });
@@ -434,8 +449,7 @@
     /* Hent nyeste versjon av ugla. Har en annen iPad spilt siden sist, kommer det med her. */
     game.ready = !hasOwl ? new Promise(function () {}) : Uhu.refresh().then(function (me) {
       if (!me) { location.replace(HUB); return new Promise(function () {}); }
-      Object.keys(data).forEach(function (k) { delete data[k]; });
-      Object.assign(data, fresh());
+      hentInn();
       return game;
     });
     return game;

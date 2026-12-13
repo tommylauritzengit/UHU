@@ -319,9 +319,20 @@ button,input{font:inherit;color:inherit}
 }
 .u-toppliste li:nth-child(1){background:var(--eggeplomme)}
 .u-toppliste li.meg{outline:4px solid var(--u-fokus);outline-offset:2px}
-.u-toppliste__plass{width:1.4em;text-align:center;font-size:var(--u-t-xl)}
-.u-toppliste__navn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.u-toppliste__tall{font-variant-numeric:tabular-nums}
+.u-toppliste__plass{flex:none;width:1.4em;text-align:center;font-size:var(--u-t-xl)}
+.u-toppliste li>.u-ramme{flex:none}
+/* Navnet skal alltid kunne leses helt ut. Er det trangt, går det over to linjer. */
+.u-toppliste__navn{flex:1;min-width:0;overflow-wrap:anywhere}
+.u-toppliste__tall{flex:none;display:flex;align-items:baseline;gap:.3em;font-variant-numeric:tabular-nums}
+.u-toppliste__enhet{font-size:var(--u-t-s)}
+/* Smal skjerm: enheten står under tallet, og alt er litt tettere, så navnet får plassen. */
+@media (max-width:520px){
+  .u-toppliste li{gap:var(--u-luft-2);padding:var(--u-luft-2)}
+  .u-toppliste__plass{width:1.1em;font-size:var(--u-t-l)}
+  .u-toppliste__navn{font-size:var(--u-t-m)}
+  .u-toppliste__tall{flex-direction:column;align-items:flex-end;gap:0}
+  .u-toppliste__enhet{font-size:var(--u-t-xs)}
+}
 
 /* ---------- Hva er nytt: lista over versjoner ---------- */
 .u-nytt{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:var(--u-luft-3);text-align:left}
