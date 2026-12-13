@@ -111,7 +111,53 @@ function pling() {
 - Når siden legges bort, stopper `Uhu.audio` lyden. Den starter igjen ved neste trykk som kaller `Uhu.audio()`.
 - Safari eldre enn 16.4 kan ikke overstyre stillebryteren. Der følger lyden bryteren.
 
+## Duell: to ugler mot hverandre
+
+Et spill for to i familien bygger ikke lobby, utfordring, resultat og stige selv. Det kommer fra `Uhu.duell` i `site/kit/duell.js`, som lastes etter `spill.js` og `sanntid.js`. Blokkert er eksempelet.
+
+```js
+const duell = Uhu.duell({
+  spill,                                   // det Uhu.startGame ga
+  lobby: document.getElementById('lobby'), // her tegner rammeverket lobbyen og stigen
+  tittel: { navn: 'Klossmajor', bestemt: 'Klossmajoren', felt: 'major',
+            ting: { plass: 'tittel', id: 'major', merke: 'Majorlue!', tekst: 'Majorlua er din …' } },
+  tekst: { vant: nick => 'Brettet til ' + nick + ' ble fullt.', tapte: 'Brettet ditt ble fullt.' },
+  tilLobby() { … },      // vis skjermen der lobbyen ligger
+  start(mot) { … },      // kampen begynner. mot = { key, nick, look }
+  stopp() { … },         // kampen er slutt uten at jeg tapte selv: stans spillet
+  endret() { … },        // stigen eller ugla er endret: tegn menyen på nytt
+  lyd(navn) { … },       // 'utfordret', 'seier' eller 'tap'
+  pa: { straff(d) { … } }   // spillets egne meldinger fra motstanderen
+});
+```
+
+| Spillet kaller | Hva som skjer |
+|---|---|
+| `duell.apne()` | Åpner lobbyen. Først da blir ugla synlig for de andre |
+| `duell.lukk()` | Går ut av lobbyen. Ugla blir usynlig igjen |
+| `duell.send('straff', { n: 2 })` | Sender til motstanderen i kampen som pågår |
+| `duell.tapte()` | Jeg tapte: motstanderen får vite det, tapet meldes til stigen, og resultatet vises |
+| `duell.iKamp()` | `true` mens en kamp pågår |
+| `duell.utfordretAv()` | `{ nick, igjen, dager }` hvis noen har utfordret ugla om tittelen, ellers `null` |
+| `duell.hentStige()` | Henter stigen på nytt. Kall den når spillet åpnes, så ugla får vite om tittelen har byttet eier |
+
+Det rammeverket gjør selv:
+
+- Lobbyen med «Hvem er her?», utfordring med ja og nei, og beskjed når den andre ikke svarer.
+- Resultatet for begge, og «Ny kamp» tilbake til lobbyen. Den som går ut midt i en kamp, taper. Blir kontakten borte, stopper kampen uten vinner.
+- Stigen for spillet (spillets `id`), tittelen til den øverste, utfordring med 7 dagers frist, og tingen som følger tittelen.
+- Meldingene i `pa` kommer bare fram hvis de er fra motstanderen i kampen som pågår. Innholdet må spillet fortsatt sjekke selv.
+
+Det spillet må huske:
+
+- `defaults` må ha feltet som står i `tittel.felt`, med `false` som standard. Der husker ugla om den hadde tittelen sist.
+- Hver enhet kjører sitt eget spill. Send bare hendelser, og ikke oftere enn noen ganger i sekundet.
+- Den som taper, er den som sier fra (`duell.tapte()`). Et spill der begge kan mene at de vant, må avgjøres slik at nøyaktig én enhet taper.
+
 ## To enheter samtidig: sanntid
+
+`Uhu.duell` bygger på `Uhu.sanntid`. Spill som bare skal ha lobby og kamp, trenger ikke å bruke `Uhu.sanntid` direkte.
+
 
 Spill der to ugler spiller mot hverandre, bruker `Uhu.sanntid` fra `site/kit/sanntid.js`. Filen lastes etter `spill.js`, bare i spill som trenger den. Blokkert er eksempelet.
 

@@ -314,6 +314,14 @@ button,input{font:inherit;color:inherit}
 .u-styreknapp--lyng{--_bg:var(--lyng)}
 .u-styreknapp--bekk{--_bg:var(--bekk)}
 
+/* ---------- Lobby: hvem er inne, og stigen (tegnes av kit/duell.js) ---------- */
+.u-lobby{display:flex;flex-direction:column;gap:var(--u-luft-5);width:100%;max-width:520px;text-align:left}
+.u-lobby .u-kort{display:flex;flex-direction:column;gap:var(--u-luft-3)}
+.u-lobby h2{margin:0}
+.u-lobby__knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center}
+.u-lobby__knapper:empty{display:none}
+.u-lobby .u-toppliste .u-lapp{margin-left:var(--u-luft-2)}
+
 /* ---------- Brett: papirarket et spill med ruter tegnes på ---------- */
 .u-brett{
   position:relative; flex:none; overflow:hidden; line-height:0;

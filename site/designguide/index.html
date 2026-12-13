@@ -367,6 +367,26 @@
   </div>
 
   <div class="kloss">
+    <h3>Lobby og stige</h3>
+    <span class="kode">.u-lobby, tegnet av Uhu.duell</span>
+    <div class="u-lobby">
+      <div class="u-kort">
+        <h2>Hvem er her?</h2>
+        <p>Trykk Utfordre for å spille mot noen.</p>
+        <div class="u-liste"><div class="u-rad"><span class="u-rad__bilde" id="lobbyEksUgle"></span><span class="u-rad__tekst"><b>Pip</b><span>Klar til kamp</span></span><button class="u-knapp" type="button">Utfordre</button></div></div>
+        <p class="u-smatt">Bare familien ser hvem som er her, og bare mens de er her. Ingenting lagres.</p>
+      </div>
+      <div class="u-kort u-kort--b">
+        <h2>Stigen</h2>
+        <p>Slå en som står over deg, så tar du plassen. Den øverste er Klossmajor.</p>
+        <ol class="u-toppliste"><li><span class="u-toppliste__plass">1</span><span class="u-toppliste__navn">Pip<span class="u-lapp">Klossmajor</span></span><span class="u-toppliste__tall">3<span class="u-toppliste__enhet">seire</span></span></li><li class="meg"><span class="u-toppliste__plass">2</span><span class="u-toppliste__navn">Ugla di</span><span class="u-toppliste__tall">1<span class="u-toppliste__enhet">seier</span></span></li></ol>
+        <div class="u-lobby__knapper"><button class="u-knapp u-knapp--lyng" type="button">Utfordre Klossmajoren</button></div>
+      </div>
+    </div>
+    <p class="forklar" style="margin-top:var(--u-luft-4)">Til spill der to i familien spiller mot hverandre. Rammeverket tegner begge kortene selv, så de er like i alle spill. Det øverste viser hvem som er inne akkurat nå. Det nederste er stigen, der den øverste har tittelen. Blokkert bruker dem.</p>
+  </div>
+
+  <div class="kloss">
     <h3>Ark, teip og klippelinje</h3>
     <span class="kode">.u-ark, .u-teip og .u-klippelinje</span>
     <div class="rad">
@@ -576,6 +596,7 @@ $('kopier').onclick=()=>{const L=linjer();if(!L.length){Uhu.ui.say('Du har ikke 
 $('justerKnapp').onclick=()=>{const p=$('juster');p.hidden=!p.hidden;$('justerKnapp').setAttribute('aria-expanded',String(!p.hidden));$('justerKnapp').textContent=p.hidden?'Juster':'Lukk'};
 bruk();
 })();
+{const u=document.getElementById('lobbyEksUgle');if(u)u.innerHTML=Uhu.owlSVG(Uhu.DEFAULT_LOOK)}
 </script>
 </body>
 </html>
