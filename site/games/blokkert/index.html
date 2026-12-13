@@ -23,6 +23,7 @@ html,body{overscroll-behavior:none}
 .knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center}
 .lobby .u-kort{width:100%;max-width:520px;text-align:left;display:flex;flex-direction:column;gap:var(--u-luft-3)}
 .lobby h2{margin:0}
+.lobby .u-toppliste .u-lapp{margin-left:var(--u-luft-2)}
 
 .bane{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:var(--u-luft-3);
   padding:0 max(var(--u-luft-4),env(safe-area-inset-right)) max(var(--u-luft-3),env(safe-area-inset-bottom)) max(var(--u-luft-4),env(safe-area-inset-left))}
@@ -50,7 +51,7 @@ html,body{overscroll-behavior:none}
   <div class="skjerm" id="meny">
     <div class="u-snakk">
       <span class="u-ramme u-ramme--stor u-ramme--bekk" id="menyUgle"></span>
-      <p class="u-boble">Fyll hele rader med klosser, så forsvinner de. Vil du spille alene eller mot noen?</p>
+      <p class="u-boble" id="menyBoble">Fyll hele rader med klosser, så forsvinner de. Vil du spille alene eller mot noen?</p>
     </div>
     <div class="knapper">
       <button class="u-knapp u-knapp--stor u-knapp--bra" id="aleneKnapp" type="button">Spill alene</button>
@@ -67,6 +68,12 @@ html,body{overscroll-behavior:none}
       <p id="lobbyTekst">Kobler til …</p>
       <div class="u-liste" id="inneListe"></div>
       <p class="u-smatt">Bare familien ser hvem som er her, og bare mens de er her. Ingenting lagres.</p>
+    </div>
+    <div class="u-kort u-kort--b" id="stigeKort" hidden>
+      <h2>Stigen</h2>
+      <p id="stigeTekst"></p>
+      <ol class="u-toppliste" id="stigeListe"></ol>
+      <div class="knapper" id="stigeKnapper"></div>
     </div>
     <div class="knapper">
       <button class="u-knapp u-knapp--papir" id="lobbyTilbake" type="button">Tilbake</button>
@@ -110,7 +117,7 @@ html,body{overscroll-behavior:none}
 const spill = Uhu.startGame({
   id: 'blokkert',                       // navnet spillet lagres under. Endres aldri etter at noen har spilt
   title: 'Blokkert',
-  defaults: { best: 0, runder: 0 },     // best = flest rader i ett spill alene
+  defaults: { best: 0, runder: 0, major: false },   // best = flest rader i ett spill alene. major = var Klossmajor sist ugla så stigen
   pub: d => ({ best: d.best })
 });
 
@@ -415,9 +422,10 @@ function apneLobby() {
       const n = Math.max(1, Math.min(4, d.n | 0)), hull = Math.max(0, Math.min(KOL - 1, d.hull | 0));
       ventende.push({ n, hull });
     });
+    rom.on('stige', () => { if (tilstand === 'lobby') hentStige(); });
     rom.on('tapt', d => { if (kamp && !kamp.ferdig && d.k === kamp.k && d.til === megKey()) { tilstand = 'slutt'; brikke = null; slipp(); skitten = true; kamp.gikk = d.ut === true; kampSlutt(true); } });
   }
-  visMeg(); tegnLobby();
+  visMeg(); tegnLobby(); hentStige();
 }
 function lukkLobby() { if (rom) { rom.lukk(); rom = null; } inne = []; tilMeny(); }
 function tegnLobby() {
@@ -504,6 +512,7 @@ function kampSlutt(vant, avbrutt) {
   kamp.ferdig = true; clearTimeout(borteTid); borteTid = null;
   const p = kamp.p;
   if (!vant && !avbrutt && rom) { sendBrett0(); rom.send('tapt', { k: kamp.k, fra: megKey(), til: p.key }); }
+  if (!vant && !avbrutt) meldTap(p.key);
   if (avbrutt) lyd('tap'); else if (vant) { lyd('seier'); Uhu.ui.confetti(); } else lyd('tap');
   Uhu.ui.sheet({
     title: avbrutt ? 'Kampen stoppet' : vant ? 'Du vant!' : p.nick + ' vant',
@@ -535,11 +544,70 @@ function sjekkMotstander() {
   }, 8000);
 }
 /* Den som går ut midt i en kamp, har tapt. */
-window.addEventListener('pagehide', () => { if (kamp && !kamp.ferdig && rom) rom.send('tapt', { k: kamp.k, fra: megKey(), til: kamp.p.key, ut: true }); });
+window.addEventListener('pagehide', () => { if (kamp && !kamp.ferdig && rom) { kamp.ferdig = true; rom.send('tapt', { k: kamp.k, fra: megKey(), til: kamp.p.key, ut: true }); meldTap(kamp.p.key); } });
+
+/* ---------- Stigen: topplista i kamp ----------
+   Den som står øverst, er Klossmajor. Reglene ligger i databasen (supabase/004-stige.sql):
+   taperen melder tapet, vinneren tar plassen til en som står over, og den som står rett under
+   Klossmajoren, kan utfordre med 7 dagers frist. Bare stillingen lagres.
+   Er databasen ikke oppdatert ennå, vises ingen stige, og spillet virker som før. */
+const SPILL = 'blokkert';
+let stige = null, ugler = {};
+const dager = n => n === 1 ? '1 dag' : n + ' dager';
+const navn = id => (ugler[id] ? ugler[id].nick : 'En ugle');
+function meldTap(vinner) {
+  Uhu.meldTap(SPILL, vinner).then(s => { stige = s; if (rom) rom.send('stige', {}); }).catch(() => { /* kampen blir ikke telt */ });
+}
+function hentStige() {
+  return Promise.all([Uhu.stige(SPILL), Uhu.listProfiles()]).then(([s, liste]) => {
+    ugler = {}; liste.forEach(u => { ugler[u.id] = u; });
+    stige = s; s.liste = s.liste.filter(x => ugler[x.id]);
+    const major = s.liste[0] ? s.liste[0].id : null;
+    /* Si fra når tittelen har byttet eier siden sist, også om det skjedde mens ugla var borte. */
+    const erMajor = major === megKey();
+    if (erMajor && !spill.data.major) { Uhu.ui.confetti(); Uhu.ui.say('Du er Klossmajor!', { ms: 3600 }); }
+    else if (!erMajor && spill.data.major && major) Uhu.ui.say(navn(major) + ' er ny Klossmajor.', { look: Uhu.cleanLook(ugler[major].look), ms: 3600 });
+    if (spill.data.major !== erMajor) { spill.data.major = erMajor; spill.save(); }
+  }).catch(() => { stige = null; }).then(() => { tegnStige(); tegnMeny(); });
+}
+function tegnMeny() {
+  const u = stige && stige.utfordring;
+  $('menyBoble').textContent = u && u.til === megKey()
+    ? navn(u.fra) + ' har utfordret deg om tittelen Klossmajor! Dere må spille en kamp innen ' + dager(u.igjen) + '.'
+    : 'Fyll hele rader med klosser, så forsvinner de. Vil du spille alene eller mot noen?';
+}
+function tegnStige() {
+  const kort = $('stigeKort'), liste = $('stigeListe'), knapper = $('stigeKnapper');
+  kort.hidden = !stige; if (!stige) return;
+  liste.textContent = ''; knapper.textContent = '';
+  const l = stige.liste, u = stige.utfordring, meg = megKey();
+  if (!l.length) { $('stigeTekst').textContent = 'Ingen har spilt kamp ennå. Den første som vinner, blir Klossmajor.'; return; }
+  $('stigeTekst').textContent = u
+    ? (u.fra === meg ? 'Du' : navn(u.fra)) + ' har utfordret ' + (u.til === meg ? 'deg' : navn(u.til)) + ' om tittelen. Kampen må spilles innen ' + dager(u.igjen) + '. Hvis ikke, bytter ' + (u.fra === meg || u.til === meg ? 'dere' : 'de to') + ' plass.'
+    : 'Slå en som står over deg, så tar du plassen. Den øverste er Klossmajor.';
+  l.forEach((x, i) => {
+    const li = el('li', x.id === meg ? 'meg' : null);
+    li.appendChild(el('span', 'u-toppliste__plass', String(i + 1)));
+    li.appendChild(Uhu.ui.owlFrame(Uhu.cleanLook(ugler[x.id].look), 'u-ramme--liten ' + Uhu.ui.blob(x.id)));
+    const n = el('span', 'u-toppliste__navn', navn(x.id));
+    if (i === 0) n.appendChild(el('span', 'u-lapp', 'Klossmajor'));
+    li.appendChild(n);
+    const t = el('span', 'u-toppliste__tall'); t.appendChild(document.createTextNode(String(x.seire))); t.appendChild(el('span', 'u-toppliste__enhet', x.seire === 1 ? 'seier' : 'seire'));
+    li.appendChild(t); liste.appendChild(li);
+  });
+  const knapp = (tekst, type, gjor) => { const b = el('button', 'u-knapp u-knapp--' + type, tekst); b.type = 'button'; b.onclick = gjor; knapper.appendChild(b); };
+  if (u && u.fra === meg) knapp('Trekk utfordringen', 'papir', () => Uhu.trekkUtfordring(SPILL).then(etterEndring, ikkeNa));
+  else if (!u && l[1] && l[1].id === meg) knapp('Utfordre Klossmajoren', 'lyng', () => {
+    Uhu.ui.sheet({ title: 'Utfordre ' + navn(l[0].id) + '?', owl: Uhu.cleanLook(ugler[l[0].id].look), body: navn(l[0].id) + ' må spille en kamp mot deg innen 7 dager. Hvis ikke, bytter dere plass, og du blir Klossmajor.', closable: true, actions: [{ id: 'ja', label: 'Utfordre', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] })
+      .then(v => { if (v === 'ja') Uhu.utfordre(SPILL).then(etterEndring, ikkeNa); });
+  });
+}
+function etterEndring(s) { stige = s; s.liste = s.liste.filter(x => ugler[x.id]); tegnStige(); tegnMeny(); if (rom) rom.send('stige', {}); }
+function ikkeNa() { Uhu.ui.say('Det gikk ikke akkurat nå. Prøv igjen.', { error: true }); hentStige(); }
 
 /* ---------- Start ---------- */
 $('menyUgle').innerHTML = spill.owlSVG();
-spill.ready.then(() => { $('menyUgle').innerHTML = spill.owlSVG(); });
+spill.ready.then(() => { $('menyUgle').innerHTML = spill.owlSVG(); hentStige(); });
 $('aleneKnapp').onclick = startAlene;
 $('kampKnapp').onclick = apneLobby;
 $('lobbyTilbake').onclick = lukkLobby;

@@ -95,14 +95,28 @@ const demo={
  uhu_sync_profile(a){const d=demoDB(),p=demo._check(d,a,a.p_id);if(p.updated!==a.p_base)return{ok:false,nick:p.nick,data:p.data,updated:p.updated};p.nick=String(a.p_nick).slice(0,16);p.data=a.p_data;p.updated=Math.max(Date.now(),p.updated+1);ls.set(LSK.demo,d);return{ok:true,updated:p.updated}},
  uhu_send_gift(a){const d=demoDB();demo._check(d,a,a.p_from);const t=d.prof[a.p_to];if(!t||t.family!==String(a.p_code).toUpperCase())throw err('ukjent-mottaker');d.gifts.push({to:a.p_to,game:a.p_game,amount:a.p_amount,claimed:false});ls.set(LSK.demo,d)},
  uhu_claim_gifts(a){const d=demoDB();demo._check(d,a,a.p_id);let s=0;d.gifts.forEach(g=>{if(g.to===a.p_id&&g.game===a.p_game&&!g.claimed){g.claimed=true;s+=g.amount}});ls.set(LSK.demo,d);return s},
- uhu_delete_profile(a){const d=demoDB();demo._check(d,a,a.p_id);delete d.prof[a.p_id];ls.set(LSK.demo,d)}
+ uhu_delete_profile(a){const d=demoDB();demo._check(d,a,a.p_id);delete d.prof[a.p_id];ls.set(LSK.demo,d)},
+ /* Stigen (toppliste i kamp). Samme regler som i supabase/004-stige.sql: taperen melder, vinneren tar plassen til en som står over, og en utfordring med frist gjøres opp etter 7 dager. */
+ _st(d,a){d.stige=d.stige||{};d.utf=d.utf||{};const k=String(a.p_code).toUpperCase()+'|'+String(a.p_game).slice(0,40);const l=d.stige[k]=(d.stige[k]||[]).filter(x=>d.prof[x.id]);const u=d.utf[k],dag=Math.floor(Date.now()/864e5);
+  if(u){if(!l[0]||!l[1]||l[0].id!==u.til||l[1].id!==u.fra)delete d.utf[k];else if(dag-u.dag>=7){l.unshift(l.splice(1,1)[0]);delete d.utf[k]}}
+  return{k,l,dag}},
+ _stJson(d,s){const u=d.utf[s.k];return{liste:s.l.map(x=>({id:x.id,seire:x.seire,tap:x.tap})),utfordring:u?{fra:u.fra,til:u.til,igjen:Math.max(0,7-(s.dag-u.dag))}:null}},
+ uhu_stige(a){const d=demoDB(),s=demo._st(d,a);ls.set(LSK.demo,d);return demo._stJson(d,s)},
+ uhu_meld_tap(a){const d=demoDB();demo._check(d,a,a.p_id);const v=d.prof[a.p_vinner];if(a.p_vinner===a.p_id||!v||v.family!==String(a.p_code).toUpperCase())throw err('ukjent-mottaker');
+  let s=demo._st(d,a);const l=s.l;[a.p_vinner,a.p_id].forEach(id=>{if(!l.find(x=>x.id===id))l.push({id,seire:0,tap:0})});
+  const iv=l.findIndex(x=>x.id===a.p_vinner),it=l.findIndex(x=>x.id===a.p_id);l[iv].seire++;l[it].tap++;if(iv>it)l.splice(it,0,l.splice(iv,1)[0]);
+  const u=d.utf[s.k];if(u&&((u.fra===a.p_id&&u.til===a.p_vinner)||(u.fra===a.p_vinner&&u.til===a.p_id)))delete d.utf[s.k];
+  s=demo._st(d,a);ls.set(LSK.demo,d);return demo._stJson(d,s)},
+ uhu_utfordre(a){const d=demoDB();demo._check(d,a,a.p_id);const s=demo._st(d,a);if(!s.l[1]||s.l[1].id!==a.p_id)throw err('ikke-nummer-to');if(!d.utf[s.k])d.utf[s.k]={fra:a.p_id,til:s.l[0].id,dag:s.dag};ls.set(LSK.demo,d);return demo._stJson(d,s)},
+ uhu_trekk_utfordring(a){const d=demoDB();demo._check(d,a,a.p_id);const s=demo._st(d,a);if(d.utf[s.k]&&d.utf[s.k].fra===a.p_id)delete d.utf[s.k];ls.set(LSK.demo,d);return demo._stJson(d,s)},
+ uhu_titler(a){const d=demoDB(),f=String(a.p_code).toUpperCase()+'|',r={};Object.keys(d.stige||{}).forEach(k=>{if(k.indexOf(f)!==0)return;const g=k.slice(f.length),s=demo._st(d,{p_code:a.p_code,p_game:g});if(s.l[0])r[g]=s.l[0].id});ls.set(LSK.demo,d);return r}
 };
 
 async function rpc(fn,args){
  if(!cloud){await new Promise(r=>setTimeout(r,30));return demo[fn](args||{})}
  const r=await fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'apikey':cfg.anonKey,'Content-Type':'application/json'},/^eyJ/.test(cfg.anonKey)?{'Authorization':'Bearer '+cfg.anonKey}:{}),body:JSON.stringify(args||{}),keepalive:true});
  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
- if(!r.ok){const m=(j&&(j.message||j.hint))||('http-'+r.status);const known=['feil-pin','ukjent-profil','ukjent-familie','for-mange','pin-format','ukjent-mottaker','for-stor'].find(k=>String(m).includes(k));throw err(known||'nett')}
+ if(!r.ok){const m=(j&&(j.message||j.hint))||('http-'+r.status);const known=['feil-pin','ukjent-profil','ukjent-familie','for-mange','pin-format','ukjent-mottaker','for-stor','ikke-nummer-to'].find(k=>String(m).includes(k));throw err(known||'nett')}
  return j}
 
 /* ---------- økt og egen profil ---------- */
@@ -182,6 +196,14 @@ const Uhu={
  cloud,online:null,lastError:null,
  hubUrl:null,
  family(){return sess().family||null},
+ /* Stigen: toppliste i kamp, per spill. Den øverste har tittelen. Se «Stige og titler» i docs/ARKITEKTUR.md.
+    stige(spill) gir { liste:[{id,seire,tap}] øverst først, utfordring:{fra,til,igjen}|null }. De tre neste gir det samme tilbake.
+    meldTap: ugla på denne enheten tapte mot vinner. utfordre: nummer to utfordrer den øverste, med 7 dagers frist. */
+ stige(spill){return rpc('uhu_stige',{p_code:sess().family,p_game:spill})},
+ meldTap(spill,vinner){const s=sess();return rpc('uhu_meld_tap',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:spill,p_vinner:vinner})},
+ utfordre(spill){const s=sess();return rpc('uhu_utfordre',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:spill})},
+ trekkUtfordring(spill){const s=sess();return rpc('uhu_trekk_utfordring',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:spill})},
+ titler(){return rpc('uhu_titler',{p_code:sess().family})},
  async createFamily(){const c=await rpc('uhu_create_family');setSess({family:c});return c},
  async joinFamily(code){code=String(code||'').toUpperCase().replace(/[^0-9A-F]/g,'');if(code.length!==12)return false;const c=code.slice(0,4)+'-'+code.slice(4,8)+'-'+code.slice(8);const ok=await rpc('uhu_family_exists',{p_code:c});if(ok)setSess({family:c});return ok},
  leaveFamily(){ls.del(LSK.sess);ls.del(LSK.me);me=null;emit()},

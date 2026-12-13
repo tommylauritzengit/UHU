@@ -76,6 +76,19 @@ Regler for personvern:
 
 Gratisplanen hos Supabase tåler 200 enheter koblet til samtidig og 100 meldinger i sekundet. En kamp i Blokkert sender omtrent én melding i sekundet per spiller.
 
+## Stige og titler
+
+Topplista i kamp er en stige per familie og spill, og den øverste har en tittel (i Blokkert: Klossmajor). Databasedelen ligger i `supabase/004-stige.sql`. Appen bruker `Uhu.stige`, `Uhu.meldTap`, `Uhu.utfordre`, `Uhu.trekkUtfordring` og `Uhu.titler` i `site/uhu.js`.
+
+- **Taperen melder.** Enheten til den som tapte, melder tapet, med samme sjekk av familiekode og PIN som vanlig lagring. Man kan bare registrere egne tap, aldri egne seire. Dermed trenger ikke databasen å stole på lobbyen, der PIN ikke gjelder.
+- **Stigen.** Slår du en som står over deg, tar du plassen, og de imellom rykker ett hakk ned. Nye ugler kommer inn nederst første gang de er med i en kamp.
+- **Utfordring med frist.** Den som står rett under den øverste, kan utfordre. Er kampen ikke spilt innen 7 dager, bytter de plass. En kamp mellom de to avgjør utfordringen, uansett hvem som vinner. Fristen gjøres opp neste gang noen leser stigen eller titlene.
+- **Det som lagres**, er stillingen: plass, seire og tap for hver ugle. Ingen logg over hver kamp, og ingen tidspunkt. En åpen utfordring lagres med dagen den ble sendt, uten klokkeslett, og slettes når den er avgjort. Dette er det eneste stedet Uhu lagrer en dato knyttet til en ugle.
+- **Svakheter som er godtatt:** mister taperen nettet før tapet er meldt, telles ikke kampen. To som samarbeider, kan gi hverandre seire. En ugle uten PIN er like åpen her som ellers.
+- Det som følger med en tittel, for eksempel en lue, lagres ikke som en ting ugla eier. Ting skal aldri forsvinne, og en tittel bytter eier. Det tegnes ut fra `Uhu.titler()`.
+
+Testen `test/stige.test.js` kjører de samme kampene i demomodus og mot den ekte SQL-en.
+
 ## Demomodus
 
 Er `site/config.js` tom, bruker `uhu.js` en lokal etterligning av de samme funksjonene i `localStorage` (`uhu-demo-db`). Fint for testing uten database.
