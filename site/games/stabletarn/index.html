@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Uglebarnas stabletårn</title>
-<meta name="claude:search" content="Uglebarnas stabletårn er et stablespill i Uhu. Brikker glir inn over tårnet, og du trykker for å slippe dem rett oppå. Det som stikker utenfor, klippes av. To små uglebarn sitter på brikkene, og spillerens egen ugle flyr ved siden av og ser på. Ved 150 etasjer hopper uglebarna over til månen, og du vinner en t-skjorte til ugla. Ved 250 etasjer vinner du samme t-skjorte med tårnet i gull. Klippet papir, tykk strek, dag, kveld og natt.">
+<meta name="claude:search" content="Uglebarnas stabletårn er et stablespill i Uhu. Brikker glir inn over tårnet, og du trykker for å slippe dem rett oppå. Det som stikker utenfor, klippes av. To små uglebarn sitter på brikkene, og spillerens egen ugle flyr ved siden av og ser på. Ved 150 etasjer hopper uglebarna over til månen, og du vinner en t-skjorte til ugla. Ved 250 etasjer vinner du samme t-skjorte med tårnet i gull. Ved 300 etasjer hopper uglebarna over til Mars, og ugla di kan bli marsboer med grønn fjærdrakt og marsører. Klippet papir, tykk strek, dag, kveld og natt.">
 <link rel="stylesheet" href="../../kit/uhu.css">
 <style>
 /* Uglebarnas stabletårn. Bare det som er spesielt for spillet. Farger, strek og skrift kommer fra tokens. */
@@ -96,8 +96,9 @@ const spill = Uhu.startGame({
   id: 'stabletarn',                     // endres aldri etter at noen har spilt
   title: 'Uglebarnas stabletårn',
   /* best: høyeste tårn i etasjer. rette: flest «rett på» etter hverandre.
-     mane: har nådd månen. uendelig: uglebarna hopper ikke av på månen. */
-  defaults: { best: 0, runder: 0, rette: 0, mane: false, uendelig: false },
+     mane: har nådd månen. mars: har nådd Mars.
+     uendelig: uglebarna hopper ikke av der ugla har vært før. */
+  defaults: { best: 0, runder: 0, rette: 0, mane: false, mars: false, uendelig: false },
   pub: d => ({ best: d.best })          // det familien får se i topplista
 });
 
@@ -118,8 +119,11 @@ const LUFT = 16;         // hvor høyt over tårnet brikken glir
 const BAKKE = 64;        // fra bunnen av skjermen opp til bakken
 const BARN = 64, FLYR = 108;
 const MANE = 150;        // så mange etasjer er det opp til månen
+const MARS = 300;        // og så mange opp til Mars
 const DAG = 30, KVELD = 70;              // etasjen der dagen slutter, og der kvelden slutter
-const MANE_X = 210, MANE_R = 97, MANE_Y = 45;   // månen: midten bortover, hvor stor, og midten over etasje MANE
+const MANE_X = 210, MANE_R = 97, MANE_Y = 45;   // månen: midten bortover, hvor stor, og midten over etasje MANE. Mars er like stor
+/* Stedene uglebarna hopper over til: etasje, midten bortover, feltet som husker at ugla har vært der, og navnet. */
+const STEDER = [{ etg: MANE, x: MANE_X, felt: 'mane', navn: 'månen' }, { etg: MARS, x: -MANE_X, felt: 'mars', navn: 'Mars' }];
 const MARG = 90;         // litt ekstra himmel utenfor skjermen
 const RETT = 12;         // så nær må brikken være for å telle som «rett på»
 const VOKS = 28;         // så mye vokser brikken etter tre rette på rad
@@ -140,6 +144,7 @@ const FARGER = ['--tyttebaer', '--eggeplomme', '--lyng', '--gulrot', '--mose'];
 const TROYE = 'stabletarn';              // t-skjorta i Uhu.CAT som vinnes på månen
 const GULL = 250;        // så høyt må tårnet være for å vinne t-skjorta med tårnet i gull
 const GULLTROYE = 'stabletarngull';
+const MARSDRAKT = 'mars', MARSORER = 'marsorer';   // fjærdrakten og hatten i Uhu.CAT som vinnes på Mars
 /* Uglebarna er ikke spillere. De har faste utseender, tegnet med den vanlige ugletegneren. */
 const BARN_A = { plumage: 'rust', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' };
 const BARN_B = { plumage: 'snow', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' };
@@ -176,6 +181,7 @@ const SKY = '<svg viewBox="0 0 120 64"><path class="s" fill="var(--melk)" d="M22
 const STJERNE = '<svg viewBox="0 0 40 40"><path class="s" fill="var(--eggeplomme)" d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/></svg>';
 const RINGPLANET = '<svg viewBox="0 0 120 80"><circle class="s" cx="60" cy="40" r="26" fill="var(--lyng)"/><ellipse class="s" cx="60" cy="40" rx="52" ry="11" fill="none" transform="rotate(-16 60 40)"/></svg>';
 const PLANET = '<svg viewBox="0 0 80 80"><circle class="s" cx="40" cy="40" r="34" fill="var(--mose)"/><path class="s" fill="none" d="M12 30q28 12 56 0M9 48q31 12 62 0"/></svg>';
+const MARSEN = '<svg viewBox="0 0 160 160"><circle class="s" cx="80" cy="80" r="74" fill="var(--gulrot)"/><path class="s" fill="var(--tyttebaer)" d="M22 62q26-14 50-2t62-6q6 10 8 22-38 10-64 0t-60 4q-2-10 4-18z"/><circle class="s" cx="54" cy="108" r="13" fill="var(--tyttebaer)"/><circle class="s" cx="106" cy="118" r="8" fill="var(--tyttebaer)"/><circle class="s" cx="98" cy="36" r="9" fill="var(--tyttebaer)"/></svg>';
 const MANEN = '<svg viewBox="0 0 160 160"><circle class="s" cx="80" cy="80" r="74" fill="var(--mane)"/><circle class="s" cx="56" cy="58" r="14" fill="var(--eggeplomme)"/><circle class="s" cx="104" cy="98" r="20" fill="var(--eggeplomme)"/><circle class="s" cx="60" cy="114" r="8" fill="var(--eggeplomme)"/></svg>';
 /* Hver ting: tegning, x fra midten, etasje, bredde, høyde og litt opp eller ned fra etasjen. */
 const pynt = [
@@ -186,15 +192,21 @@ const pynt = [
   [STJERNE, -255, 72.4, 40, 40], [STJERNE, 210, 76.8, 30, 30], [STJERNE, -185, 81.5, 36, 36], [RINGPLANET, 150, 87.6, 132, 88], [STJERNE, -270, 91.2, 44, 44],
   [STJERNE, 230, 96.4, 34, 34], [STJERNE, -205, 101.3, 30, 30], [STJERNE, 185, 106.7, 40, 40], [STJERNE, -260, 112.1, 36, 36], [PLANET, -285, 118.4, 84, 84],
   [STJERNE, 245, 122.8, 30, 30], [STJERNE, -180, 128.6, 44, 44], [STJERNE, 200, 134.2, 34, 34], [STJERNE, -250, 139.5, 36, 36], [STJERNE, -200, 146.3, 30, 30],
-  [MANEN, MANE_X - 105, MANE, 210, 210, MANE_Y - 105]
+  [MANEN, MANE_X - 105, MANE, 210, 210, MANE_Y - 105],
+  [STJERNE, -240, 155.4, 36, 36], [STJERNE, 225, 160.2, 30, 30], [STJERNE, -190, 165.7, 44, 44], [STJERNE, 250, 171.3, 34, 34], [STJERNE, -265, 176.8, 30, 30],
+  [PLANET, 205, 183.5, 84, 84], [STJERNE, -215, 188.9, 40, 40], [STJERNE, 185, 194.6, 30, 30], [STJERNE, -275, 200.3, 36, 36], [STJERNE, 240, 206.1, 44, 44],
+  [STJERNE, -185, 211.7, 30, 30], [STJERNE, 210, 217.4, 36, 36], [RINGPLANET, -300, 223.2, 132, 88], [STJERNE, 255, 229.8, 30, 30], [STJERNE, -230, 235.5, 40, 40],
+  [STJERNE, 195, 241.2, 34, 34], [STJERNE, -270, 246.9, 30, 30], [STJERNE, 235, 252.6, 44, 44], [STJERNE, -195, 258.3, 36, 36], [STJERNE, 180, 264.1, 30, 30],
+  [STJERNE, -255, 269.8, 40, 40], [STJERNE, 245, 275.4, 34, 34], [STJERNE, -180, 281.2, 30, 30], [STJERNE, 215, 287.6, 36, 36], [STJERNE, 190, 295.8, 30, 30],
+  [MARSEN, -MANE_X - 105, MARS, 210, 210, MANE_Y - 105]
 ].map(p => { const el = ui.el('div', 'pynt'); el.innerHTML = p[0]; verden.appendChild(el); return { el, x: p[1], etg: p[2], b: p[3], h: p[4], dy: p[5] || 0, y: 0, synlig: true }; });
 
 /* ===== Tilstand ===== */
 let tarn = [];           // brikkene som ligger: { x, w, n, el }
 let glir = null;         // brikken som er på vei: { x, w, n, el, dir, fart, y }
 const biter = [];        // det som er klippet av og faller
-let fase = 'start';      // start, glir, slipp, mane, premie, bom, ferdig
-let paManen = false;     // uglebarna sitter på månen
+let fase = 'start';      // start, glir, slipp, sted, premie, bom, ferdig
+let pa = null;           // stedet uglebarna sitter på: månen eller Mars (fra STEDER). null når de er på tårnet
 let hoyde = 0, rette = 0, flestRette = 0, startBest = 0;
 let cam = 0, t = 0, forrige = 0, pauset = false, bomTil = 0, gjemt = 0, himmelNa = 'dag';
 const topp = () => tarn[tarn.length - 1];
@@ -202,6 +214,8 @@ const baerer = () => (glir && (fase === 'glir' || fase === 'slipp')) ? glir : to
 const etasjer = n => n + (n === 1 ? ' etasje' : ' etasjer');
 const pust = ms => new Promise(r => setTimeout(r, ms));
 const harGull = () => { const m = Uhu.me(); return !!(m && m.data.owned.shirt.includes(GULLTROYE)); };
+/* Det neste å strekke seg etter for den som har vært på månen: gulltårnet, så Mars. */
+const nesteMal = () => !harGull() ? 'gull' : !spill.data.mars ? 'mars' : null;
 
 function lagBrikke(n, kl) {
   const el = ui.el('div', 'brikke' + (kl ? ' ' + kl : ''));
@@ -258,10 +272,10 @@ function flyttBarn(dt) {
   const b0 = baerer(), kant = BARN * .34;
   barn.forEach((b, i) => {
     let tx, ty;
-    if (paManen) {
-      /* Plassen oppå månen */
+    if (pa) {
+      /* Plassen oppå månen eller Mars */
       const v = b.mane * Math.PI / 180;
-      tx = MANE_X + MANE_R * Math.sin(v); ty = MANE * S + MANE_Y + MANE_R * Math.cos(v) - 7;
+      tx = pa.x + MANE_R * Math.sin(v); ty = pa.etg * S + MANE_Y + MANE_R * Math.cos(v) - 7;
     } else {
       /* Plassen på brikken. Blir brikken smal, rykker de sammen. */
       const plass = b0.w >= kant * 2 + 10 ? Math.max(kant, Math.min(b0.w - kant, b0.w * b.rel)) : b0.w / 2 + (i ? 13 : -13);
@@ -295,8 +309,8 @@ function tegnUgla() {
 }
 function flyttUgla(dt, straks) {
   const b0 = baerer();
-  const mx = paManen ? MANE_X - 90 : (b0.x + b0.w / 2) * .5;
-  const my = (paManen ? MANE * S + MANE_Y + MANE_R : b0.n * S + (b0.y || 0) + BH) + BARN + 52;
+  const mx = pa ? pa.x * .57 : (b0.x + b0.w / 2) * .5;      // ved siden av stedet, på den siden tårnet står
+  const my = (pa ? pa.etg * S + MANE_Y + MANE_R : b0.n * S + (b0.y || 0) + BH) + BARN + 52;
   if (straks) { fl.x = mx; fl.y = my; fl.vx = 0; }
   const nx = fl.x + (mx - fl.x) * Math.min(1, dt * 2.6);
   fl.vx += ((nx - fl.x) / Math.max(dt, .001) - fl.vx) * Math.min(1, dt * 6);
@@ -344,15 +358,15 @@ function vis(m) {
 function visStart() {
   const d = spill.data, r = $('rekord'), k = $('uendeligKnapp');
   r.hidden = !d.best; r.textContent = 'Rekord: ' + etasjer(d.best);
-  /* Uendelig tårn kan først velges når man har vært på månen. */
+  /* Uendelig tårn kan først velges når man har vært på månen. Da hopper ikke uglebarna av der ugla har vært før. */
   k.hidden = !d.mane;
   k.textContent = 'Uendelig tårn: ' + (d.uendelig ? 'på' : 'av');
   k.setAttribute('aria-pressed', String(!!d.uendelig));
   k.classList.toggle('u-knapp--papir', !d.uendelig);
+  const neste = nesteMal();
   $('startBoble').textContent = !d.mane ? 'Hjelp oss å stable et tårn helt opp til månen! Trykk når brikken er rett over tårnet.'
-    : d.uendelig ? (harGull() ? 'Uendelig tårn er på. Vi blir med så høyt du klarer!' : 'Uendelig tårn er på. Klarer du ' + GULL + ' etasjer, vinner du t-skjorta i gull!')
-    : harGull() ? 'Vi hopper over til månen når tårnet er ' + MANE + ' etasjer. Slå på uendelig tårn hvis du vil bygge forbi.'
-    : 'Vi hopper over til månen når tårnet er ' + MANE + ' etasjer. Bygger du videre til ' + GULL + ', vinner du t-skjorta i gull!';
+    : d.uendelig ? 'Uendelig tårn er på. ' + (neste === 'gull' ? 'Klarer du ' + GULL + ' etasjer, vinner du t-skjorta i gull!' : neste === 'mars' ? 'Klarer du ' + MARS + ' etasjer, kommer vi til Mars!' : 'Vi blir med så høyt du klarer!')
+    : 'Vi hopper over til månen når tårnet er ' + MANE + ' etasjer. ' + (neste === 'gull' ? 'Bygger du videre til ' + GULL + ', vinner du t-skjorta i gull!' : neste === 'mars' ? 'Bygger du videre til ' + MARS + ', kommer vi til Mars!' : 'Slå på uendelig tårn hvis du vil bygge forbi.');
 }
 function grunn() {
   tarn.forEach(b => b.el.remove()); biter.forEach(b => b.el.remove()); biter.length = 0;
@@ -371,7 +385,7 @@ function ny(glad, langt) {
 function start() {
   lydPa();
   grunn();
-  hoyde = 0; rette = 0; flestRette = 0; startBest = spill.data.best; pauset = false; paManen = false;
+  hoyde = 0; rette = 0; flestRette = 0; startBest = spill.data.best; pauset = false; pa = null;
   spill.setScore(etasjer(0));
   $('start').hidden = true; $('pauseKnapp').hidden = false; $('dom').hidden = true;
   ny();
@@ -382,6 +396,8 @@ const ROP = { 5: 'Fem etasjer!', 10: 'Ti etasjer! Så høyt!', 20: 'Tjue etasjer
 ROP[Math.round(MANE / 2)] = 'Halvveis til månen!';
 ROP[MANE - 25] = 'Bare 25 igjen til månen!';
 ROP[MANE - 10] = 'Ti igjen! Der er månen!';
+ROP[MARS - 25] = 'Bare 25 igjen til Mars!';
+ROP[MARS - 10] = 'Ti igjen! Der er Mars!';
 function land() {
   const under = topp(), g = glir;
   const v = Math.max(g.x, under.x), h = Math.min(g.x + g.w, under.x + under.w);
@@ -409,37 +425,50 @@ function land() {
   tarn.push(g); glir = null;
   hoyde = g.n; spill.setScore(etasjer(hoyde));
   if (hoyde > spill.data.best) { spill.data.best = hoyde; spill.save(); }   // lagres underveis, i tilfelle iPaden legges bort
-  if (hoyde === MANE) {
-    /* Med uendelig tårn blir uglebarna med videre. Ellers hopper de over til månen. */
-    if (!(spill.data.mane && spill.data.uendelig)) { tilManen(); return; }
-    spill.say('Vi flyr forbi månen! Uhu!', { look: BARN_A, ms: 3400 });
+  const sted = STEDER.find(s => s.etg === hoyde);
+  if (sted) {
+    /* Uglebarna hopper over til månen eller Mars. Med uendelig tårn blir de med videre der ugla har vært før. */
+    if (!(spill.data[sted.felt] && spill.data.uendelig)) { tilSted(sted); return; }
+    spill.say('Vi flyr forbi ' + sted.navn + '! Uhu!', { look: BARN_A, ms: 3400 });
   } else if (hoyde === GULL && Uhu.unlock('shirt', GULLTROYE)) { gullPremie(); return; }
   else if (hoyde === GULL - 10 && !harGull()) spill.say('Ti igjen til t-skjorta i gull!', { look: BARN_A, ms: 3400 });
   else if (ROP[hoyde]) spill.say(ROP[hoyde], { look: hoyde % 20 ? BARN_B : BARN_A });
   ny(glad);
 }
-/* Tårnet er oppe ved månen. Uglebarna hopper over, og spilleren velger om tårnet skal bygges videre.
-   Første gang vinner ugla stabletårn-t-skjorta. */
-async function tilManen() {
-  fase = 'mane'; paManen = true; $('pauseKnapp').hidden = true;
+/* Tårnet er oppe ved månen eller Mars. Uglebarna hopper over, og spilleren velger om tårnet skal bygges videre.
+   Første gang vinner ugla premien: stabletårn-t-skjorta på månen, og marsgrønn fjærdrakt og marsører på Mars. */
+async function tilSted(sted) {
+  fase = 'sted'; pa = sted; $('pauseKnapp').hidden = true;
   barn.forEach((b, i) => hopp(b, 96, 1, .3 + i * .2));
   lyd.mane();
   await pust(rolig.matches ? 900 : 1900);
   barn.forEach(dump); ui.confetti();
-  const forste = !spill.data.mane;
-  spill.data.mane = true; spill.save();
-  if (Uhu.unlock('shirt', TROYE)) {
-    const med = Object.assign({}, spill.look, { shirt: TROYE });
-    const svar = await ui.sheet({ title: 'Du har vunnet en t-skjorte!', owl: med, sticker: 'Premie!', closable: false,
-      body: 'Stabletårn-t-skjorta er din. Du finner den når du endrer ugla di.',
-      actions: [{ id: 'pa', label: 'Ta den på', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] });
+  const forste = !spill.data[sted.felt], mars = sted.felt === 'mars';
+  spill.data[sted.felt] = true; spill.save();
+  let med = null, ark = null;
+  if (mars) {
+    const drakt = Uhu.unlock('plumage', MARSDRAKT), orer = Uhu.unlock('hat', MARSORER);
+    if (drakt || orer) {
+      med = Object.assign({}, spill.look, { plumage: MARSDRAKT, hat: MARSORER });
+      ark = { title: 'Du har blitt marsboer!', body: 'Marsgrønn fjærdrakt og marsører er dine. Du finner dem når du endrer ugla di.', pa: 'Ta dem på' };
+    }
+  } else if (Uhu.unlock('shirt', TROYE)) {
+    med = Object.assign({}, spill.look, { shirt: TROYE });
+    ark = { title: 'Du har vunnet en t-skjorte!', body: 'Stabletårn-t-skjorta er din. Du finner den når du endrer ugla di.', pa: 'Ta den på' };
+  }
+  if (ark) {
+    const svar = await ui.sheet({ title: ark.title, owl: med, sticker: 'Premie!', closable: false, body: ark.body,
+      actions: [{ id: 'pa', label: ark.pa, kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] });
     if (svar === 'pa') { Uhu.save({ look: med }); tegnUgla(); }
   }
-  const valg = await ui.sheet({ title: 'Uglebarna er på månen!', owl: BARN_B, closable: false,
-    body: 'Tårnet er ' + MANE + ' etasjer høyt. Vil du bygge videre?' + (harGull() ? '' : ' Ved ' + GULL + ' etasjer venter t-skjorta i gull.') + (forste ? ' Fra nå kan du velge uendelig tårn før du starter.' : ''),
+  const neste = nesteMal();
+  const valg = await ui.sheet({ title: 'Uglebarna er på ' + sted.navn + '!', owl: BARN_B, closable: false,
+    body: 'Tårnet er ' + sted.etg + ' etasjer høyt. Vil du bygge videre?'
+      + (mars ? '' : neste === 'gull' ? ' Ved ' + GULL + ' etasjer venter t-skjorta i gull.' : neste === 'mars' ? ' Ved ' + MARS + ' etasjer venter Mars.' : '')
+      + (forste && !mars ? ' Fra nå kan du velge uendelig tårn før du starter.' : ''),
     actions: [{ id: 'videre', label: 'Bygg videre', kind: 'bra' }, { id: 'ferdig', label: 'Ferdig', kind: 'papir' }] });
-  if (valg === 'videre') { paManen = false; $('pauseKnapp').hidden = false; $('pauseKnapp').blur(); ny(true, true); }
-  else ferdig(true);
+  if (valg === 'videre') { pa = null; $('pauseKnapp').hidden = false; $('pauseKnapp').blur(); ny(true, true); }
+  else ferdig(sted);
 }
 /* Tårnet er GULL etasjer høyt for første gang. Ugla vinner t-skjorta med tårnet i gull, og så bygges det videre. */
 async function gullPremie() {
@@ -447,7 +476,7 @@ async function gullPremie() {
   barn.forEach(dump); ui.confetti(); lyd.mane();
   const med = Object.assign({}, spill.look, { shirt: GULLTROYE });
   const svar = await ui.sheet({ title: 'Du har vunnet gulltårnet!', owl: med, sticker: 'Premie!', closable: false,
-    body: 'Tårnet er ' + GULL + ' etasjer høyt! T-skjorta med stabletårnet i gull er din. Du finner den når du endrer ugla di.',
+    body: 'Tårnet er ' + GULL + ' etasjer høyt! T-skjorta med stabletårnet i gull er din. Du finner den når du endrer ugla di.' + (spill.data.mars ? '' : ' Neste stopp er Mars, ved ' + MARS + ' etasjer.'),
     actions: [{ id: 'pa', label: 'Ta den på', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] });
   if (svar === 'pa') { Uhu.save({ look: med }); tegnUgla(); }
   $('pauseKnapp').hidden = false; $('pauseKnapp').blur();
@@ -461,7 +490,7 @@ function bom() {
   barn.forEach((b, i) => hopp(b, 64, .55, i * .08));
   lyd.bom(); bomTil = t + 1.1;
 }
-async function ferdig(vedManen) {
+async function ferdig(sted) {
   fase = 'ferdig'; $('pauseKnapp').hidden = true;
   spill.data.best = Math.max(spill.data.best, hoyde);
   /* Rekord bare hvis tårnet også slår det en annen enhet kan ha lagret på samme ugle mens runden gikk. */
@@ -469,7 +498,7 @@ async function ferdig(vedManen) {
   spill.data.rette = Math.max(spill.data.rette || 0, flestRette);
   spill.data.runder++;
   const svar = await spill.finish({
-    title: vedManen ? 'Helt til månen!' : rekord ? 'Uhu, for et tårn!' : hoyde ? 'Brikken falt!' : 'Oi, den bommet!',
+    title: sted ? 'Helt til ' + sted.navn + '!' : rekord ? 'Uhu, for et tårn!' : hoyde ? 'Brikken falt!' : 'Oi, den bommet!',
     score: hoyde, unit: hoyde === 1 ? 'etasje' : 'etasjer', record: rekord,
     text: rekord ? 'Det er det høyeste tårnet du har bygget.' : spill.data.best ? 'Rekorden din er ' + etasjer(spill.data.best) + '.' : 'Trykk når brikken er rett over tårnet.'
   });
@@ -478,7 +507,7 @@ async function ferdig(vedManen) {
 }
 function tilStart() {
   grunn();
-  paManen = false; fase = 'start'; spill.setScore('');
+  pa = null; fase = 'start'; spill.setScore('');
   $('start').hidden = false; $('dom').hidden = true;
   visStart();
 }
@@ -538,9 +567,10 @@ addEventListener('resize', mal);
 if (window.ResizeObserver) new ResizeObserver(mal).observe(scene);
 spill.ready.then(() => {
   /* Har ugla vært på månen, skal den ha t-skjorta. Den gis på nytt hvis den skulle mangle.
-     Det samme gjelder gulltårnet, for den som har en rekord på GULL etasjer eller mer. */
+     Det samme gjelder gulltårnet, for den som har en rekord på GULL etasjer eller mer, og marsboer-tingene for den som har vært på Mars. */
   if (spill.data.mane) Uhu.unlock('shirt', TROYE);
   if (spill.data.best >= GULL) Uhu.unlock('shirt', GULLTROYE);
+  if (spill.data.mars) { Uhu.unlock('plumage', MARSDRAKT); Uhu.unlock('hat', MARSORER); }
   tegnUgla(); visStart();
 });
 requestAnimationFrame(bilde);

@@ -21,6 +21,10 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.12', date: '2026-12-15', title: 'Bli marsboer', items: [
+        'Ugleverkstedet har fått en grønn fjærdrakt og en hatt med marsører.',
+        'Dem vinner du i Uglebarnas stabletårn, når tårnet når helt til Mars.'
+      ] },
       { v: '2.11', date: '2026-12-13', title: 'T-skjorte med gulltårn', items: [
         'Ugleverkstedet har fått en ny t-skjorte: Gulltårn, med stabletårnet i gull.',
         'Den vinner du i Uglebarnas stabletårn.'
@@ -103,6 +107,11 @@
     ],
 
     stabletarn: [
+      { v: '1.3', date: '2026-12-15', title: 'Helt til Mars', items: [
+        'Ved 300 etasjer hopper uglebarna over til Mars.',
+        'Der vinner du grønn fjærdrakt og marsører, så ugla di kan bli marsboer.',
+        'Det er stjerner og planeter på himmelen hele veien fra månen til Mars.'
+      ] },
       { v: '1.2', date: '2026-12-13', title: 'Ny fart på brikkene', items: [
         'Farten øker litt roligere i starten. Toppfarten fra før kommer først ved etasje 50.',
         'Fra etasje 50 til 100 går brikkene bitte litt fortere enn før.',

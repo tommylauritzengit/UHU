@@ -9,10 +9,12 @@
 const KJOP='Den kjøper du for gull i Tyvebutikken i Ugletyven.';
 const MASKE='#2C2C2A';   // tyvemaska i ugleverkstedet. Ugletyven har flere farger
 const CAT={
- plumage:{label:'Fjærdrakt',start:['brown'],items:{brown:{n:'Brun',b:'#BA7517',w:'#854F0B',y:'#FAC775'},snow:{n:'Snøugle',b:'#F1EFE8',w:'#D3D1C7',y:'#FFFFFF',how:KJOP},grey:{n:'Grå',b:'#888780',w:'#5F5E5A',y:'#D3D1C7'},rust:{n:'Rustrød',b:'#D85A30',w:'#993C1D',y:'#F5C4B3'},night:{n:'Nattblå',b:'#3C3489',w:'#26215C',y:'#AFA9EC'},raven:{n:'Natteravn',b:'#444441',w:'#2C2C2A',y:'#888780',how:KJOP},gold:{n:'Gullugle',b:'#EF9F27',w:'#BA7517',y:'#FAEEDA',how:KJOP}}},
+ plumage:{label:'Fjærdrakt',start:['brown'],items:{brown:{n:'Brun',b:'#BA7517',w:'#854F0B',y:'#FAC775'},snow:{n:'Snøugle',b:'#F1EFE8',w:'#D3D1C7',y:'#FFFFFF',how:KJOP},grey:{n:'Grå',b:'#888780',w:'#5F5E5A',y:'#D3D1C7'},rust:{n:'Rustrød',b:'#D85A30',w:'#993C1D',y:'#F5C4B3'},night:{n:'Nattblå',b:'#3C3489',w:'#26215C',y:'#AFA9EC'},raven:{n:'Natteravn',b:'#444441',w:'#2C2C2A',y:'#888780',how:KJOP},gold:{n:'Gullugle',b:'#EF9F27',w:'#BA7517',y:'#FAEEDA',how:KJOP},
+  mars:{n:'Marsgrønn',b:'#5FBF4A',w:'#3A8A33',y:'#D6F5B0',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til Mars!'}}},
  eyes:{label:'Øyne',start:['round','sleepy'],items:{round:{n:'Store'},sleepy:{n:'Søvnige'},stars:{n:'Stjerneøyne'},glasses:{n:'Briller'},wink:{n:'Blunk'},mask:{n:'Tyvemaske',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 1!'}}},
  beak:{label:'Nebb',start:['small','hook'],items:{small:{n:'Lite'},hook:{n:'Krokete'},smile:{n:'Smil'},gold:{n:'Gullnebb',how:'Det vinner du i Ugletyven. Ta alle ni stjernene!'}}},
- hat:{label:'Hatt',start:['none','cap','beanie'],items:{none:{n:'Ingen'},cap:{n:'Caps'},beanie:{n:'Lue'},top:{n:'Flosshatt',how:KJOP},crown:{n:'Krone',how:KJOP},witch:{n:'Trollhatt',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 3!'},santa:{n:'Nisselue',how:KJOP}}},
+ hat:{label:'Hatt',start:['none','cap','beanie'],items:{none:{n:'Ingen'},cap:{n:'Caps'},beanie:{n:'Lue'},top:{n:'Flosshatt',how:KJOP},crown:{n:'Krone',how:KJOP},witch:{n:'Trollhatt',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 3!'},santa:{n:'Nisselue',how:KJOP},
+  marsorer:{n:'Marsører',how:'De vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til Mars!'}}},
  shirt:{label:'T-skjorte',start:['none','red','blue'],items:{none:{n:'Ingen'},red:{n:'Rød',c:'#E24B4A'},blue:{n:'Blå',c:'#378ADD'},stripes:{n:'Striper',c:'#FAEEDA',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 2!'},star:{n:'Stjerne',c:'#534AB7'},moon:{n:'Måne',c:'#0C447C'},
   stabletarn:{n:'Stabletårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til månen!'},
   stabletarngull:{n:'Gulltårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet 250 etasjer høyt!'}}},
@@ -70,6 +72,9 @@ function owlSVG(look,opt){look=cleanLook(look);const M=opt&&opt.mask?String(opt.
  else if(H==='top')o.push('<rect x="36" y="30" width="48" height="5" rx="2" fill="#0b0b0b"/><rect x="45" y="6" width="30" height="26" fill="#0b0b0b"/><rect x="45" y="24" width="30" height="5" fill="#E24B4A"/>');
  else if(H==='crown')o.push('<path d="M42 34V16l9 9 9-13 9 13 9-9v18z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5"/><circle cx="60" cy="27" r="2.5" fill="#E24B4A"/>');
  else if(H==='santa')o.push('<path d="M38 34Q44 2 78 6Q92 9 97 24L84 26Q76 16 80 34z" fill="#E24B4A"/><rect x="34" y="29" width="52" height="9" rx="4.5" fill="#FAEEDA"/><circle cx="94" cy="26" r="6" fill="#FAEEDA"/>');
+ /* Marsører: en bøyle med to lange, spisse ører som står ut til sidene. Sammen med marsgrønn fjærdrakt blir ugla en marsboer. */
+ else if(H==='marsorer'){const ore='<path d="M43 29Q21 25 2 13Q7 39 33 50z" fill="#5FBF4A" stroke="#3A8A33" stroke-width="2" stroke-linejoin="round"/><path d="M35 33Q22 30 9 21Q14 35 30 43z" fill="#D6F5B0"/>';
+  o.push(ore+'<g transform="translate(120 0) scale(-1 1)">'+ore+'</g><path d="M38 33Q60 16 82 33" fill="none" stroke="#3A8A33" stroke-width="5" stroke-linecap="round"/>')}
  else if(H==='witch')o.push('<path d="M32 34h56l-4-5H36z" fill="#26215C"/><path d="M42 30q10-6 16-28q6 12 22 28z" fill="#3C3489"/><path d="M44 27h34" stroke="#FAC775" stroke-width="3"/>');
  o.push('</svg>');return o.join('')}
 /* Vingene til en ugle som er satt inn på siden med owlSVG. Gir en funksjon som løfter dem:
