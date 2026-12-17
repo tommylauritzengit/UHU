@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ugleflukt</title>
-<meta name="claude:search" content="Ugleflukt er et spill i Uhu der spillerens egen ugle flyr gjennom skogen om natta, ett steg om gangen. Ugla må unngå kråker og flaggermus som flyr på tvers, og hoppe på stokker som driver i bekken. Den kan fly to steg tilbake. Kråkene og flaggermusene skifter fart hele tiden, så det er vanskelig å forutse dem. Det blir vanskeligere jo lenger man kommer. Topplista teller hvor mange steg ugla har kommet. Ved 200 steg vinner ugla selvsikre øyne. Styres med sveip eller pilknapper. Klippet papir, tykk strek.">
+<meta name="claude:search" content="Ugleflukt er et spill i Uhu der spillerens egen ugle flyr gjennom skogen om natta, ett steg om gangen. Ugla må unngå kråker og flaggermus som flyr på tvers, og hoppe på stokker som driver i bekken. Den kan fly to steg tilbake. Kråkene og flaggermusene skifter fart hele tiden, så det er vanskelig å forutse dem. Det blir vanskeligere jo lenger man kommer. Topplista teller hvor mange steg ugla har kommet. Ved 200 steg vinner ugla selvsikre øyne. Styres med sveip eller pilknapper. Skogen er sett ovenfra, med tretopper, og ugla flyr med skygge under seg. Klippet papir, tykk strek.">
 <link rel="stylesheet" href="../../kit/uhu.css">
 <style>
 /* Ugleflukt. Bare det som er spesielt for spillet. Farger, strek og skrift kommer fra tokens.
@@ -23,8 +23,8 @@
 .felt>svg.pynt{position:absolute;inset:0;width:100%;height:100%;display:block}
 .s{stroke:var(--u-blekk);stroke-width:var(--u-strek);vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 
-/* Trærne på hver side av feltet, der skjermen er bred nok */
-.tre{position:absolute;bottom:0;width:var(--_tre);aspect-ratio:60/88;z-index:1}
+/* Tretopper sett ovenfra på hver side av feltet, der skjermen er bred nok */
+.tre{position:absolute;bottom:0;width:var(--_tre);aspect-ratio:1;z-index:1}
 .tre svg{display:block;width:100%;height:100%;overflow:visible}
 
 /* Det som flytter seg i en rad: kråker, flaggermus og stokker */
@@ -40,6 +40,8 @@
 .stokk::after{right:8%}
 
 /* Ugla til den som spiller */
+.skygge{position:absolute;left:0;bottom:0;width:var(--c);height:var(--c);z-index:4;will-change:transform}
+.skygge i{position:absolute;left:14%;right:14%;top:56%;height:30%;border-radius:50%;background:var(--u-skyggefarge)}
 .ugla{position:absolute;left:0;bottom:0;width:var(--c);height:var(--c);z-index:5;will-change:transform}
 .ugla .u-ramme{--_str:calc(var(--c)*1.12);position:absolute;left:50%;top:50%;translate:-50% -54%}
 .ugla__inni{display:block;width:86%;height:86%}
@@ -66,6 +68,7 @@
 <body>
 <main class="u-scene" id="scene">
   <div class="verden" id="verden" aria-hidden="true">
+    <div class="skygge" id="skygge"><i></i></div>
     <div class="ugla" id="ugla"><span class="u-ramme" id="uglaKlatt"><span class="ugla__inni" id="uglaInni"></span></span></div>
   </div>
 
@@ -122,12 +125,13 @@ const KOLONNER = 9;          // ruter i bredden
 const PREMIE = 200;          // steg som gir selvsikre øyne
 const OYNE = 'selvsikker';   // øynene i katalogen
 const HOPP = .13;            // sekunder et steg tar
+const BUNN = 4;              // tretopper under startraden, så ugla ikke starter helt nederst på skjermen
 const TILBAKE = 2;           // så mange steg ugla kan fly tilbake fra det lengste den har kommet
 const SIDE = 5;              // ting går rundt fra 5 ruter utenfor venstre kant til 5 utenfor høyre
 const SPENN = KOLONNER + 2 * SIDE;
 
 let C = 48, venstre = 0, synlige = 12;   // rutestørrelse og plassering, regnes ut i mal()
-let rader = [], fase = 'start', pauset = false, lokke = null, t = 0;
+let under = [], rader = [], fase = 'start', pauset = false, lokke = null, t = 0;
 let ugla, kam = 0, startBest = 0, bom = null, kos = [];
 
 /* ===== Størrelser ===== */
@@ -140,7 +144,7 @@ function mal() {
   scene.style.setProperty('--c', C + 'px');
   scene.style.setProperty('--_venstre', venstre + 'px');
   scene.style.setProperty('--_bredde', C * KOLONNER + 'px');
-  rader.forEach(r => { if (r && r.el) { r.el.style.bottom = (r.n * C) + 'px'; plantTraer(r); } });
+  rader.concat(under).forEach(r => { if (r && r.el) { r.el.style.bottom = (r.n * C) + 'px'; plantTraer(r); } });
 }
 
 /* ===== Skogen: rader som lages etter hvert ===== */
@@ -209,17 +213,25 @@ const FLAGGERMUS = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
   '<ellipse ' + S + ' cx="50" cy="56" rx="11" ry="14" fill="var(--sjokolade)"/>' +
   '<path ' + S + ' d="M42 46L40 34 47 42M58 46L60 34 53 42" fill="var(--sjokolade)"/>' +
   '<circle cx="46" cy="52" r="2.8" fill="var(--mane)"/><circle cx="54" cy="52" r="2.8" fill="var(--mane)"/></svg>';
-const TRE = '<svg viewBox="0 0 60 88" aria-hidden="true"><rect ' + S + ' x="25" y="66" width="10" height="20" fill="var(--kanel)"/>' +
-  '<path ' + S + ' d="M30 2L50 30H40L56 52H44L58 70H2L16 52H4L20 30H10z" fill="var(--mose)"/></svg>';
+/* Et tre sett ovenfra: en rund krone med en mindre krone oppå. */
+const TRE = '<svg viewBox="0 0 60 60" aria-hidden="true"><circle ' + S + ' cx="30" cy="31" r="26" fill="var(--mose)"/><path ' + S + ' d="M14 30a16 16 0 0 1 18-16" fill="none"/><circle ' + S + ' cx="38" cy="38" r="10" fill="var(--mose)"/></svg>';
 
+/* En trekrone sett ovenfra: en rund klump med bølgete kant, som løv klippet med saks. */
+function krone(x, y, rr) {
+  const n = 7, v0 = tilf(0, 1), p = i => { const v = v0 + i * 2 * Math.PI / n; return (x + Math.cos(v) * rr * .82).toFixed(1) + ' ' + (y + Math.sin(v) * rr * .82).toFixed(1); };
+  let d = 'M' + p(0);
+  for (let i = 1; i <= n; i++) d += 'A' + (rr * .42).toFixed(1) + ' ' + (rr * .42).toFixed(1) + ' 0 0 1 ' + p(i);
+  return d + 'z';
+}
 function pynt(r) {
-  /* Små ting på raden som ikke betyr noe for spillet: gresstuster på enga og bølger i bekken. */
+  /* Skogen er sett ovenfra. De trygge radene er tretopper ugla kan lande på: runde kroner tett i tett,
+     noen få i høstfarger. Bekken har bølger. Ingenting her betyr noe for spillet. */
   const w = KOLONNER * 10, deler = [];
   if (r.type === 'eng') {
-    for (let i = 0; i < 3; i++) {
-      const x = tilf(4, w - 6);
-      /* Bare gress. Sopp og annet som kunne sett ut som noe man skal passe seg for, holdes unna enga. */
-      deler.push('<path ' + S + ' d="M' + x + ' 8l1.4-4 1.4 4 1.4-4 1.4 4" fill="none"/>');
+    for (let x = tilf(-3, 2); x < w + 4; x += tilf(6.5, 8.5)) {
+      const rr = tilf(4.1, 4.7), y = 5 + tilf(-.25, .25), f = Math.random() < .06 ? '--gulrot' : '--mose';
+      deler.push('<path ' + S + ' d="' + krone(x, y, rr) + '" fill="var(' + f + ')"/>' +
+        '<path ' + S + ' d="M' + (x - rr * .5).toFixed(1) + ' ' + (y + rr * .1).toFixed(1) + 'q' + (rr * .1).toFixed(1) + ' -' + (rr * .55).toFixed(1) + ' ' + (rr * .55).toFixed(1) + ' -' + (rr * .55).toFixed(1) + '" fill="none"/>');
     }
   } else if (r.type === 'bekk') {
     for (let i = 0; i < 4; i++) { const x = i * w / 4 + tilf(2, w / 4 - 10); deler.push('<path d="M' + x + ' 5q2-2 4 0t4 0" fill="none" stroke="var(--melk)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>'); }
@@ -228,10 +240,10 @@ function pynt(r) {
 }
 function plantTraer(r) {
   r.el.querySelectorAll('.tre').forEach(e => e.remove());
-  if (r.type !== 'eng' || venstre < C * .6) return;
-  const bredde = Math.min(C * 1.5, venstre * .9);
+  if (venstre < C * .6) return;
+  const bredde = Math.min(C * 1.4, venstre * .9);
   [[0, venstre], [venstre + C * KOLONNER, scene.clientWidth]].forEach(([fra, til]) => {
-    if (Math.random() < .55) return;
+    if (Math.random() < .35) return;
     const e = document.createElement('div');
     e.className = 'tre'; e.innerHTML = TRE;
     e.style.setProperty('--_tre', bredde + 'px');
@@ -255,14 +267,14 @@ function tegnRad(r) {
   });
   el.appendChild(felt);
   r.el = el;
-  verden.insertBefore(el, $('ugla'));
+  verden.insertBefore(el, $('skygge'));
   plantTraer(r);
 }
 function sikreRader() {
   const til = Math.floor(kam) + synlige + 2;
   for (let n = 0; n <= til; n++) if (!rader[n]) lagRad(n);
   /* Rader langt under skjermen tas bort. */
-  for (let n = Math.floor(kam) - 4; n >= 0 && rader[n]; n--) { rader[n].el.remove(); rader[n] = null; }
+  for (let n = Math.floor(kam) - BUNN - 3; n >= 0 && rader[n]; n--) { rader[n].el.remove(); rader[n] = null; }
 }
 
 /* ===== Ugla ===== */
@@ -300,7 +312,8 @@ const lyd = {
 /* ===== Runden ===== */
 function nyRunde() {
   verden.querySelectorAll('.rad').forEach(e => e.remove());
-  rader = []; planlagt = [];
+  rader = []; planlagt = []; under = [];
+  for (let n = -1; n >= -BUNN - 1; n--) { const r = { n, type: 'eng', ting: [], kant: false }; tegnRad(r); under.push(r); }
   ugla = { kol: Math.floor(KOLONNER / 2), x: Math.floor(KOLONNER / 2), rad: 0, fraX: 0, fraRad: 0, hopp: 0, ko: null, nadd: 0, dod: null, dodT: 0, sagt: {}, sagtTilbake: false };
   ugla.fraX = ugla.x;
   kam = 0; t = 0; bom = null; kos = [];
@@ -341,7 +354,7 @@ function flytt(retning) {
     lyd.hopp(u.rad);
   } else {
     const ny = u.x + (retning === 'venstre' ? -1 : 1);
-    /* På enga og i lufta går ugla ikke ut av skogen. På en stokk kan den hoppe av, og da er det plask. */
+    /* Over tretoppene og i lufta går ugla ikke ut av skogen. På en stokk kan den hoppe av, og da er det plask. */
     if (rader[u.rad].type !== 'bekk' && (ny < 0 || ny > KOLONNER - 1)) return;
     u.fraRad = u.rad; lyd.side();
   }
@@ -478,27 +491,32 @@ function tilStart() {
 }
 
 /* ===== Tegning hvert bilde ===== */
-function flyttVerden() { verden.style.transform = 'translate3d(0,' + (kam * C).toFixed(1) + 'px,0)'; }
+function flyttVerden() { verden.style.transform = 'translate3d(0,' + ((kam - BUNN) * C).toFixed(1) + 'px,0)'; }
 function tegnUglaPos() {
   const u = ugla;
-  let x = u.x, y = u.rad, skala = 1, rot = 0, loft = 0;
+  let x = u.x, y = u.rad, skala = 1, rot = 0, loft = 0, hoyde = fase === 'flyr' && !rolig.matches ? .4 + .05 * Math.sin(t * 3) : .4;
   if (u.hopp > 0) {
     const p = 1 - u.hopp / HOPP;
     y = u.fraRad + (u.rad - u.fraRad) * p;
     loft = Math.sin(p * Math.PI) * .25; skala = 1 + Math.sin(p * Math.PI) * .12;
+    hoyde += Math.sin(p * Math.PI) * .3;
   }
   if (fase === 'faller' || (fase === 'ferdig' && u.dod)) {
     const p = Math.min(1, (t - u.dodT) / .8);
-    if (u.dod === 'plask' || u.dod === 'kant') skala = 1 - p * .7;
+    if (u.dod === 'plask' || u.dod === 'kant') { skala = 1 - p * .7; hoyde *= 1 - p; }
     else { rot = p * 200 * (u.x < KOLONNER / 2 ? 1 : -1); loft = -p * .6; }
   }
+  /* Skyggen faller ned til høyre, som all papirskygge i Uhu. Jo høyere ugla flyr, jo lenger unna er den, og jo mindre. */
+  const sk = hoyde * C;
+  $('skygge').style.transform = 'translate3d(' + (venstre + x * C + sk * .7).toFixed(1) + 'px,' + (-y * C + sk).toFixed(1) + 'px,0) scale(' + (1 - hoyde * .35).toFixed(3) + ')';
   $('ugla').style.transform = 'translate3d(' + (venstre + x * C).toFixed(1) + 'px,' + (-(y + loft) * C).toFixed(1) + 'px,0) rotate(' + rot.toFixed(0) + 'deg) scale(' + skala.toFixed(3) + ')';
-  if (flaks && !rolig.matches) flaks(u.hopp > 0 ? 80 : fase === 'flyr' ? 28 + 14 * Math.sin(t * 9) : 10);
+  /* Vingene er ute hele tiden, for ugla flyr. */
+  if (flaks) flaks(rolig.matches ? 70 : u.hopp > 0 ? 95 : fase === 'flyr' ? 62 + 24 * Math.sin(t * 10) : 30);
 }
 function tegn(dt) {
   /* Kameraet følger ugla, med ugla en tredjedel opp på skjermen. Det går aldri tilbake. */
   const nede = $('styring').hidden ? 1.6 : 3.2;
-  const mal = Math.max(0, ugla.rad - Math.max(nede, (synlige - 2) * .3));
+  const mal = Math.max(0, ugla.rad + BUNN - Math.max(nede, (synlige - 2) * .3));
   if (mal > kam) kam += (mal - kam) * Math.min(1, dt * 6);
   sikreRader(); flyttVerden();
   rader.forEach(r => { if (r && r.fart) r.ting.forEach((g, i) => { const y = g.slag === 'flaggermus' && !rolig.matches ? Math.sin(t * 7 + i * 2) * C * .1 : 0; g.el.style.transform = 'translate3d(' + (g.x * C).toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)'; }); });
@@ -514,7 +532,7 @@ function forklar() {
   $('forklar').innerHTML =
     lapp('--fiol', '--tyttebaer', bilde(fugl(6, KRAKE) + fugl(62, FLAGGERMUS)), 'Farlig', 'Kråker og flaggermus') +
     lapp('--bekk', '--tyttebaer', bilde('<path ' + S + ' d="M8 22q8-8 16 0t16 0 16 0 16 0 16 0 16 0 16 0M8 36q8-8 16 0t16 0 16 0 16 0 16 0 16 0 16 0" fill="none"/>'), 'Farlig', 'Vannet i bekken') +
-    lapp('--mose', '--melk', bilde('<rect ' + S + ' x="14" y="12" width="92" height="28" rx="9" fill="var(--kanel)"/><circle cx="30" cy="26" r="7" fill="none" stroke="var(--sjokolade)" stroke-width="3"/><circle cx="90" cy="26" r="7" fill="none" stroke="var(--sjokolade)" stroke-width="3"/>'), 'Trygt', 'Enga og stokkene');
+    lapp('--mose', '--melk', bilde('<circle ' + S + ' cx="-2" cy="26" r="14" fill="var(--mose)"/><circle ' + S + ' cx="122" cy="26" r="14" fill="var(--gulrot)"/><rect ' + S + ' x="14" y="12" width="92" height="28" rx="9" fill="var(--kanel)"/><circle cx="30" cy="26" r="7" fill="none" stroke="var(--sjokolade)" stroke-width="3"/><circle cx="90" cy="26" r="7" fill="none" stroke="var(--sjokolade)" stroke-width="3"/>'), 'Trygt', 'Tretoppene og stokkene');
 }
 function visStart() {
   const best = spill.data.best;
