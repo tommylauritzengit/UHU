@@ -20,6 +20,7 @@
     { id: 'diskoparty', title: 'Tante Kajas diskoparty', desc: 'Dans med Tante Kaja i stua hennes. Treff pilene i takt, eller trykk på rutene som lyser.', status: 'live', file: 'games/diskoparty/index.html', art: 'disco', tags: 'disko dans musikk rytme tante kaja pil ruter gulv' },
     { id: 'baketid', title: 'Baketid med mamma', desc: 'Bak boller, brød, kaker, muffins og pepperkaker sammen med Mammaugla. Mål nøyaktig, og ta det ut av ovnen i tide.', status: 'live', file: 'games/baketid/index.html', art: 'bake', tags: 'bake baking kjøkken mamma boller kake bløtkake sjokoladekake gulrotkake muffins pepperkaker brød oppskrift ovn pynte' },
     { id: 'blokkert', title: 'Blokkert', desc: 'Fyll hele rader med klosser. Spill alene, eller ta en kamp mot en annen ugle og send straffrader over.', status: 'live', file: 'games/blokkert/index.html', art: 'duel', tags: 'blokkert blokk klosser blokker kamp duell to mot hverandre rader straff' },
+    { id: 'ugleflukt', title: 'Ugleflukt', desc: 'Fly gjennom skogen steg for steg. Pass deg for kråkene, og hopp på stokkene over bekken.', status: 'live', file: 'games/ugleflukt/index.html', art: 'flukt', tags: 'ugleflukt fly skog kråke kråker flaggermus bekk stokk steg hoppe krysse' },
     { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' }
   ];
 
@@ -67,6 +68,18 @@
         '<rect x="-10" y="146" width="340" height="70" fill="var(--kanel)" ' + K + '/>' +
         '<g ' + K + '><path d="M236 62l22 66" fill="none"/><ellipse cx="232" cy="56" rx="13" ry="9" fill="var(--kanel)"/><path d="M170 112q4 62 56 62t56-62z" fill="var(--melk)"/><path d="M174 130q52 18 104 0" fill="none"/>' +
         '<ellipse cx="96" cy="182" rx="62" ry="12" fill="var(--melk)"/><ellipse cx="70" cy="170" rx="23" ry="17" fill="var(--eggeplomme)"/><ellipse cx="120" cy="170" rx="23" ry="17" fill="var(--eggeplomme)"/><ellipse cx="95" cy="156" rx="23" ry="17" fill="var(--eggeplomme)"/></g>');
+    },
+    flukt: function () {
+      /* Ugla midt i et steg over enga, med kråker i lufta foran og en stokk i bekken bakerst. */
+      const krake = function (x, y, snu) {
+        return '<g transform="translate(' + x + ' ' + y + ')' + (snu ? ' scale(-1 1)' : '') + '" ' + K + '><path d="M-6 0q8-30 26-22-6 16-8 24z" fill="var(--natt)"/><path d="M-26 6q18-16 48-8 14 4 16 12-10 12-38 10-16-2-26-14z" fill="var(--blabaer)"/><circle cx="36" cy="0" r="11" fill="var(--blabaer)"/><path d="M45-4l13 6-13 5z" fill="var(--eggeplomme)" stroke-width="3"/><circle cx="39" cy="-3" r="3" fill="var(--mane)" stroke="none"/></g>';
+      };
+      return svg('<rect width="320" height="200" fill="var(--fiol)"/><rect x="-10" y="-10" width="340" height="52" fill="var(--bekk)" ' + K + '/>' +
+        '<rect x="150" y="2" width="130" height="30" rx="10" fill="var(--kanel)" ' + K + '/><circle cx="170" cy="17" r="7" fill="none" stroke="var(--sjokolade)" stroke-width="4"/>' +
+        krake(54, 86, false) + krake(262, 104, true) +
+        '<rect x="-10" y="140" width="340" height="70" fill="var(--mose)" ' + K + '/><path d="M40 176l5-12 5 12 5-12 5 12M250 170l5-12 5 12 5-12 5 12" fill="none" ' + K + '/>' +
+        '<ellipse cx="160" cy="142" rx="50" ry="46" fill="var(--lyng)" transform="rotate(-7 160 142)" ' + K + '/>' +
+        owl({ plumage: 'brown', eyes: 'selvsikker', beak: 'small', hat: 'cap', shirt: 'none' }, 114, 92, 92));
     },
     duel: function () {
       /* To brett med klosser i ruter på 22. Venstre ugle leder, høyre har fått to straffrader (med hull). */
