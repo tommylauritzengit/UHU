@@ -172,6 +172,9 @@
     ],
 
     ugleflukt: [
+      { v: '1.1', date: '2026-12-17', title: 'Ingen hvit skjerm', items: [
+        'Spillet kunne stoppe og bli hvitt på iPad når man hadde flydd langt. Det er rettet.'
+      ] },
       { v: '1.0', date: '2026-12-17', title: 'Ugleflukt er her', items: [
         'Fly gjennom skogen ett steg om gangen. Pass deg for kråker og flaggermus, og hopp på stokkene over bekken.',
         'Ugla kan fly fram, til siden og to steg tilbake. Kråkene og flaggermusene skifter fart, og jo lenger du kommer, jo vanskeligere blir det.',

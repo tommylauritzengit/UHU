@@ -28,7 +28,7 @@
 .tre svg{display:block;width:100%;height:100%;overflow:visible}
 
 /* Det som flytter seg i en rad: kråker, flaggermus og stokker */
-.ting{position:absolute;left:0;top:0;height:100%;will-change:transform}
+.ting{position:absolute;left:0;top:0;height:100%}
 .ting svg{display:block;width:100%;height:100%;overflow:visible}
 .ting--venstre svg{transform:scaleX(-1)}
 .vinge{transform-box:fill-box;transform-origin:50% 100%;animation:flaks .32s ease-in-out infinite alternate}
@@ -275,6 +275,9 @@ function sikreRader() {
   for (let n = 0; n <= til; n++) if (!rader[n]) lagRad(n);
   /* Rader langt under skjermen tas bort. */
   for (let n = Math.floor(kam) - BUNN - 3; n >= 0 && rader[n]; n--) { rader[n].el.remove(); rader[n] = null; }
+  /* Også tretoppene under startraden tas bort når de er under skjermen. Blir de liggende, blir verden like høy
+     som hele turen, og iPaden går tom for minne og viser en hvit side (feil i 1.0). */
+  under = under.filter(r => { if (r.n < kam - BUNN - 3) { r.el.remove(); return false; } return true; });
 }
 
 /* ===== Ugla ===== */
@@ -519,7 +522,7 @@ function tegn(dt) {
   const mal = Math.max(0, ugla.rad + BUNN - Math.max(nede, (synlige - 2) * .3));
   if (mal > kam) kam += (mal - kam) * Math.min(1, dt * 6);
   sikreRader(); flyttVerden();
-  rader.forEach(r => { if (r && r.fart) r.ting.forEach((g, i) => { const y = g.slag === 'flaggermus' && !rolig.matches ? Math.sin(t * 7 + i * 2) * C * .1 : 0; g.el.style.transform = 'translate3d(' + (g.x * C).toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)'; }); });
+  rader.forEach(r => { if (r && r.fart) r.ting.forEach((g, i) => { const y = g.slag === 'flaggermus' && !rolig.matches ? Math.sin(t * 7 + i * 2) * C * .1 : 0; g.el.style.transform = 'translate(' + (g.x * C).toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; }); });
   tegnUglaPos();
 }
 
