@@ -21,6 +21,10 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.13', date: '2026-12-17', title: 'Selvsikre øyne', items: [
+        'Ugleverkstedet har fått nye øyne: Selvsikre. Med dem kommer ugla unna med alt.',
+        'Dem vinner du i Ugleflukt, når du har flydd 200 steg gjennom skogen.'
+      ] },
       { v: '2.12', date: '2026-12-15', title: 'Bli marsboer', items: [
         'Ugleverkstedet har fått en grønn fjærdrakt og en hatt med marsører.',
         'Dem vinner du i Uglebarnas stabletårn, når tårnet når helt til Mars.'
@@ -164,6 +168,15 @@
         'Styr med knappene nederst: til siden, snu, treigt og fort.',
         'Spill alene, eller trykk Kamp for å se hvem i familien som er inne, og utfordre dem.',
         'I kamp sender du én straffrad til den andre for hver rad du fjerner. Den som får fullt brett, taper.'
+      ] }
+    ],
+
+    ugleflukt: [
+      { v: '1.0', date: '2026-12-17', title: 'Ugleflukt er her', items: [
+        'Fly gjennom skogen ett steg om gangen. Pass deg for kråker og flaggermus, og hopp på stokkene over bekken.',
+        'Ugla kan fly fram, til siden og to steg tilbake. Kråkene og flaggermusene skifter fart, og jo lenger du kommer, jo vanskeligere blir det.',
+        'Styr med sveip på skjermen, eller velg pilknapper på startskjermen.',
+        'Klarer du 200 steg, vinner du selvsikre øyne til ugla.'
       ] }
     ]
   };

@@ -11,7 +11,8 @@ const MASKE='#2C2C2A';   // tyvemaska i ugleverkstedet. Ugletyven har flere farg
 const CAT={
  plumage:{label:'Fjærdrakt',start:['brown'],items:{brown:{n:'Brun',b:'#BA7517',w:'#854F0B',y:'#FAC775'},snow:{n:'Snøugle',b:'#F1EFE8',w:'#D3D1C7',y:'#FFFFFF',how:KJOP},grey:{n:'Grå',b:'#888780',w:'#5F5E5A',y:'#D3D1C7'},rust:{n:'Rustrød',b:'#D85A30',w:'#993C1D',y:'#F5C4B3'},night:{n:'Nattblå',b:'#3C3489',w:'#26215C',y:'#AFA9EC'},raven:{n:'Natteravn',b:'#444441',w:'#2C2C2A',y:'#888780',how:KJOP},gold:{n:'Gullugle',b:'#EF9F27',w:'#BA7517',y:'#FAEEDA',how:KJOP},
   mars:{n:'Marsgrønn',b:'#5FBF4A',w:'#3A8A33',y:'#D6F5B0',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til Mars!'}}},
- eyes:{label:'Øyne',start:['round','sleepy'],items:{round:{n:'Store'},sleepy:{n:'Søvnige'},stars:{n:'Stjerneøyne'},glasses:{n:'Briller'},wink:{n:'Blunk'},mask:{n:'Tyvemaske',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 1!'}}},
+ eyes:{label:'Øyne',start:['round','sleepy'],items:{round:{n:'Store'},sleepy:{n:'Søvnige'},stars:{n:'Stjerneøyne'},glasses:{n:'Briller'},wink:{n:'Blunk'},mask:{n:'Tyvemaske',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 1!'},
+  selvsikker:{n:'Selvsikre',how:'De vinner du i Ugleflukt. Fly 200 steg gjennom skogen!'}}},
  beak:{label:'Nebb',start:['small','hook'],items:{small:{n:'Lite'},hook:{n:'Krokete'},smile:{n:'Smil'},gold:{n:'Gullnebb',how:'Det vinner du i Ugletyven. Ta alle ni stjernene!'}}},
  hat:{label:'Hatt',start:['none','cap','beanie'],items:{none:{n:'Ingen'},cap:{n:'Caps'},beanie:{n:'Lue'},top:{n:'Flosshatt',how:KJOP},crown:{n:'Krone',how:KJOP},witch:{n:'Trollhatt',how:'Den vinner du i Ugletyven. Kom hjem til eika på natt 3!'},santa:{n:'Nisselue',how:KJOP},
   marsorer:{n:'Marsører',how:'De vinner du i Uglebarnas stabletårn. Bygg tårnet helt opp til Mars!'}}},
@@ -56,6 +57,11 @@ function owlSVG(look,opt){look=cleanLook(look);const M=opt&&opt.mask?String(opt.
  /* Tyvemaska: et bånd over ansiktet, klippet etter hodet, med en knute på siden. Øynene ligger oppå. */
  if(M&&/^#[0-9a-fA-F]{6}$/.test(M))o.push('<path d="M87 50l14-7-2 9 6 6-16-1z" fill="'+shade(M,.8)+'"/><g clip-path="url(#'+id+')"><path d="M20 46Q60 37 100 46V66Q60 73 20 66z" fill="'+M+'"/></g>');
  const E=look.eyes,eye=(x)=>{if(E==='sleepy')return '<circle cx="'+x+'" cy="56" r="11" fill="#FAEEDA"/><circle cx="'+x+'" cy="59" r="5" fill="#2C2C2A"/><path d="M'+(x-11)+' 55a11 11 0 0 1 22 0z" fill="'+(M||P.b)+'"/><path d="M'+(x-11)+' 55h22" stroke="#2C2C2A" stroke-width="1.5"/>';
+  /* Selvsikre øyne: lysende gule øyne med halvt senkede øyelokk, og et blink ved siden av. Ugla kommer unna med alt. */
+  if(E==='selvsikker'){const ut=x<60?-1:1,yu=52,yi=55,dxu=10.2,dxi=10.9,a=x+ut*dxu,b=x-ut*dxi;
+   return '<circle cx="'+x+'" cy="56" r="11" fill="#FFC83D"/><circle cx="'+x+'" cy="56" r="11" fill="none" stroke="#EF9F27" stroke-width="2"/><circle cx="'+(x-ut*1.5)+'" cy="58.5" r="4.6" fill="#2C2C2A"/><circle cx="'+(x-ut*.2)+'" cy="57" r="1.5" fill="#fff"/>'+
+    '<path d="M'+a+' '+yu+'L'+b+' '+yi+'A11 11 0 0 '+(ut<0?0:1)+' '+a+' '+yu+'z" fill="'+(M||P.b)+'"/><path d="M'+a+' '+yu+'L'+b+' '+yi+'" stroke="#2C2C2A" stroke-width="2.2" stroke-linecap="round"/>'+
+    (ut>0?'<path d="M95 34l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="#FFFFFF" stroke="#EF9F27" stroke-width="1"/>':'')}
   if(E==='stars')return '<circle cx="'+x+'" cy="56" r="11" fill="#FAEEDA"/><path d="M'+x+' 49l2 5 5 .5-4 3.5 1 5-4-2.6-4 2.6 1-5-4-3.5 5-.5z" fill="#EF9F27"/>';
   if(E==='wink'&&x>60)return '<path d="M'+(x-9)+' 57q9 7 18 0" stroke="'+(M?'#FAEEDA':'#2C2C2A')+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
   return '<circle cx="'+x+'" cy="56" r="11" fill="#FAEEDA"/><circle cx="'+(x+1.5)+'" cy="56" r="5.5" fill="#2C2C2A"/><circle cx="'+(x+3.5)+'" cy="53.5" r="1.8" fill="#fff"/>'};
