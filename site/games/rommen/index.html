@@ -126,10 +126,10 @@ const NIVAER = [{
     '#hcc|..#..$$#',
     '#####..#..###',
     '#......#....#',
-    '#.###.....#.#',
-    '#.#$#.###.#.#',
-    '#.#$..#K..#.#',
-    '#.###.#...#.#',
+    '#.###.####..#',
+    '#.#$#.#.....#',
+    '#.#$..#..K..#',
+    '#.###.......#',
     '#.....#.H...#',
     '#o#####.###.#',
     '#...........#',
@@ -137,18 +137,23 @@ const NIVAER = [{
   ],
   vakt: [
     [[2, 5], [9, 5], [9, 1], [5, 1]],
-    [[1, 10], [5, 10], [5, 12], [11, 12], [11, 5], [11, 12], [1, 12]]
+    [[1, 10], [5, 10], [5, 12], [11, 12], [5, 12]]
   ],
-  hund: [[8, 8], [9, 10], [7, 10], [9, 8]]
+  hund: [[7, 7], [11, 7], [11, 10], [7, 10]],
+  /* Hvor fort og hvor farlig. Sekunder per rute for politiet, sekunder mellom hver kongle, ruter i sekundet for konglene,
+     og hvor langt politiet ser. Testversjon 1 hadde 0.34, 0.23, 1.6, 6.5 og 4. Det var for vanskelig til nivå 1,
+     og kan passe til nivå 2 eller 3. */
+  fart: { vakt: .6, jakt: .36, kast: 2.6, kongle: 4.5, syn: 3.5 }
 }];
 
 const LIV = 3;
 const MYNT = 10;            // penger i hver haug
-const UGLE_TID = .17;       // sekunder ugla bruker på én rute
+const UGLE_TID = .19;       // sekunder ugla bruker på én rute
 const SVIMMEL = 2;          // sekunder ugla er svimmel og treg etter en kongle
-const POLITI_TID = .34, JAKT_TID = .23, HUND_TID = .4;
-const SYN = { politi: { lengde: 4, halv: .7 }, hund: { lengde: 2.6, halv: .9 } };
-const KASTEPAUSE = 1.6, KONGLEFART = 6.5, KONGLEVEI = 6;
+const HUND_TID = .5;
+const SYN = { politi: { lengde: NIVAER[0].fart.syn, halv: .7 }, hund: { lengde: 2.6, halv: .9 } };
+const KONGLEVEI = 6;
+const F = () => N.fart;    // farten i nivået som spilles
 const STEG = 1 / 60;
 
 let N = NIVAER[0], KART = N.kart, RADER = KART.length, KOL = KART[0].length;
@@ -262,7 +267,7 @@ function figur(klasse, svg, ekstra) {
 }
 function lagFigur(slag, x, y, punkter) {
   return { slag, x, y, fra: [x, y], til: [x, y], p: 1, tid: 0, rx: 0, ry: 1, vinkel: Math.PI / 2, onsketVinkel: Math.PI / 2,
-    punkter, pi: 0, tilstand: 'vakt', mal: null, letT: 0, kast: KASTEPAUSE * .5, ser: false, el: null, kjegle: null };
+    punkter, pi: 0, tilstand: 'vakt', mal: null, letT: 0, kast: 1.2, ser: false, el: null, kjegle: null };
 }
 
 /* ===== Lyd ===== */
@@ -454,7 +459,7 @@ function vaktSteg(v) {
   v.kast -= STEG;
   if (sa && v.kast <= 0) {
     const l = Math.hypot(ugla.x - v.x, ugla.y - v.y);
-    if (l > 1.2 && l < 5.5) { kast(v); v.kast = KASTEPAUSE; }
+    if (l > 1.2 && l < 5.5) { kast(v); v.kast = F().kast; }
   }
   if (v.tilstand === 'leter') {
     v.letT -= STEG;
@@ -472,7 +477,7 @@ function vaktSteg(v) {
     v.pi = (v.pi + 1) % v.punkter.length; mal = v.punkter[v.pi];
   }
   const n = nesteRute(her, mal);
-  if (n) ga(v, n[0], n[1], v.tilstand === 'jakt' ? JAKT_TID : POLITI_TID);
+  if (n) ga(v, n[0], n[1], v.tilstand === 'jakt' ? F().jakt : F().vakt);
   else if (v.tilstand === 'jakt') { v.tilstand = 'leter'; v.letT = 2; }
 }
 
@@ -502,14 +507,14 @@ function kast(v) {
   const el = document.createElementNS(SVGNS, 'g');
   el.innerHTML = KONGLE(0, 0);
   $('kongler').appendChild(el);
-  kongler.push({ x: ax, y: ay, vx: (ux - ax) / l * KONGLEFART, vy: (uy - ay) / l * KONGLEFART, igjen: KONGLEVEI, el, snurr: 0 });
+  kongler.push({ x: ax, y: ay, vx: (ux - ax) / l * F().kongle, vy: (uy - ay) / l * F().kongle, igjen: KONGLEVEI, el, snurr: 0 });
   lyd.kast();
   if (!sagt.kongle) { sagt.kongle = true; spill.say('Pass deg for konglene!', { ms: 2000 }); }
 }
 function kongleSteg() {
   if (pauset) return;
   kongler = kongler.filter(k => {
-    const d = KONGLEFART * STEG;
+    const d = F().kongle * STEG;
     k.x += k.vx * STEG; k.y += k.vy * STEG; k.igjen -= d; k.snurr += 12;
     if (k.igjen <= 0 || blokkerSyn(ruten(Math.floor(k.x), Math.floor(k.y)))) { k.el.remove(); return false; }
     if (fase === 'spill' && !iCella()) {
