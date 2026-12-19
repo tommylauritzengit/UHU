@@ -12,7 +12,8 @@
 #scene{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 
 /* ---------- Fengselet: et papirbrett med ruter ---------- */
-.brett{position:absolute;left:0;top:0;box-sizing:content-box;background:var(--natt)}
+.utsnitt{position:absolute;left:0;right:0;overflow:hidden}
+.brett{position:absolute;left:0;top:0;box-sizing:content-box;background:var(--natt);will-change:transform}
 .brett>svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .s{stroke:var(--u-blekk);stroke-width:var(--u-strek);vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .s2{stroke:var(--u-blekk);stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
@@ -54,9 +55,11 @@
 </head>
 <body>
 <main class="u-scene" id="scene">
-  <div class="brett u-brett" id="brett" aria-hidden="true">
-    <svg id="kart" preserveAspectRatio="none"></svg>
-    <svg id="lag" preserveAspectRatio="none"><g id="kjegler"></g><g id="tingene"></g><g id="kongler"></g></svg>
+  <div class="utsnitt" id="utsnitt">
+    <div class="brett u-brett" id="brett" aria-hidden="true">
+      <svg id="kart" preserveAspectRatio="none"></svg>
+      <svg id="lag" preserveAspectRatio="none"><g id="kjegler"></g><g id="tingene"></g><g id="kongler"></g></svg>
+    </div>
   </div>
 
   <span class="u-lapp dom" id="dom" hidden></span>
@@ -120,30 +123,35 @@ const SVGNS = 'http://www.w3.org/2000/svg';
    Politiet går mellom punktene i «vakt». Hunden går mellom punktene i «hund». */
 const NIVAER = [{
   kart: [
-    '#############',
-    '#ccc|.......#',
-    '#cScb..##.$$#',
-    '#hcc|..#..$$#',
-    '#####..#..###',
-    '#......#....#',
-    '#.###.####..#',
-    '#.#$#.#.....#',
-    '#.#$..#..K..#',
-    '#.###.......#',
-    '#.....#.H...#',
-    '#o#####.###.#',
-    '#...........#',
-    '######D######'
+    '###################',
+    '#ccc|.....#.......#',
+    '#cScb.....#..#....#',
+    '#hcc|..#..#..#$$$.#',
+    '#####..#.....#$$$.#',
+    '#......#..#..####.#',
+    '#.###..#..........#',
+    '#.#$#..#######.##.#',
+    '#.#$...........#..#',
+    '#.###.#####.#...#.#',
+    '#.....#.....#.#...#',
+    '#.#.###.#.....##.##',
+    '#...#...#.#.......#',
+    '#.#.#.#.#.#....K..#',
+    '#.#...#...........#',
+    '#.#####.#.#..H....#',
+    '#o......#.####.####',
+    '#.................#',
+    '#########D#########'
   ],
   vakt: [
-    [[2, 5], [9, 5], [9, 1], [5, 1]],
-    [[1, 10], [5, 10], [5, 12], [11, 12], [5, 12]]
+    [[4, 8], [14, 8], [14, 6], [11, 6], [14, 6], [14, 8]],
+    [[6, 17], [17, 17]]
   ],
-  hund: [[7, 7], [11, 7], [11, 10], [7, 10]],
+  hund: [[11, 12], [17, 12], [17, 15], [11, 15]],
   /* Hvor fort og hvor farlig. Sekunder per rute for politiet, sekunder mellom hver kongle, ruter i sekundet for konglene,
-     og hvor langt politiet ser. Testversjon 1 hadde 0.34, 0.23, 1.6, 6.5 og 4. Det var for vanskelig til nivå 1,
-     og kan passe til nivå 2 eller 3. */
-  fart: { vakt: .6, jakt: .36, kast: 2.6, kongle: 4.5, syn: 3.5 }
+     og hvor langt politiet ser. Testversjon 1 hadde 0.34, 0.23, 1.6, 6.5 og 4, og testversjon 2 hadde 0.6, 0.36, 2.6, 4.5 og 3.5.
+     Testversjon 1 var for vanskelig til nivå 1, og kan passe til nivå 3 eller 4. */
+  fart: { vakt: .6, jakt: .4, kast: 3.2, kongle: 4, syn: 3 }
 }];
 
 const LIV = 3;
@@ -170,18 +178,33 @@ const finn = ch => { for (let y = 0; y < RADER; y++) { const x = KART[y].indexOf
 const RETNING = { o: [0, -1], n: [0, 1], v: [-1, 0], h: [1, 0] };
 
 /* ===== Størrelser ===== */
+let kamera = null, utW = 0, utH = 0;
 function mal() {
   const w = scene.clientWidth, h = scene.clientHeight;
   if (!w || !h) return;
   const knapper = !$('styring').hidden ? $('styring').offsetHeight : 0;
   const luft = 10, topp = 62;   // plass til pauseknappen øverst
-  const tilgjengelig = h - knapper - luft - topp;
-  C = Math.max(16, Math.floor(Math.min((w - luft * 2) / KOL, tilgjengelig / RADER)));
-  const bw = C * KOL, bh = C * RADER;
-  brett.style.width = bw + 'px'; brett.style.height = bh + 'px';
-  brett.style.left = Math.round((w - bw) / 2) + 'px';
-  brett.style.top = Math.round(topp + Math.max(0, (tilgjengelig - bh) / 2)) + 'px';
+  utW = w; utH = Math.max(100, h - knapper - topp - luft);
+  const ut = $('utsnitt');
+  ut.style.top = topp + 'px'; ut.style.height = utH + 'px';
+  /* Får hele fengselet plass, vises alt. Ellers blir rutene minst 34 punkter, og bildet følger ugla. */
+  const passer = Math.floor(Math.min((w - luft * 2) / KOL, (utH - 6) / RADER));
+  C = Math.max(16, Math.max(passer, Math.min(34, Math.floor(w / 9))));
+  brett.style.width = C * KOL + 'px'; brett.style.height = C * RADER + 'px';
   scene.style.setProperty('--c', C + 'px');
+  kamera = null;
+}
+/* Hvor brettet ligger: midt i utsnittet hvis det får plass, ellers med ugla så nær midten som mulig. */
+function kameraMal() {
+  const bw = C * KOL + 6, bh = C * RADER + 6, [ux, uy] = ugla ? midt(ugla) : [KOL / 2, RADER / 2];
+  const akse = (b, u, a) => b <= a ? (a - b) / 2 : Math.min(0, Math.max(a - b, a / 2 - u * C));
+  return [akse(bw, ux, utW), akse(bh, uy, utH)];
+}
+function flyttKamera(dt) {
+  const [mx, my] = kameraMal();
+  if (!kamera || dt == null) kamera = [mx, my];
+  else { const k = Math.min(1, dt * 6); kamera[0] += (mx - kamera[0]) * k; kamera[1] += (my - kamera[1]) * k; }
+  brett.style.transform = 'translate3d(' + kamera[0].toFixed(1) + 'px,' + kamera[1].toFixed(1) + 'px,0)';
 }
 
 /* ===== Tegninger ===== */
@@ -473,7 +496,7 @@ function vaktSteg(v) {
   else mal = v.punkter[v.pi];
   const her = [Math.round(v.x), Math.round(v.y)];
   if (her[0] === mal[0] && her[1] === mal[1]) {
-    if (v.tilstand === 'jakt') { if (!sa) { v.tilstand = 'leter'; v.letT = 2; } return; }
+    if (v.tilstand === 'jakt') { if (!sa) { v.tilstand = 'leter'; v.letT = 1.5; } return; }
     v.pi = (v.pi + 1) % v.punkter.length; mal = v.punkter[v.pi];
   }
   const n = nesteRute(her, mal);
@@ -601,9 +624,11 @@ function tegnFigur(a, ekstraY) {
 }
 function tegn(dt) {
   if (!ugla) return;
+  flyttKamera(dt);
+  const d = dt || 0;
   if (!pauset) {
-    vakter.forEach(v => snu(v, dt, v.tilstand === 'jakt' ? 14 : 8));
-    snu(hund, dt, 6);
+    vakter.forEach(v => snu(v, d, v.tilstand === 'jakt' ? 14 : 8));
+    snu(hund, d, 6);
   }
   vakter.forEach(v => {
     v.kjegle.setAttribute('points', kjegle(v, SYN.politi));
@@ -614,7 +639,7 @@ function tegn(dt) {
   hund.kjegle.setAttribute('fill', 'var(--gulrot)');
   tegnFigur(hund);
   let hopp = 0;
-  if (fase === 'romt') { romtT += dt; hopp = -romtT * 6; }
+  if (fase === 'romt') { romtT += d; hopp = -romtT * 6; }
   else if (ugla.p < 1 && !rolig.matches) hopp = -Math.sin(ugla.p * Math.PI) * .12;
   tegnFigur(ugla, hopp);
   kongler.forEach(k => k.el.setAttribute('transform', 'translate(' + (k.x * 10).toFixed(1) + ' ' + (k.y * 10).toFixed(1) + ') rotate(' + (k.snurr % 360) + ')'));
@@ -696,8 +721,8 @@ $('toppKnapp').onclick = () => spill.showTop({ title: 'Toppliste', fields: [
 ] });
 
 tegnKart(); mal(); nyttNiva(true); tegn(0); forklar(); visStart();
-addEventListener('resize', () => { mal(); tegn(0); });
-if (window.ResizeObserver) new ResizeObserver(() => { mal(); tegn(0); }).observe(scene);
+addEventListener('resize', () => { mal(); tegn(); });
+if (window.ResizeObserver) new ResizeObserver(() => { mal(); tegn(); }).observe(scene);
 spill.ready.then(() => {
   if (spill.data.styring !== 'sveip') spill.data.styring = 'knapper';
   $('uglaInni').innerHTML = spill.owlSVG();
