@@ -24,6 +24,9 @@
 .figur .inni svg{width:100%;height:100%;overflow:visible}
 .ugla{z-index:6}
 .politi{z-index:5}
+.politi.flyr{z-index:7}
+.vinge{transform-box:fill-box;transform-origin:50% 100%;animation:flaks .3s ease-in-out infinite alternate}
+@keyframes flaks{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
 .hund{z-index:4}
 .batong{transform-box:fill-box;transform-origin:50% 90%}
 .politi.slag .batong{animation:slag .22s ease-in-out 4 alternate}
@@ -46,11 +49,13 @@
 .forklar__ting svg{display:block;width:100%;height:46px;overflow:visible}
 .forklar__ting b{display:inline-block;margin-top:2px;padding:2px 8px 0;border-radius:999px;background:var(--_m);font-size:var(--u-t-xs)}
 @media (max-width:520px){.forklar__ting{width:96px;font-size:var(--u-t-xs)}.forklar__ting svg{height:34px}.start .u-ramme{--_str:84px}.start .u-boble{font-size:var(--u-t-s)}}
+.nivaer{display:flex;flex-wrap:wrap;gap:var(--u-luft-2);justify-content:center;max-width:560px}
+.nivaer:empty{display:none}
 .dom{position:absolute;left:50%;top:14%;translate:-50% 0;z-index:15;min-height:52px;padding:4px 22px 0;font-size:var(--u-t-xl);pointer-events:none;animation:u-sprett-inn .3s var(--u-sprett);white-space:nowrap}
 .pauseknapp{position:absolute;right:max(var(--u-luft-3),env(safe-area-inset-right));top:var(--u-luft-3);z-index:16}
 .styring{position:absolute;left:0;right:0;bottom:0;z-index:12;padding:var(--u-luft-3) max(var(--u-luft-4),env(safe-area-inset-right)) max(var(--u-luft-4),env(safe-area-inset-bottom)) max(var(--u-luft-4),env(safe-area-inset-left))}
 .styring[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.stjerner{animation:none}.politi.slag .batong{animation:none}}
+@media (prefers-reduced-motion:reduce){.stjerner,.vinge{animation:none}.politi.slag .batong{animation:none}}
 </style>
 </head>
 <body>
@@ -84,6 +89,7 @@
       <p class="u-boble" id="startBoble"></p>
     </div>
     <div class="forklar" id="forklar" aria-label="Slik spiller du"></div>
+    <div class="nivaer" id="nivaer" aria-label="Velg nivå"></div>
     <div class="start__knapper">
       <button class="u-knapp u-knapp--stor u-knapp--bra" id="startKnapp" type="button">Røm!</button>
       <button class="u-knapp u-knapp--papir" id="styringKnapp" type="button"></button>
@@ -151,20 +157,107 @@ const NIVAER = [{
   /* Hvor fort og hvor farlig. Sekunder per rute for politiet, sekunder mellom hver kongle, ruter i sekundet for konglene,
      og hvor langt politiet ser. Testversjon 1 hadde 0.34, 0.23, 1.6, 6.5 og 4, og testversjon 2 hadde 0.6, 0.36, 2.6, 4.5 og 3.5.
      Testversjon 1 var for vanskelig til nivå 1, og kan passe til nivå 3 eller 4. */
-  fart: { vakt: .6, jakt: .4, kast: 3.2, kongle: 4, syn: 3 }
+  fart: { vakt: .6, jakt: .4, kast: 3.2, kongle: 4, syn: 3 },
+  melding: 'Kom deg ut av cella! Kanskje gjennom sprinkelen, eller hullet i gulvet?'
+}, {
+  /* Nivå 2: strengere fengsel. Cella er midt i fengselet og har bare én vei ut. Tre politiugler. */
+  kart: [
+    '###################',
+    '#.......#.........#',
+    '#.#####.#.#######.#',
+    '#.#$$.#...#.....#.#',
+    '#.#$$.#####.#.#.#.#',
+    '#.#...........#...#',
+    '#.####.#####.##.###',
+    '#......#ccc#......#',
+    '####.#.#cSc#.####.#',
+    '#....#.##b##....#.#',
+    '#.####.......##.#.#',
+    '#.#.....#.#.......#',
+    '#.#.###.#.#.#####.#',
+    '#...#...#...#.....#',
+    '###.#.#####.#.###.#',
+    '#...#..K..#...#$$.#',
+    '#.###.....###.#$$.#',
+    '#.....#H#.....#...#',
+    '#########D#########'
+  ],
+  vakt: [
+    [[1, 1], [17, 1], [17, 5], [15, 5]],
+    [[1, 7], [6, 7], [6, 11], [3, 11], [3, 13], [1, 13], [1, 10]],
+    [[11, 13], [17, 13], [17, 17], [11, 17]]
+  ],
+  hund: [[5, 15], [9, 15], [9, 16], [5, 16]],
+  fart: { vakt: .52, jakt: .34, kast: 2.6, kongle: 4.5, syn: 3.4 },
+  melding: 'Nivå 2: Et strengere fengsel! Nå er det bare én vei ut av cella.'
+}, {
+  /* Nivå 3: politiet har fått vinger. Én politiugle flyr over veggene og ser over dem. Døra er øverst. */
+  kart: [
+    '#########D#########',
+    '#.......#.#.......#',
+    '#.#####.#.#.#####.#',
+    '#.#$$.#...#.#...#.#',
+    '#.#$$.#.#####.#.#.#',
+    '#.#...#.....K.#...#',
+    '#.#.#.#.......#.#.#',
+    '#...#.#..H....#...#',
+    '###.#.####.####.###',
+    '#...#...........#.#',
+    '#.###.###.###.#.#.#',
+    '#o..#...#$#...#...#',
+    '#.#.#.#.#$#.#.#.#.#',
+    '#.#.....#.#.....#.#',
+    '#...#.#...#.#$$.#.#',
+    '#####.#...#...#.#.#',
+    '#hcc|.#.#.#.#.#.#.#',
+    '#cScb.........#...#',
+    '###################'
+  ],
+  vakt: [
+    [[1, 1], [7, 1], [7, 3], [1, 3]],
+    [[5, 9], [15, 9], [15, 13], [11, 13]],
+    [[13, 17], [7, 17], [7, 15], [13, 15]]
+  ],
+  fly: [[[3, 7], [15, 7], [15, 11], [3, 11]]],
+  hund: [[7, 5], [11, 5], [13, 7], [7, 7]],
+  fart: { vakt: .44, jakt: .3, kast: 2.1, kongle: 5.5, syn: 3.8 },
+  melding: 'Nivå 3: Politiet har fått vinger! Den flygende politiugla flyr over veggene.'
 }];
+/* Nivå 4: fengselet fra nivå 2 snudd speilvendt, med fire politiugler, to av dem flygende, og farten fra den aller første testversjonen. */
+function speil(n) {
+  const W = n.kart[0].length, sx = p => [W - 1 - p[0], p[1]];
+  return Object.assign({}, n, { kart: n.kart.map(r => r.split('').reverse().join('')), vakt: n.vakt.map(l => l.map(sx)), fly: (n.fly || []).map(l => l.map(sx)), hund: n.hund.map(sx) });
+}
+NIVAER.push(speil(Object.assign({}, NIVAER[1], {
+  vakt: NIVAER[1].vakt.concat([[[12, 7], [17, 7], [17, 11], [11, 11]]]),
+  fly: [[[2, 5], [16, 5], [16, 13], [2, 13]], [[16, 13], [2, 13], [2, 5], [16, 5]]],
+  fart: { vakt: .36, jakt: .25, kast: 1.7, kongle: 6.5, syn: 4 },
+  melding: 'Nivå 4: Masse politi, og de er raske. Lykke til!'
+})));
+/* Etter det siste nivået går det rundt igjen i fengslene fra nivå 2, annenhver gang speilvendt, og alt går litt fortere for hvert nivå. */
+function hentNiva(nr) {
+  if (nr <= NIVAER.length) return NIVAER[nr - 1];
+  const ekstra = nr - NIVAER.length, grunn = NIVAER[1 + ekstra % (NIVAER.length - 1)], f = grunn.fart;
+  const k = Math.max(.7, Math.pow(.95, ekstra));
+  return Object.assign({}, ekstra % 2 ? speil(grunn) : grunn, {
+    fart: { vakt: f.vakt * k, jakt: Math.max(.21, f.jakt * k), kast: Math.max(1.1, f.kast * k), kongle: Math.min(8, f.kongle / k), syn: Math.min(5, f.syn + .15 * ekstra) },
+    melding: 'Nivå ' + nr + ': Politiet er enda raskere nå!'
+  });
+}
 
 const LIV = 3;
 const MYNT = 10;            // penger i hver haug
 const UGLE_TID = .19;       // sekunder ugla bruker på én rute
 const SVIMMEL = 2;          // sekunder ugla er svimmel og treg etter en kongle
 const HUND_TID = .5;
-const SYN = { politi: { lengde: NIVAER[0].fart.syn, halv: .7 }, hund: { lengde: 2.6, halv: .9 } };
+const SYN = { hund: { lengde: 2.6, halv: .9 } };
+const SYNP = () => ({ lengde: N.fart.syn, halv: .7 });                 // politiet til fots
+const SYNF = () => ({ lengde: N.fart.syn * .8, halv: .85, over: true });   // flygende politi ser over veggene
 const KONGLEVEI = 6;
 const F = () => N.fart;    // farten i nivået som spilles
 const STEG = 1 / 60;
 
-let N = NIVAER[0], KART = N.kart, RADER = KART.length, KOL = KART[0].length;
+let nivaNr = 1, valgt = 0, N = NIVAER[0], KART = N.kart, RADER = KART.length, KOL = KART[0].length;
 let C = 32, fase = 'start', pauset = false, lokke = null, t = 0;
 let ugla, vakter = [], hund, mynter, harNokkel, sekk, liv, kongler = [], sagt = {};
 
@@ -219,6 +312,9 @@ const POLITI = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
   '<path ' + S + ' d="M45 60L55 60 50 69z" fill="var(--eggeplomme)"/>' +
   '<path ' + S + ' d="M22 36Q50 8 78 36L80 42 20 42z" fill="var(--natt)"/><path ' + S + ' d="M16 42L84 42" fill="none"/>' +
   '<circle ' + S + ' cx="50" cy="29" r="5.5" fill="var(--eggeplomme)"/></svg>';
+/* Den flygende politiugla har vinger ute. */
+const FLYPOLITI = POLITI.replace('aria-hidden="true">', 'aria-hidden="true">' +
+  '<path class="vinge s" d="M26 58Q0 44 2 20Q18 34 32 44z" fill="var(--fiol)"/><path class="vinge s" d="M74 58Q100 44 98 20Q82 34 68 44z" fill="var(--fiol)"/>');
 /* Uglehunden: brun, med hengeører, sett litt ovenfra. */
 const HUND = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
   '<path ' + S + ' d="M78 64q14-10 12-24" fill="none"/>' +
@@ -242,11 +338,13 @@ function tegnKart() {
     const gulv = CELLE.includes(ch) || ch === '|' || ch === 'b' ? 'var(--dus)' : ch === 'D' ? 'var(--natt)' : 'var(--mane)';
     deler.push('<rect x="' + (X - .05) + '" y="' + (Y - .05) + '" width="' + (U + .1) + '" height="' + (U + .1) + '" fill="' + gulv + '"/>');
     if (ch === '|' || ch === 'b') {
-      /* Sprinkler sett ovenfra: runde stenger på rad. Den bøyde sprinkelen har en åpning ugla kan krype gjennom. */
-      deler.push('<path ' + S2 + ' d="M' + (X + 5) + ' ' + Y + 'v' + (ch === 'b' ? 2.5 : U) + (ch === 'b' ? 'M' + (X + 5) + ' ' + (Y + 7.5) + 'v2.5' : '') + '" fill="none"/>');
-      const pr = ch === 'b' ? [1.5, 8.5] : [1.5, 5, 8.5];
-      pr.forEach(p => deler.push('<circle ' + S2 + ' cx="' + (X + 5) + '" cy="' + (Y + p) + '" r="1.4" fill="var(--u-blekk)"/>'));
-      if (ch === 'b') deler.push('<path ' + S2 + ' d="M' + (X + 5) + ' ' + (Y + 3) + 'q-3 2 0 4" fill="none"/>');
+      /* Sprinkler sett ovenfra: runde stenger på rad, langs veggen de står i. Den bøyde sprinkelen har en åpning ugla kan krype gjennom. */
+      const ligger = VEGG.includes(ruten(x - 1, y)) && VEGG.includes(ruten(x + 1, y));
+      const pt = (a, b) => ligger ? [X + b, Y + a] : [X + a, Y + b];   // a: på tvers, b: langs
+      const linje = (b0, b1) => { const [x0, y0] = pt(5, b0), [x1, y1] = pt(5, b1); return 'M' + x0 + ' ' + y0 + 'L' + x1 + ' ' + y1; };
+      deler.push('<path ' + S2 + ' d="' + (ch === 'b' ? linje(0, 2.5) + linje(7.5, 10) : linje(0, 10)) + '" fill="none"/>');
+      (ch === 'b' ? [1.5, 8.5] : [1.5, 5, 8.5]).forEach(b => { const [cx, cy] = pt(5, b); deler.push('<circle ' + S2 + ' cx="' + cx + '" cy="' + cy + '" r="1.4" fill="var(--u-blekk)"/>'); });
+      if (ch === 'b') { const [x0, y0] = pt(5, 3), [x1, y1] = pt(2, 5), [x2, y2] = pt(5, 7); deler.push('<path ' + S2 + ' d="M' + x0 + ' ' + y0 + 'Q' + x1 + ' ' + y1 + ' ' + x2 + ' ' + y2 + '" fill="none"/>'); }
     }
     if (ch === 'h' || ch === 'o') deler.push('<ellipse ' + S + ' cx="' + (X + 5) + '" cy="' + (Y + 5) + '" rx="3.4" ry="2.8" fill="var(--natt)"/><path ' + S2 + ' d="M' + (X + 3.4) + ' ' + (Y + 4.2) + 'h3.2" fill="none" stroke="var(--dus)"/>');
   }
@@ -331,6 +429,7 @@ function nyttNiva(helt) {
   ugla.el = figur('ugla', '<span class="inni" id="uglaInni"></span>', STJERNER);
   $('uglaInni').innerHTML = spill.owlSVG();
   vakter = N.vakt.map(p => { const v = lagFigur('politi', p[0][0], p[0][1], p); v.pi = 1; v.el = figur('politi', POLITI, '<span class="u-lapp rop">!</span>'); return v; });
+  (N.fly || []).forEach(p => { const v = lagFigur('politi', p[0][0], p[0][1], p); v.pi = 1; v.flyr = true; v.el = figur('politi flyr', FLYPOLITI, '<span class="u-lapp rop">!</span>'); vakter.push(v); });
   const [hx, hy] = finn('H');
   hund = lagFigur('hund', hx, hy, N.hund); hund.el = figur('hund', HUND, '<span class="u-lapp bjeff">Voff!</span>');
   kongler = []; $('kongler').innerHTML = '';
@@ -338,19 +437,22 @@ function nyttNiva(helt) {
   [...vakter, hund].forEach(a => { a.kjegle = document.createElementNS(SVGNS, 'polygon'); a.kjegle.setAttribute('class', 's2'); $('kjegler').appendChild(a.kjegle); });
   tegnTing(); poeng();
 }
-function poeng() { spill.setScore(liv + ' liv · ' + sekk + ' mynter' + (harNokkel ? ' · nøkkel' : '')); }
+function poeng() { spill.setScore('Nivå ' + nivaNr + ' · ' + liv + ' liv · ' + sekk + ' mynter' + (harNokkel ? ' · nøkkel' : '')); }
 
-function start() {
+function start(nr) {
   Uhu.audio();
+  nivaNr = nr || nivaNr;
+  N = hentNiva(nivaNr); KART = N.kart; RADER = KART.length; KOL = KART[0].length;
   $('start').hidden = true; $('dom').hidden = true;
   $('pauseKnapp').hidden = false; $('pauseKnapp').blur();
   $('styring').hidden = spill.data.styring !== 'knapper';
-  mal();
+  tegnKart(); mal();
   nyttNiva(true);
   fase = 'spill'; pauset = false; t = 0;
   if (lokke) lokke.stop();
   lokke = Uhu.loop({ step: steg, draw: tegn });
-  setTimeout(() => { if (fase === 'spill' && !sagt.start) { sagt.start = true; spill.say('Kom deg ut av cella! Kanskje gjennom sprinkelen, eller hullet i gulvet?', { ms: 3600 }); } }, 400);
+  const melding = N.melding;
+  setTimeout(() => { if (fase === 'spill') spill.say(melding, { ms: 3600 }); }, 400);
 }
 
 /* ===== Vei og syn ===== */
@@ -386,7 +488,7 @@ function ser(a, syn) {
   let v = Math.atan2(dy, dx) - a.vinkel;
   while (v > Math.PI) v -= 2 * Math.PI; while (v < -Math.PI) v += 2 * Math.PI;
   if (l > .6 && Math.abs(v) > syn.halv) return false;
-  return fritt(ax, ay, ux, uy);
+  return syn.over || fritt(ax, ay, ux, uy);
 }
 const uglaRute = () => [Math.round(ugla.x), Math.round(ugla.y)];
 const iCella = () => { const [x, y] = uglaRute(); return CELLE.includes(ruten(x, y)); };
@@ -414,7 +516,7 @@ function steg() {
   t += STEG;
   uglaSteg();
   if (fase !== 'spill') return;
-  vakter.forEach(vaktSteg);
+  vakter.forEach(v => v.flyr ? flyvaktSteg(v) : vaktSteg(v));
   hundSteg();
   kongleSteg();
   /* Tatt? Politiet må stå nesten på samme rute. I cella er ugla trygg. */
@@ -471,7 +573,7 @@ function landet() {
 }
 
 function vaktSteg(v) {
-  const sa = !iCella() && ser(v, SYN.politi);
+  const sa = !iCella() && ser(v, SYNP());
   v.ser = sa;
   if (sa) {
     if (v.tilstand !== 'jakt') { lyd.floyte(); if (!sagt.sett) { sagt.sett = true; spill.say('Politiet så deg! Løp!', { ms: 2200 }); } }
@@ -502,6 +604,37 @@ function vaktSteg(v) {
   const n = nesteRute(her, mal);
   if (n) ga(v, n[0], n[1], v.tilstand === 'jakt' ? F().jakt : F().vakt);
   else if (v.tilstand === 'jakt') { v.tilstand = 'leter'; v.letT = 2; }
+}
+
+/* Den flygende politiugla flyr rett fram over vegger, men aldri inn i cella. */
+function flyvaktSteg(v) {
+  const sa = !iCella() && ser(v, SYNF());
+  v.ser = sa;
+  if (sa) {
+    if (v.tilstand !== 'jakt') { lyd.floyte(); if (!sagt.fly) { sagt.fly = true; spill.say('Den flygende politiugla så deg! Den flyr over veggene.', { ms: 2600 }); } }
+    v.tilstand = 'jakt'; v.mal = [ugla.x, ugla.y];
+  }
+  v.el.classList.toggle('ser', v.tilstand === 'jakt');
+  v.kast -= STEG;
+  if (sa && v.kast <= 0) {
+    const l = Math.hypot(ugla.x - v.x, ugla.y - v.y);
+    if (l > 1.2 && l < 5.5) { kast(v); v.kast = F().kast * 1.3; }
+  }
+  if (v.tilstand === 'leter') v.tilstand = 'vakt';
+  const mal = v.tilstand === 'jakt' ? v.mal : v.punkter[v.pi];
+  const dx = mal[0] - v.x, dy = mal[1] - v.y, l = Math.hypot(dx, dy);
+  if (l < .05) {
+    if (v.tilstand === 'jakt') { if (!sa) v.tilstand = 'vakt'; }
+    else v.pi = (v.pi + 1) % v.punkter.length;
+    return;
+  }
+  const fart = 1 / (v.tilstand === 'jakt' ? F().jakt * 1.15 : F().vakt * .9);
+  const steg = Math.min(l, fart * STEG), nx = v.x + dx / l * steg, ny = v.y + dy / l * steg;
+  if ('cShb|'.includes(ruten(Math.round(nx), Math.round(ny)))) {
+    if (v.tilstand === 'jakt') v.tilstand = 'vakt'; else v.pi = (v.pi + 1) % v.punkter.length;
+    return;
+  }
+  v.x = nx; v.y = ny; v.onsketVinkel = Math.atan2(dy, dx);
 }
 
 let bjeffT = 0;
@@ -584,22 +717,25 @@ async function ferdig(ute) {
   if (lokke) { lokke.stop(); lokke = null; }
   $('styring').hidden = true; $('dom').hidden = true; holdt = []; sveip = null;
   spill.data.runder++;
-  let svar;
   if (ute) {
-    const nyttNivaa = spill.data.niva < 1;
-    spill.data.niva = Math.max(spill.data.niva, 1);
+    const nytt = nivaNr > spill.data.niva;
+    spill.data.niva = Math.max(spill.data.niva, nivaNr);
     spill.data.stjalet += sekk; spill.data.gull += sekk;
-    svar = await spill.finish({
-      title: 'Du rømte!', score: sekk, unit: 'mynter', record: nyttNivaa,
-      text: 'Ugla flyr av gårde, men politiet fanger den igjen. Neste gang blir fengselet strengere! I testversjonen finnes bare nivå 1.'
-    });
+    spill.save();
+    if (nytt) ui.confetti();
+    const ark = { title: 'Du rømte fra nivå ' + nivaNr + '!', owl: spill.look, closable: false, wait: 600,
+      body: 'Du fikk med deg ' + sekk + ' mynter. Ugla flyr av gårde, men politiet fanger den igjen. Nå setter de deg i et strengere fengsel!',
+      actions: [{ id: 'neste', label: 'Nivå ' + (nivaNr + 1), kind: 'bra' }, { id: 'hjem', label: 'Ferdig for nå', kind: 'papir' }] };
+    if (nytt) ark.sticker = 'Nytt nivå!';
+    if (await ui.sheet(ark) === 'neste') { valgt = nivaNr + 1; return start(nivaNr + 1); }
   } else {
-    svar = await spill.finish({
-      title: 'Tatt tre ganger', score: sekk, unit: 'mynter i sekken',
-      text: 'Politiet tok pengene tilbake. Nivået starter på nytt. Følg med på det gule: der ser politiet.'
-    });
+    spill.save();
+    const svar = await ui.sheet({ title: 'Tatt tre ganger', owl: spill.look, closable: false, wait: 600,
+      body: 'Politiet tok tilbake pengene i sekken. Prøv nivå ' + nivaNr + ' på nytt! Følg med på det gule og det røde: der ser politiet.',
+      actions: [{ id: 'igjen', label: 'Prøv igjen', kind: 'bra' }, { id: 'hjem', label: 'Ferdig for nå', kind: 'papir' }] });
+    if (svar === 'igjen') return start(nivaNr);
   }
-  if (svar === 'again') start(); else tilStart();
+  tilStart();
 }
 function tilStart() {
   fase = 'start'; spill.setScore('');
@@ -614,7 +750,7 @@ function kjegle(a, syn) {
   for (let i = 0; i <= n; i++) {
     const v = a.vinkel - syn.halv + 2 * syn.halv * i / n, cx = Math.cos(v), cy = Math.sin(v);
     let l = .2;
-    while (l < syn.lengde && !blokkerSyn(ruten(Math.floor(ax + cx * l), Math.floor(ay + cy * l)))) l += .1;
+    while (l < syn.lengde && (syn.over || !blokkerSyn(ruten(Math.floor(ax + cx * l), Math.floor(ay + cy * l))))) l += .1;
     p.push(((ax + cx * l) * 10).toFixed(1) + ' ' + ((ay + cy * l) * 10).toFixed(1));
   }
   return p.join(' ');
@@ -631,7 +767,7 @@ function tegn(dt) {
     snu(hund, d, 6);
   }
   vakter.forEach(v => {
-    v.kjegle.setAttribute('points', kjegle(v, SYN.politi));
+    v.kjegle.setAttribute('points', kjegle(v, v.flyr ? SYNF() : SYNP()));
     v.kjegle.setAttribute('fill', v.tilstand === 'jakt' ? 'var(--tyttebaer)' : 'var(--eggeplomme)');
     tegnFigur(v);
   });
@@ -663,6 +799,15 @@ function visStart() {
   const d = spill.data;
   $('rekord').hidden = !d.niva && !d.stjalet;
   $('rekord').textContent = 'Rømt fra nivå ' + d.niva + ' · ' + d.stjalet + ' mynter';
+  /* Nivåene ugla har klart, og det neste. Det neste er valgt fra start. */
+  const hoyest = d.niva + 1;
+  if (valgt > hoyest || valgt < 1) valgt = hoyest;
+  const nr = [];
+  for (let i = Math.max(1, hoyest - 9); i <= hoyest; i++) nr.push(i);
+  if (nr[0] > 1) nr.unshift(1);
+  $('nivaer').innerHTML = hoyest > 1 ? nr.map(i => '<button class="u-knapp u-knapp--liten ' + (i === valgt ? 'u-knapp--bekk' : 'u-knapp--papir') + '" type="button" data-niva="' + i + '">Nivå ' + i + '</button>').join('') : '';
+  $('nivaer').querySelectorAll('button').forEach(b => b.onclick = () => { valgt = +b.dataset.niva; visStart(); });
+  $('startKnapp').textContent = hoyest > 1 ? 'Røm fra nivå ' + valgt + '!' : 'Røm!';
 }
 
 /* ===== Styring =====
@@ -709,11 +854,11 @@ async function pause() {
   const svar = await ui.sheet({ title: 'Pause', closable: false,
     actions: [{ id: 'fortsett', label: 'Fortsett', kind: 'bra' }, { id: 'igjen', label: 'Start på nytt', kind: 'papir' }] });
   pauset = false; $('pauseKnapp').blur();
-  if (svar === 'igjen') start();
+  if (svar === 'igjen') start(nivaNr);
 }
 $('pauseKnapp').onclick = pause;
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-$('startKnapp').onclick = start;
+$('startKnapp').onclick = () => start(valgt);
 $('styringKnapp').onclick = () => { spill.data.styring = spill.data.styring === 'sveip' ? 'knapper' : 'sveip'; spill.save(); visStart(); };
 $('toppKnapp').onclick = () => spill.showTop({ title: 'Toppliste', fields: [
   { field: 'niva', label: 'Høyeste nivå', unit: 'nivå' },
