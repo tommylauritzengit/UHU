@@ -21,6 +21,7 @@
     { id: 'baketid', title: 'Baketid med mamma', desc: 'Bak boller, brød, kaker, muffins og pepperkaker sammen med Mammaugla. Mål nøyaktig, og ta det ut av ovnen i tide.', status: 'live', file: 'games/baketid/index.html', art: 'bake', tags: 'bake baking kjøkken mamma boller kake bløtkake sjokoladekake gulrotkake muffins pepperkaker brød oppskrift ovn pynte' },
     { id: 'blokkert', title: 'Blokkert', desc: 'Fyll hele rader med klosser. Spill alene, eller ta en kamp mot en annen ugle og send straffrader over.', status: 'live', file: 'games/blokkert/index.html', art: 'duel', tags: 'blokkert blokk klosser blokker kamp duell to mot hverandre rader straff' },
     { id: 'ugleflukt', title: 'Ugleflukt', desc: 'Fly gjennom skogen steg for steg. Pass deg for kråkene, og hopp på stokkene over bekken.', status: 'live', file: 'games/ugleflukt/index.html', art: 'flukt', tags: 'ugleflukt fly skog kråke kråker flaggermus bekk stokk steg hoppe krysse' },
+    { id: 'rommen', title: 'Ugle på rømmen', desc: 'Du sitter i fengsel! Snik deg forbi politiet og uglehunden, hent nøkkelen og pengene, og røm.', status: 'live', file: 'games/rommen/index.html', art: 'rommen', tags: 'ugle på rømmen rømme rømming fengsel celle politi uglehund hund nøkkel penger labyrint tyv kongle nivå' },
     { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' }
   ];
 
@@ -80,6 +81,22 @@
         '<rect x="-10" y="140" width="340" height="70" fill="var(--mose)" ' + K + '/><path d="M40 176l5-12 5 12 5-12 5 12M250 170l5-12 5 12 5-12 5 12" fill="none" ' + K + '/>' +
         '<ellipse cx="160" cy="142" rx="50" ry="46" fill="var(--lyng)" transform="rotate(-7 160 142)" ' + K + '/>' +
         owl({ plumage: 'brown', eyes: 'selvsikker', beak: 'small', hat: 'cap', shirt: 'none' }, 114, 92, 92));
+    },
+    rommen: function () {
+      /* Fengselet: ugla med tyvemaske kryper ut gjennom sprinklene, og en politiugle med batong ser etter den i det gule. */
+      const politi = '<g ' + K + '><path d="M252 150l14-40" fill="none" stroke="var(--kanel)" stroke-width="9"/>' +
+        '<ellipse cx="236" cy="148" rx="30" ry="34" fill="var(--bekk)"/><ellipse cx="236" cy="158" rx="16" ry="18" fill="var(--melk)"/>' +
+        '<circle cx="225" cy="134" r="10" fill="var(--melk)"/><circle cx="247" cy="134" r="10" fill="var(--melk)"/>' +
+        '<path d="M206 116q30-30 60 0v6h-60z" fill="var(--natt)"/><circle cx="236" cy="106" r="5" fill="var(--eggeplomme)"/></g>' +
+        '<circle cx="226" cy="135" r="4" fill="var(--u-blekk)"/><circle cx="246" cy="135" r="4" fill="var(--u-blekk)"/>';
+      return svg('<rect width="320" height="200" fill="var(--natt)"/><rect x="-10" y="150" width="340" height="60" fill="var(--mane)" ' + K + '/>' +
+        '<rect x="-10" y="-10" width="120" height="220" fill="var(--dus)" ' + K + '/>' +
+        '<path d="M170 140L112 120 112 186z" fill="var(--eggeplomme)" ' + K + '/>' +
+        '<g ' + K + ' fill="none"><path d="M110 -6V64M110 130V206"/></g>' +
+        '<g fill="var(--u-blekk)"><circle cx="110" cy="10" r="7"/><circle cx="110" cy="42" r="7"/><circle cx="110" cy="152" r="7"/><circle cx="110" cy="184" r="7"/></g>' +
+        owl({ plumage: 'brown', eyes: 'mask', beak: 'small', hat: 'none', shirt: 'none' }, 56, 54, 96) +
+        politi +
+        '<g ' + K + '><circle cx="292" cy="178" r="11" fill="var(--eggeplomme)"/><circle cx="272" cy="182" r="11" fill="var(--eggeplomme)"/><circle cx="282" cy="164" r="11" fill="var(--eggeplomme)"/></g>');
     },
     duel: function () {
       /* To brett med klosser i ruter på 22. Venstre ugle leder, høyre har fått to straffrader (med hull). */

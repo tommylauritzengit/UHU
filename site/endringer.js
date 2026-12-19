@@ -171,6 +171,15 @@
       ] }
     ],
 
+    rommen: [
+      { v: '1.0', date: '2026-12-19', title: 'Ugle på rømmen er her', items: [
+        'Ugla di sitter i fengsel! Kom deg ut av cella, hent nøkkelen forbi uglehunden og røm ut døra.',
+        'Politiet ser i det gule. Ser de deg, jager de deg og kaster kongler som gjør deg svimmel. Blir du tatt, havner du i cella igjen.',
+        'Ta med pengene fra pengekamrene. Hver gang du rømmer, havner du i et strengere fengsel. Fra nivå 3 kan politiet fly.',
+        'Styr med pilknapper, eller velg sveip på startskjermen.'
+      ] }
+    ],
+
     ugleflukt: [
       { v: '1.1', date: '2026-12-17', title: 'Ingen hvit skjerm', items: [
         'Spillet kunne stoppe og bli hvitt på iPad når man hadde flydd langt. Det er rettet.'
