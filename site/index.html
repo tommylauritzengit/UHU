@@ -293,7 +293,7 @@ function renderEd(){$('prev').innerHTML=U.owlSVG(draft.look);const T=$('tabs');T
  U.ORDER.forEach(k=>{const b=el('button','u-fane',U.CAT[k].label);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(tab===k));b.onclick=()=>{tab=k;renderEd()};T.appendChild(b)});
  /* På smal skjerm rulles fanene sidelengs. Den valgte skal alltid synes. */
  {const v=T.querySelector('[aria-selected="true"]');if(v&&v.scrollIntoView)v.scrollIntoView({block:'nearest',inline:'nearest'})}
- const O=$('opts');O.textContent='';Object.entries(U.CAT[tab].items).forEach(([v,it])=>{const own=it.tittel?(!creating&&draft.titler[it.tittel]===U.me().id):draft.owned[tab].includes(v);const b=el('button','u-valg'+(own?'':' u-valg--last'));b.type='button';
+ const O=$('opts');O.textContent='';Object.entries(U.CAT[tab].items).forEach(([v,it])=>{const own=it.tittel?(!creating&&U.harTittel(draft.titler,it.tittel,U.me().id)):draft.owned[tab].includes(v);const b=el('button','u-valg'+(own?'':' u-valg--last'));b.type='button';
   const s=el('span');s.innerHTML=U.owlSVG({...draft.look,[tab]:v});b.append(s,el('span',null,it.n));
   if(own)b.setAttribute('aria-pressed',String(draft.look[tab]===v));else{b.appendChild(el('span','u-lapp','Låst'));b.setAttribute('aria-disabled','true')}
   b.onclick=()=>{if(!own){if(it.how)U.ui.say(it.how,{ms:4200});return}draft.look[tab]=v;renderEd()};O.appendChild(b)})}

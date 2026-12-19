@@ -21,9 +21,10 @@
 
   Uhu.CHANGES = {
     uhu: [
-      { v: '2.14', date: '2026-12-19', title: 'Briller til ugla', items: [
+      { v: '2.14', date: '2026-12-19', title: 'Briller og hjernelue', items: [
         'Ugleverkstedet har fått briller som kan vinnes.',
-        'Dem vinner du i Memory med ugler, når du finner alle parene på et brett med 24 kort.'
+        'Dem vinner du i Memory med ugler, når du finner alle parene på et brett med 24 kort.',
+        'Ny tittel: Uhukommelsen. Den som har funnet flest par i Mer og mer i Memory, får hjernelua under «Tittel» i ugleverkstedet.'
       ] },
       { v: '2.13', date: '2026-12-17', title: 'Selvsikre øyne', items: [
         'Ugleverkstedet har fått nye øyne: Selvsikre. Med dem kommer ugla unna med alt.',
@@ -142,7 +143,8 @@
         'Snu to kort og finn parene: ugler, trær, nattehimmel og mer fra skogen.',
         'Du starter med 8 liv. Bommer du, mister du ett. Finner du to par på rad, får du ett liv til.',
         'Velg Lett, Middels eller Vanskelig, eller Mer og mer: brettet blir større og større til livene er brukt opp.',
-        'Klarer du et brett med 24 kort, vinner du briller til ugla.'
+        'Klarer du et brett med 24 kort, vinner du briller til ugla.',
+        'Den i familien som finner flest par i Mer og mer, er Uhukommelsen og får hjernelua. Er det likt, deler dere tittelen.'
       ] }
     ],
     diskoparty: [

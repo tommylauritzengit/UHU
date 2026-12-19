@@ -85,6 +85,7 @@ Topplista i kamp er en stige per familie og spill, og den øverste har en tittel
 - **Utfordring med frist.** Den som står rett under den øverste, kan utfordre. Er kampen ikke spilt innen 7 dager, bytter de plass. En kamp mellom de to avgjør utfordringen, uansett hvem som vinner. Fristen gjøres opp neste gang noen leser stigen eller titlene.
 - **Det som lagres**, er stillingen: plass, seire og tap for hver ugle. Ingen logg over hver kamp, og ingen tidspunkt. En åpen utfordring lagres med dagen den ble sendt, uten klokkeslett, og slettes når den er avgjort. Dette er det eneste stedet Uhu lagrer en dato knyttet til en ugle.
 - **Svakheter som er godtatt:** mister taperen nettet før tapet er meldt, telles ikke kampen. To som samarbeider, kan gi hverandre seire. En ugle uten PIN er like åpen her som ellers.
+- **Titler som følger en rekord.** Noen titler har ingen stige, men går til den i familien med høyest rekord i et spill. De står i `REKORDTITLER` i `site/uhu.js` (spill og felt i `pub`), og legges til svaret fra `uhu_titler` i appen. Ingen endring i databasen. Er rekorden lik, deler de tittelen, og titlene kan da være en liste med id-er. Bruk `Uhu.harTittel(titler, spill, id)`. Første rekordtittel: Uhukommelsen i Memory (`memory`, feltet `best`), med hjernelua
 - Det som følger med en tittel, for eksempel en lue, lagres ikke som en ting ugla eier. Ting skal aldri forsvinne, og en tittel bytter eier. Det tegnes ut fra `Uhu.titler()`.
 
 Testen `test/stige.test.js` kjører de samme kampene i demomodus og mot den ekte SQL-en.

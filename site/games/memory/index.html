@@ -55,6 +55,7 @@
       <span class="u-ramme u-ramme--stor u-ramme--bekk" id="startUgle"></span>
       <p class="u-boble" id="startTekst">Snu to kort og finn parene. Du har 8 liv. Bommer du, mister du ett. Finner du to par på rad, får du ett liv til!</p>
     </div>
+    <p class="u-lapp u-lapp--gull" id="tittelLinje" hidden></p>
     <div class="moduser" id="moduser" role="group" aria-label="Velg brett"></div>
     <div class="start__knapper">
       <button class="u-knapp u-knapp--stor u-knapp--bra" id="startKnapp" type="button">Start</button>
@@ -204,7 +205,33 @@ spill.ready.then(() => {
   if (!MODUS[spill.data.modus]) spill.data.modus = 'lett';
   if (spill.data.briller) Uhu.unlock('eyes', BRILLER);   // gis på nytt hvis ugla mangler dem
   tegnStart();
+  visTittel();
 });
+
+/* ---------- Uhukommelsen: den i familien med flest par i én runde av «Mer og mer» ---------- */
+const TITTEL = 'Uhukommelsen', TING = 'hjerne';
+/* Gir { ider, best, navn } for den eller de som har tittelen nå. Min egen rekord tas fra enheten, i tilfelle den ikke er lagret ennå. */
+async function uhukommelsen() {
+  const meg = Uhu.me(); if (!meg) return null;
+  let l; try { l = await Uhu.listProfiles(); } catch (e) { return null; }
+  let best = 0, hvem = [];
+  l.forEach(p => {
+    let v = +(p.pub && p.pub.memory && p.pub.memory.best) || 0;
+    if (p.id === meg.id) v = Math.max(v, spill.data.best);
+    if (v > best) { best = v; hvem = [p]; } else if (v === best && v > 0) hvem.push(p);
+  });
+  return { ider: hvem.map(p => p.id), navn: hvem.map(p => p.nick), best };
+}
+async function visTittel() {
+  const t = await uhukommelsen(), el = $('tittelLinje');
+  if (!t || !t.best) { el.hidden = true; return; }
+  const meg = t.ider.includes(Uhu.me().id);
+  el.textContent = meg
+    ? (t.ider.length > 1 ? 'Du deler tittelen ' + TITTEL + ' med ' + (t.ider.length - 1) + ' til' : 'Du er ' + TITTEL + '!')
+    : TITTEL + ': ' + t.navn.join(' og ') + ' med ' + t.best + ' par';
+  el.hidden = false;
+}
+let varUhu = false, startBest = 0;
 
 /* ---------- Runden ---------- */
 let modus = 'lett', brettNr = 0, liv = START_LIV, rad = 0, par = 0, parIgjen = 0;
@@ -214,6 +241,8 @@ function start() {
   Uhu.audio();
   modus = MODUS[spill.data.modus] ? spill.data.modus : 'lett';
   brettNr = 0; liv = START_LIV; rad = 0; par = 0; igang = true;
+  varUhu = false; startBest = spill.data.best;
+  if (modus === 'mer') uhukommelsen().then(t => { varUhu = !!(t && t.ider.includes(Uhu.me().id)); });
   $('start').hidden = true; $('hud').hidden = false;
   $('brettLapp').hidden = modus !== 'mer';
   visHud();
@@ -333,12 +362,24 @@ async function premie() {
   if (svar === 'pa') Uhu.save({ look: med });
 }
 
+async function nyTittel(t) {
+  ui.confetti(); lyd.liv();
+  const med = Object.assign({}, spill.look, { tittel: TING });
+  const deler = t.ider.length > 1;
+  const svar = await ui.sheet({ title: 'Du er ' + TITTEL + '!', owl: med, sticker: 'Tittel!', closable: false, wait: 600,
+    body: (deler ? 'Du har like mange par som den beste i familien, så dere deler tittelen. ' : 'Ingen i familien har funnet flere par i Mer og mer. ')
+      + 'Hjernelua er din så lenge du er ' + TITTEL + '.',
+    actions: [{ id: 'pa', label: 'Ta på hjernelua', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] });
+  if (svar === 'pa') Uhu.save({ look: med });
+}
+
 async function slutt(klart) {
   igang = false; last = true;
   spill.data.runder++;
   let rekord = false;
   if (modus === 'mer') {
-    if (par > spill.data.best) { spill.data.best = par; rekord = true; }
+    if (par > spill.data.best) spill.data.best = par;
+    rekord = par > startBest;
   } else if (klart && liv > spill.data[modus]) {
     rekord = spill.data[modus] > 0;
     spill.data[modus] = liv;
@@ -359,9 +400,13 @@ async function slutt(klart) {
     score = par; enhet = 'par';
     tekst = 'Du fant ' + par + ' av ' + (rader * kolonner / 2) + ' par. Prøv igjen!';
   }
+  if (modus === 'mer' && rekord && !varUhu) {
+    const t = await uhukommelsen();
+    if (t && t.ider.includes(Uhu.me().id)) await nyTittel(t);
+  }
   const valg = await spill.finish({ title: tittel, score, unit: enhet, record: rekord, text: tekst });
   $('bord').textContent = '';
-  if (valg === 'again') start();
+  if (valg === 'again') start(); else { $('start').hidden = false; $('hud').hidden = true; tegnStart(); visTittel(); }
 }
 /* ---------- SPILLET SLUTTER HER ---------- */
 </script>

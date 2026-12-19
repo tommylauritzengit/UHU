@@ -21,7 +21,7 @@ const CAT={
   stabletarngull:{n:'Gulltårn',c:'#5CC8F2',how:'Den vinner du i Uglebarnas stabletårn. Bygg tårnet 250 etasjer høyt!'}}},
  /* Titler er en vandrepokal: tingen følger den som står øverst på stigen i et spill (tittel: spillets id), og eies aldri.
     Den ligger derfor ikke i owned. Mister ugla tittelen, tas tingen av, og hatten under kommer fram igjen. */
- tittel:{label:'Tittel',start:['none'],items:{none:{n:'Ingen'},major:{n:'Majorlue',tittel:'blokkert',how:'Den har du så lenge du er Klossmajor. Kom deg øverst på stigen i Blokkert!'}}}
+ tittel:{label:'Tittel',start:['none'],items:{none:{n:'Ingen'},major:{n:'Majorlue',tittel:'blokkert',how:'Den har du så lenge du er Klossmajor. Kom deg øverst på stigen i Blokkert!'},hjerne:{n:'Hjernelue',tittel:'memory',how:'Den har du så lenge du er Uhukommelsen. Finn flest par i Mer og mer i Memory!'}}}
 };
 const ORDER=['plumage','eyes','beak','hat','shirt','tittel'];
 const DEFAULT_LOOK={plumage:'brown',eyes:'round',beak:'small',hat:'none',shirt:'none',tittel:'none'};
@@ -72,7 +72,8 @@ function owlSVG(look,opt){look=cleanLook(look);const M=opt&&opt.mask?String(opt.
  else if(B==='gold')o.push('<path d="M53 63h14l-7 11z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5"/><circle cx="57" cy="66" r="1.3" fill="#fff"/>');
  else o.push('<path d="M55 64h10l-5 8z" fill="#EF9F27"/>');
  const H=look.tittel!=='none'?look.tittel:look.hat;
- if(H==='major')o.push('<path d="M33 31Q35 9 60 8Q85 9 87 31z" fill="#3C3489"/><path d="M36 27h48v8H36z" fill="#E24B4A"/><path d="M36 35h48" stroke="#FAC775" stroke-width="2.5"/><path d="M39 36h42q-5 7-21 7t-21-7z" fill="#26215C"/><path d="M60 13l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#FAC775" stroke="#EF9F27" stroke-width="1"/>');
+ if(H==='hjerne')o.push('<path d="M35 35Q32 20 42 15Q46 6 56 9Q63 4 70 9Q80 7 82 16Q90 22 85 35z" fill="#F4C0D1" stroke="#26215C" stroke-width="2.5" stroke-linejoin="round"/><path d="M60 10v24M44 20q5 3 2 8M52 15q-4 5 1 9M70 15q5 3 1 8M77 22q-5 3-1 8" stroke="#D4537E" stroke-width="2.2" fill="none" stroke-linecap="round"/>');
+ else if(H==='major')o.push('<path d="M33 31Q35 9 60 8Q85 9 87 31z" fill="#3C3489"/><path d="M36 27h48v8H36z" fill="#E24B4A"/><path d="M36 35h48" stroke="#FAC775" stroke-width="2.5"/><path d="M39 36h42q-5 7-21 7t-21-7z" fill="#26215C"/><path d="M60 13l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#FAC775" stroke="#EF9F27" stroke-width="1"/>');
  else if(H==='cap')o.push('<path d="M38 33q22-20 44 0z" fill="#E24B4A"/><path d="M78 31q16 0 20 6l-22 0z" fill="#A32D2D"/><circle cx="60" cy="20" r="2.5" fill="#FAEEDA"/>');
  else if(H==='beanie')o.push('<path d="M37 36q23-30 46 0z" fill="#1D9E75"/><rect x="36" y="31" width="48" height="8" rx="4" fill="#9FE1CB"/><circle cx="60" cy="10" r="6" fill="#9FE1CB"/>');
  else if(H==='top')o.push('<rect x="36" y="30" width="48" height="5" rx="2" fill="#0b0b0b"/><rect x="45" y="6" width="30" height="26" fill="#0b0b0b"/><rect x="45" y="24" width="30" height="5" fill="#E24B4A"/>');
@@ -92,9 +93,18 @@ function owlWings(root){const v=root.querySelector('[data-vinge="v"]'),h=root.qu
   e.forEach(n=>n.setAttribute('transform','rotate('+deg+' 32 60)'))}}
 /* En mørkere utgave av en farge, til kanter på klær. */
 function shade(hex,f){const n=parseInt(hex.slice(1),16);return '#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*f).toString(16).padStart(2,'0')).join('')}
+/* Titler som følger en rekord og ikke en stige: spill og feltet i pub. Den med høyest rekord i familien har tittelen.
+   Er det likt, deler de tittelen. Se «Stige og titler» i docs/ARKITEKTUR.md. */
+const REKORDTITLER={memory:'best'};
+/* Svaret fra uhu_titler, med rekordtitlene lagt til. En tittel er en ugle-id, eller en liste med id-er når flere deler den. */
+async function alleTitler(f,profiler){const t=await rpc('uhu_titler',{p_code:f})||{};const l=profiler||await rpc('uhu_list_profiles',{p_code:f})||[];
+ Object.keys(REKORDTITLER).forEach(g=>{const felt=REKORDTITLER[g];let maks=0,hvem=[];
+  l.forEach(p=>{const v=+(p.pub&&p.pub[g]&&p.pub[g][felt])||0;if(v>maks){maks=v;hvem=[p.id]}else if(v===maks&&v>0)hvem.push(p.id)});
+  if(hvem.length)t[g]=hvem.length===1?hvem[0]:hvem});return t}
+function harTittel(t,spill,id){const v=t&&t[spill];return Array.isArray(v)?v.includes(id):v===id}
 /* Ting som følger en tittel: hvilke har ugla på seg, og ta av dem den ikke lenger har rett til. t er svaret fra uhu_titler. */
 function medTittel(look){return ORDER.filter(k=>CAT[k].items[look[k]]&&CAT[k].items[look[k]].tittel)}
-function taAvTitler(look,id,t){let endret=false;medTittel(look).forEach(k=>{if(!t||t[CAT[k].items[look[k]].tittel]!==id){look[k]=CAT[k].start[0];endret=true}});return endret}
+function taAvTitler(look,id,t){let endret=false;medTittel(look).forEach(k=>{if(!harTittel(t,CAT[k].items[look[k]].tittel,id)){look[k]=CAT[k].start[0];endret=true}});return endret}
 function cleanLook(l){const r={};ORDER.forEach(k=>{const v=l&&l[k];r[k]=typeof v==='string'&&CAT[k].items[v]?v:DEFAULT_LOOK[k]});return r}
 
 
@@ -225,16 +235,17 @@ const Uhu={
  meldTap(spill,vinner){const s=sess();return rpc('uhu_meld_tap',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:spill,p_vinner:vinner})},
  utfordre(spill){const s=sess();return rpc('uhu_utfordre',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:spill})},
  trekkUtfordring(spill){const s=sess();return rpc('uhu_trekk_utfordring',{p_code:s.family,p_id:s.pid,p_pin:s.pin||null,p_game:spill})},
- titler(){return rpc('uhu_titler',{p_code:sess().family})},
+ titler(){return alleTitler(sess().family)},
+ harTittel,
  /* Har ugla på denne enheten på seg en ting som følger en tittel, sjekkes det at tittelen fortsatt er dens. Kalles når ugla hentes, og når et spill vet at stigen er endret. */
- async sjekkTitler(){if(!me||!medTittel(me.data.look).length)return;let t;try{t=await rpc('uhu_titler',{p_code:sess().family})}catch(e){return}if(me&&taAvTitler(me.data.look,me.id,t||{}))Uhu.save()},
+ async sjekkTitler(){if(!me||!medTittel(me.data.look).length)return;let t;try{t=await alleTitler(sess().family)}catch(e){return}if(me&&taAvTitler(me.data.look,me.id,t||{}))Uhu.save()},
  async createFamily(){const c=await rpc('uhu_create_family');setSess({family:c});return c},
  async joinFamily(code){code=String(code||'').toUpperCase().replace(/[^0-9A-F]/g,'');if(code.length!==12)return false;const c=code.slice(0,4)+'-'+code.slice(4,8)+'-'+code.slice(8);const ok=await rpc('uhu_family_exists',{p_code:c});if(ok)setSess({family:c});return ok},
  leaveFamily(){ls.del(LSK.sess);ls.del(LSK.me);me=null;emit()},
  async listProfiles(){const f=Uhu.family();if(!f)return[];const l=await rpc('uhu_list_profiles',{p_code:f});
   const ut=(l||[]).map(p=>({id:p.id,nick:String(p.nick||'').slice(0,16),look:cleanLook(p.look),has_pin:!!p.has_pin,pub:p.pub&&typeof p.pub==='object'?p.pub:{}}));
   /* Har noen på seg en ting som følger en tittel, sjekkes det at tittelen fortsatt er deres. */
-  if(ut.some(p=>medTittel(p.look).length)){let t={};try{t=await rpc('uhu_titler',{p_code:f})||{}}catch(e){}ut.forEach(p=>taAvTitler(p.look,p.id,t))}
+  if(ut.some(p=>medTittel(p.look).length)){let t={};try{t=await alleTitler(f,ut)}catch(e){}ut.forEach(p=>taAvTitler(p.look,p.id,t))}
   return ut},
  async createProfile(nick,pin,look){const f=Uhu.family();const data=freshData(look);const id=await rpc('uhu_create_profile',{p_code:f,p_nick:nick,p_pin:pin||null,p_data:data});setSess({family:f,pid:id,pin:pin||null});me={id,nick,data,updated:0,dirty:false,base:{nick,data:kopi(data)}};cacheMe(false);emit();return me},
  async login(id,pin){const f=Uhu.family();const r=await rpc('uhu_get_profile',{p_code:f,p_id:id,p_pin:pin||null});setSess({family:f,pid:id,pin:pin||null});me={id,nick:r.nick,data:normData(r.data),updated:+r.updated||0,dirty:false};me.base={nick:me.nick,data:kopi(me.data)};cacheMe(false);emit();return me},
