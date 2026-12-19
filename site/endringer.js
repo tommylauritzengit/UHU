@@ -21,6 +21,10 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.14', date: '2026-12-19', title: 'Briller til ugla', items: [
+        'Ugleverkstedet har fått briller som kan vinnes.',
+        'Dem vinner du i Memory med ugler, når du finner alle parene på et brett med 24 kort.'
+      ] },
       { v: '2.13', date: '2026-12-17', title: 'Selvsikre øyne', items: [
         'Ugleverkstedet har fått nye øyne: Selvsikre. Med dem kommer ugla unna med alt.',
         'Dem vinner du i Ugleflukt, når du har flydd 200 steg gjennom skogen.'
@@ -133,6 +137,14 @@
       ] }
     ],
 
+    memory: [
+      { v: '1.0', date: '2026-12-19', title: 'Memory med ugler åpner', items: [
+        'Snu to kort og finn parene: ugler, trær, nattehimmel og mer fra skogen.',
+        'Du starter med 8 liv. Bommer du, mister du ett. Finner du to par på rad, får du ett liv til.',
+        'Velg Lett, Middels eller Vanskelig, eller Mer og mer: brettet blir større og større til livene er brukt opp.',
+        'Klarer du et brett med 24 kort, vinner du briller til ugla.'
+      ] }
+    ],
     diskoparty: [
       { v: '1.0', date: '2026-12-12', title: 'Diskopartyet åpner', items: [
         'Dans med Tante Kaja hjemme i stua hennes.',

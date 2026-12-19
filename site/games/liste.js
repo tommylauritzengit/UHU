@@ -22,7 +22,7 @@
     { id: 'blokkert', title: 'Blokkert', desc: 'Fyll hele rader med klosser. Spill alene, eller ta en kamp mot en annen ugle og send straffrader over.', status: 'live', file: 'games/blokkert/index.html', art: 'duel', tags: 'blokkert blokk klosser blokker kamp duell to mot hverandre rader straff' },
     { id: 'ugleflukt', title: 'Ugleflukt', desc: 'Fly gjennom skogen steg for steg. Pass deg for kråkene, og hopp på stokkene over bekken.', status: 'live', file: 'games/ugleflukt/index.html', art: 'flukt', tags: 'ugleflukt fly skog kråke kråker flaggermus bekk stokk steg hoppe krysse' },
     { id: 'rommen', title: 'Ugle på rømmen', desc: 'Du sitter i fengsel! Snik deg forbi politiet og uglehunden, hent nøkkelen og pengene, og røm.', status: 'live', file: 'games/rommen/index.html', art: 'rommen', tags: 'ugle på rømmen rømme rømming fengsel celle politi uglehund hund nøkkel penger labyrint tyv kongle nivå' },
-    { id: 'memory', title: 'Memory med ugler', desc: 'Snu kortene og finn ugleparene. Hvem husker best?', status: 'soon', art: 'memory', tags: 'memory huske kort par' }
+    { id: 'memory', title: 'Memory med ugler', desc: 'Snu to kort og finn parene. Bommer du, mister du et liv. To par på rad gir et liv til.', status: 'live', file: 'games/memory/index.html', art: 'memory', tags: 'memory huske kort par ugler liv' }
   ];
 
   /* ---------- Tegningene på spillkortene ----------

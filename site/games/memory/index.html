@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Memory med ugler</title>
+<link rel="stylesheet" href="../../kit/uhu.css">
+<style>
+/* Bare det som er spesielt for Memory. Farger, strek og skrift hentes fra tokens. */
+#scene{overflow:hidden;display:flex;flex-direction:column}
+.start{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--u-luft-5);padding:var(--u-luft-5);text-align:center;overflow-y:auto}
+.start .u-snakk{max-width:560px;text-align:left}
+.start__knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center}
+.moduser{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--u-luft-3);width:min(100%,560px)}
+.moduser .u-valg{min-height:var(--u-trykk);font-size:var(--u-t-s);padding:8px 4px 10px}
+.moduser .u-valg svg{width:52px;height:52px}
+.moduser .u-valg small{font:600 var(--u-t-xs)/1.2 var(--u-skrift-tekst)}
+@media (max-width:520px){.moduser{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.hud{flex:none;display:flex;justify-content:center;gap:var(--u-luft-3);padding:var(--u-luft-3) var(--u-luft-3) 0}
+.hud .u-lapp{min-height:40px;font-size:var(--u-t-m)}
+.hud svg{width:22px;height:22px;flex:none;margin-top:-3px}
+.rad i{display:inline-block;width:16px;height:16px;border:var(--u-strek) solid var(--u-blekk);border-radius:50%;background:var(--u-papir-lys);margin-top:-3px}
+.rad i.pa{background:var(--mose)}
+.hud .u-lapp.sprett{animation:sprett .45s var(--u-sprett)}
+@keyframes sprett{40%{scale:1.25}}
+
+.bord-plass{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:var(--u-luft-3)}
+.bord{display:grid;gap:var(--_luft,10px)}
+.kort{position:relative;width:var(--_b);height:var(--_h);padding:0;border:0;background:none;cursor:pointer;perspective:700px;touch-action:manipulation}
+.kort__inn{position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .32s var(--u-sprett)}
+.kort.snudd .kort__inn{transform:rotateY(180deg)}
+.kort__side{position:absolute;inset:0;overflow:visible;display:flex;align-items:center;justify-content:center;
+  border:var(--u-strek) solid var(--u-blekk);border-radius:var(--u-klipp-liten);
+  box-shadow:calc(var(--u-skygge-x)*.7) calc(var(--u-skygge-y)*.7) 0 var(--u-skyggefarge);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.kort__bak{background:var(--fiol)}
+.kort__for{background:var(--u-papir-lys);transform:rotateY(180deg)}
+.kort__side svg{width:82%;height:82%;display:block}
+.kort:nth-child(3n+1) .kort__side{border-radius:var(--u-klipp-rute)}
+.kort.funnet{cursor:default}
+.kort.funnet .kort__for{background:var(--mane)}
+.hake{position:absolute;top:-10px;right:-10px;width:26px!important;height:26px!important;display:none!important}
+.kort.funnet .hake{display:block!important}
+.kort.funnet .kort__inn{animation:hurra .5s var(--u-sprett)}
+.kort.bom .kort__for{background:var(--lyng)}
+@keyframes hurra{40%{scale:1.12}}
+.melding-brett{position:absolute;left:50%;top:50%;z-index:3;translate:-50% -50%;font:800 var(--u-t-xl)/1.1 var(--u-skrift-tittel);text-align:center;pointer-events:none}
+</style>
+</head>
+<body>
+<main class="u-scene" id="scene">
+  <div class="start" id="start">
+    <div class="u-snakk">
+      <span class="u-ramme u-ramme--stor u-ramme--bekk" id="startUgle"></span>
+      <p class="u-boble" id="startTekst">Snu to kort og finn parene. Du har 8 liv. Bommer du, mister du ett. Finner du to par på rad, får du ett liv til!</p>
+    </div>
+    <div class="moduser" id="moduser" role="group" aria-label="Velg brett"></div>
+    <div class="start__knapper">
+      <button class="u-knapp u-knapp--stor u-knapp--bra" id="startKnapp" type="button">Start</button>
+      <button class="u-knapp u-knapp--papir" id="toppKnapp" type="button">Toppliste</button>
+    </div>
+  </div>
+  <div class="hud" id="hud" hidden>
+    <span class="u-lapp" id="livLapp" aria-label="Liv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-3 7-10 13z" fill="var(--tyttebaer)" stroke="var(--u-blekk)" stroke-width="2.5" stroke-linejoin="round"/></svg><b id="liv">8</b></span>
+    <span class="u-lapp rad" id="radLapp" aria-label="Par på rad">På rad <i id="rad1"></i><i id="rad2"></i></span>
+    <span class="u-lapp u-lapp--bekk" id="brettLapp" hidden></span>
+  </div>
+  <div class="bord-plass" id="bordPlass"><div class="bord" id="bord"></div></div>
+</main>
+
+<script src="../../config.js"></script>
+<script src="../../uhu.js"></script>
+<script src="../../kit/spill.js"></script>
+<script>
+/* ---------- Likt i alle spill ---------- */
+const spill = Uhu.startGame({
+  id: 'memory',                         // endres aldri etter at noen har spilt
+  title: 'Memory med ugler',
+  defaults: {
+    best: 0,          // flest par i én runde av «Mer og mer»
+    paret: 0,         // par funnet i alt, i alle moduser
+    runder: 0,
+    lett: 0, middels: 0, vanskelig: 0,   // flest liv igjen da brettet ble klart. 0 = ikke klart ennå
+    briller: false,   // har klart et brett med 24 kort
+    modus: 'lett'
+  },
+  pub: d => ({ best: d.best, paret: d.paret })
+});
+
+/* ---------- SPILLET STARTER HER ---------- */
+const $ = id => document.getElementById(id);
+const ui = Uhu.ui;
+const START_LIV = 8;
+const PREMIE_PAR = 12;          // et brett med 24 kort gir briller
+const BRILLER = 'glasses';
+
+/* Brettene: rader x kolonner. «Mer og mer» går gjennom lista og blir på det siste. */
+const MODUS = {
+  lett:      { n: 'Lett',       brett: [[4, 4]], tekst: '16 kort' },
+  middels:   { n: 'Middels',    brett: [[4, 5]], tekst: '20 kort' },
+  vanskelig: { n: 'Vanskelig',  brett: [[4, 6]], tekst: '24 kort' },
+  mer:       { n: 'Mer og mer', brett: [[2, 2], [2, 3], [3, 4], [4, 4], [4, 5], [4, 6]], tekst: 'Til livene er brukt opp' }
+};
+
+/* ---------- Motivene på kortene: papirklipp i 100 x 100 ---------- */
+const K = 'stroke="var(--u-blekk)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const svg = inner => '<svg viewBox="0 0 100 100" aria-hidden="true">' + inner + '</svg>';
+const ugle = plumage => Uhu.owlSVG({ plumage, eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' });
+const MOTIV = [
+  { id: 'brunugle', n: 'Brun ugle', t: () => ugle('brown') },
+  { id: 'snougle', n: 'Snøugle', t: () => ugle('snow') },
+  { id: 'rustugle', n: 'Rustrød ugle', t: () => ugle('rust') },
+  { id: 'nattugle', n: 'Nattblå ugle', t: () => ugle('night') },
+  { id: 'gran', n: 'Gran', t: () => svg('<g ' + K + '><rect x="44" y="74" width="12" height="18" fill="var(--kanel)"/><path d="M50 6L74 38H62L82 60H66L88 80H12L34 60H18L38 38H26z" fill="var(--mose)"/></g>') },
+  { id: 'lovtre', n: 'Høsttre', t: () => svg('<g ' + K + '><path d="M44 92V60l-10-10M56 92V58l12-12" fill="var(--kanel)"/><rect x="43" y="58" width="14" height="36" fill="var(--kanel)"/><path d="M50 8c14 0 22 8 22 16 10 2 16 10 14 20-2 10-12 14-22 12-6 6-22 6-28 0-10 2-20-2-22-12-2-10 4-18 14-20 0-8 8-16 22-16z" fill="var(--gulrot)"/></g>') },
+  { id: 'natt', n: 'Nattehimmel', t: () => svg('<g ' + K + '><circle cx="50" cy="50" r="42" fill="var(--natt)"/><path d="M58 24a24 24 0 1 0 16 38 19 19 0 1 1-16-38z" fill="var(--mane)"/></g><g fill="var(--eggeplomme)"><circle cx="30" cy="34" r="4"/><circle cx="26" cy="62" r="3"/><circle cx="44" cy="74" r="3"/></g>') },
+  { id: 'stjerne', n: 'Stjerne', t: () => svg('<path d="M50 8l12 26 28 3-21 19 6 28-25-15-25 15 6-28-21-19 28-3z" fill="var(--eggeplomme)" ' + K + '/>') },
+  { id: 'sopp', n: 'Fluesopp', t: () => svg('<g ' + K + '><path d="M40 52h20l4 38H36z" fill="var(--melk)"/><path d="M8 54C10 26 28 12 50 12s40 14 42 42z" fill="var(--tyttebaer)"/></g><g fill="var(--melk)" ' + K + ' stroke-width="3"><circle cx="34" cy="32" r="6"/><circle cx="60" cy="26" r="5"/><circle cx="72" cy="44" r="5"/><circle cx="24" cy="46" r="4"/></g>') },
+  { id: 'fjaer', n: 'Fjær', t: () => svg('<g ' + K + '><path d="M50 6C26 26 22 56 46 84c2 2 6 2 8 0C78 56 74 26 50 6z" fill="var(--bekk)"/><path d="M50 26v68M50 46l-10-9M50 60l12-10" fill="none"/></g>') },
+  { id: 'rede', n: 'Rede med egg', t: () => svg('<g ' + K + '><ellipse cx="36" cy="50" rx="12" ry="16" fill="var(--bekk)"/><ellipse cx="64" cy="50" rx="12" ry="16" fill="var(--bekk)"/><ellipse cx="50" cy="44" rx="12" ry="16" fill="var(--melk)"/><path d="M8 56c4 24 22 34 42 34s38-10 42-34z" fill="var(--kanel)"/><path d="M18 66q16 8 32 0 16 8 32 0M24 78q14 6 26 0 12 6 26 0" fill="none" stroke="var(--sjokolade)"/></g>') },
+  { id: 'notter', n: 'Eikenøtt', t: () => svg('<g ' + K + '><path d="M28 46h44c0 26-10 42-22 46-12-4-22-20-22-46z" fill="var(--kanel)"/><path d="M22 48c0-16 12-26 28-26s28 10 28 26z" fill="var(--sjokolade)"/><path d="M50 22c0-8 4-12 10-14" fill="none"/></g>') }
+];
+
+/* Baksiden: to store ugleøyne på nattehimmel. */
+const BAK = svg('<g ' + K + '><circle cx="32" cy="50" r="18" fill="var(--mane)"/><circle cx="68" cy="50" r="18" fill="var(--mane)"/><path d="M44 70l6 10 6-10z" fill="var(--eggeplomme)"/></g><circle cx="35" cy="50" r="7" fill="var(--blabaer)"/><circle cx="71" cy="50" r="7" fill="var(--blabaer)"/>');
+
+const HAKE = '<svg class="hake" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="var(--mose)" stroke="var(--u-blekk)" stroke-width="3"/><path d="M8 13l3.5 3.5L18 9" fill="none" stroke="var(--u-blekk)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ---------- Lyd, laget i nettleseren ---------- */
+function tone(f1, f2, lengde, styrke, type) {
+  const ac = Uhu.audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + lengde * .8);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(styrke, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + lengde);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + lengde + .02);
+}
+const lyd = {
+  snu: () => tone(700, 900, .07, .08, 'triangle'),
+  par: () => { tone(660, 990, .14, .18); setTimeout(() => tone(990, 1320, .18, .16), 90); },
+  bom: () => tone(260, 170, .25, .14, 'triangle'),
+  liv: () => [660, 830, 990, 1320].forEach((f, i) => setTimeout(() => tone(f, f * 1.01, .14, .16), i * 80)),
+  ferdig: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, f, .22, .16), i * 120))
+};
+
+/* ---------- Vente en stund, etter klokka (Uhu.loop) ---------- */
+let venter = [];
+function vent(sek, fn) { venter.push({ igjen: sek, fn }); if (!klokke) klokke = Uhu.loop({ draw: tikk }); }
+let klokke = null;
+function tikk(dt) {
+  const klare = [];
+  venter.forEach(v => { v.igjen -= dt; if (v.igjen <= 0) klare.push(v); });
+  venter = venter.filter(v => v.igjen > 0);
+  if (!venter.length) { klokke.stop(); klokke = null; }
+  klare.forEach(v => v.fn());
+}
+
+/* ---------- Startskjermen ---------- */
+function minibrett(r, k) {
+  let s = '';
+  const b = 80 / Math.max(r, k), x0 = 50 - b * k / 2, y0 = 50 - b * r / 2;
+  for (let i = 0; i < r; i++) for (let j = 0; j < k; j++)
+    s += '<rect x="' + (x0 + j * b + 2) + '" y="' + (y0 + i * b + 2) + '" width="' + (b - 4) + '" height="' + (b - 4) + '" rx="3" fill="var(--fiol)" stroke="var(--u-blekk)" stroke-width="2.5"/>';
+  return svg(s);
+}
+function tegnModuser() {
+  const m = $('moduser'); m.textContent = '';
+  Object.keys(MODUS).forEach(id => {
+    const mo = MODUS[id], b = document.createElement('button');
+    b.type = 'button'; b.className = 'u-valg';
+    b.setAttribute('aria-pressed', String(spill.data.modus === id));
+    const siste = mo.brett[id === 'mer' ? 2 : 0];
+    b.innerHTML = minibrett(siste[0], siste[1]);
+    b.appendChild(Object.assign(document.createElement('span'), { textContent: mo.n }));
+    b.appendChild(Object.assign(document.createElement('small'), { textContent: mo.tekst }));
+    if (id !== 'mer' && spill.data[id] > 0) {
+      const l = document.createElement('span'); l.className = 'u-lapp u-lapp--mose'; l.textContent = 'Klart';
+      b.appendChild(l);
+    } else if (id === 'mer' && spill.data.best > 0) {
+      const l = document.createElement('span'); l.className = 'u-lapp u-lapp--gull'; l.textContent = spill.data.best + ' par';
+      b.appendChild(l);
+    }
+    b.onclick = () => { Uhu.audio(); lyd.snu(); spill.data.modus = id; spill.save(); tegnModuser(); };
+    m.appendChild(b);
+  });
+}
+function tegnStart() {
+  $('startUgle').innerHTML = spill.owlSVG();
+  tegnModuser();
+  $('startTekst').textContent = harBriller()
+    ? 'Snu to kort og finn parene. Du har 8 liv. Bommer du, mister du ett. Finner du to par på rad, får du ett liv til!'
+    : 'Snu to kort og finn parene. Du har 8 liv. Bommer du, mister du ett. Finner du to par på rad, får du ett liv til! Klarer du et brett med 24 kort, vinner du briller.';
+}
+const harBriller = () => { const m = Uhu.me(); return !!(m && m.data && m.data.owned && (m.data.owned.eyes || []).includes(BRILLER)); };
+
+$('toppKnapp').onclick = () => spill.showTop({ title: 'Flest par', fields: [
+  { field: 'best', label: 'Mer og mer', unit: 'par' },
+  { field: 'paret', label: 'Par i alt', unit: 'par' }
+] });
+$('startKnapp').onclick = start;
+tegnStart();
+spill.ready.then(() => {
+  if (!MODUS[spill.data.modus]) spill.data.modus = 'lett';
+  if (spill.data.briller) Uhu.unlock('eyes', BRILLER);   // gis på nytt hvis ugla mangler dem
+  tegnStart();
+});
+
+/* ---------- Runden ---------- */
+let modus = 'lett', brettNr = 0, liv = START_LIV, rad = 0, par = 0, parIgjen = 0;
+let apne = [], last = true, igang = false, rader = 4, kolonner = 4;
+
+function start() {
+  Uhu.audio();
+  modus = MODUS[spill.data.modus] ? spill.data.modus : 'lett';
+  brettNr = 0; liv = START_LIV; rad = 0; par = 0; igang = true;
+  $('start').hidden = true; $('hud').hidden = false;
+  $('brettLapp').hidden = modus !== 'mer';
+  visHud();
+  nyttBrett();
+}
+
+function nyttBrett() {
+  const liste = MODUS[modus].brett;
+  [rader, kolonner] = liste[Math.min(brettNr, liste.length - 1)];
+  const antall = rader * kolonner / 2;
+  const motiver = bland(MOTIV.slice()).slice(0, antall);
+  const kort = bland(motiver.concat(motiver));
+  parIgjen = antall; apne = [];
+  const bord = $('bord'); bord.textContent = '';
+  kort.forEach(m => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'kort'; b.dataset.m = m.id; b.setAttribute('aria-label', 'Kort');
+    b.innerHTML = '<span class="kort__inn"><span class="kort__side kort__bak">' + BAK + '</span><span class="kort__side kort__for">' + m.t() + HAKE + '</span></span>';
+    b.addEventListener('click', () => snu(b, m));
+    bord.appendChild(b);
+  });
+  $('brettLapp').textContent = 'Brett ' + (brettNr + 1);
+  plasser();
+  last = false;
+}
+
+function bland(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* Brettet snus slik at kortene blir størst mulig: flere kolonner når skjermen er bred. */
+function plasser() {
+  const p = $('bordPlass'), bord = $('bord');
+  const W = p.clientWidth - 24, H = p.clientHeight - 24;
+  const luft = Math.max(6, Math.min(14, Math.round(Math.min(W, H) / 60)));
+  let best = null;
+  [[rader, kolonner], [kolonner, rader]].forEach(([r, k]) => {
+    const bMaks = (W - luft * (k - 1)) / k, hMaks = (H - luft * (r - 1)) / r;
+    const b = Math.min(bMaks, hMaks * .8, 170);   // kortene er litt høyere enn de er brede
+    if (!best || b > best.b) best = { r, k, b };
+  });
+  const b = Math.max(36, Math.floor(best.b));
+  bord.style.setProperty('--_luft', luft + 'px');
+  bord.style.gridTemplateColumns = 'repeat(' + best.k + ', auto)';
+  bord.style.setProperty('--_b', b + 'px');
+  bord.style.setProperty('--_h', Math.floor(b * 1.25) + 'px');
+}
+addEventListener('resize', () => { if (igang) plasser(); });
+
+function snu(b, m) {
+  if (last || !igang || b.classList.contains('snudd')) return;
+  Uhu.audio();
+  b.classList.add('snudd'); lyd.snu();
+  apne.push(b);
+  if (apne.length < 2) return;
+  last = true;
+  const [a, c] = apne; apne = [];
+  if (a.dataset.m === c.dataset.m) treff(a, c); else bom(a, c);
+}
+
+function treff(a, c) {
+  vent(.3, () => {
+    a.classList.add('funnet'); c.classList.add('funnet'); lyd.par();
+    par++; parIgjen--; rad++;
+    spill.data.paret++;
+    if (rad >= 2) {
+      rad = 0; liv++;
+      vent(.25, lyd.liv);
+      spill.say(['Ett liv til!', 'To på rad! Ett liv til!', 'Uhu, for en hukommelse!'][Math.floor(Math.random() * 3)]);
+      sprett('livLapp');
+    }
+    visHud();
+    if (parIgjen === 0) vent(.6, brettKlart); else last = false;
+  });
+}
+
+function bom(a, c) {
+  vent(.45, () => {
+    a.classList.add('bom'); c.classList.add('bom'); lyd.bom();
+    liv--; rad = 0; visHud(); sprett('livLapp');
+    vent(.75, () => {
+      a.classList.remove('snudd', 'bom'); c.classList.remove('snudd', 'bom');
+      if (liv <= 0) vent(.4, () => slutt(false)); else last = false;
+    });
+  });
+}
+
+function visHud() {
+  $('liv').textContent = liv;
+  $('rad1').classList.toggle('pa', rad >= 1); $('rad2').classList.toggle('pa', rad >= 2);
+  spill.setScore(par + ' par');
+}
+function sprett(id) { const e = $(id); e.classList.remove('sprett'); void e.offsetWidth; e.classList.add('sprett'); }
+
+async function brettKlart() {
+  lyd.ferdig();
+  if (rader * kolonner / 2 >= PREMIE_PAR && !spill.data.briller) {
+    spill.data.briller = true;
+    spill.save();
+    if (Uhu.unlock('eyes', BRILLER)) await premie();
+  }
+  if (modus === 'mer') {
+    if (par > spill.data.best) spill.data.best = par;
+    spill.save();
+    brettNr++;
+    spill.say('Brett ' + brettNr + ' er klart! Nå blir det flere kort.');
+    vent(1.2, nyttBrett);
+    return;
+  }
+  slutt(true);
+}
+
+async function premie() {
+  ui.confetti();
+  const med = Object.assign({}, spill.look, { eyes: BRILLER });
+  const svar = await ui.sheet({ title: 'Du har vunnet briller!', owl: med, sticker: 'Premie!', closable: false, wait: 600,
+    body: 'Du fant alle parene på et brett med 24 kort. Med briller husker ugla enda bedre. Du finner dem når du endrer ugla di.',
+    actions: [{ id: 'pa', label: 'Ta dem på', kind: 'bra' }, { id: 'nei', label: 'Ikke nå', kind: 'papir' }] });
+  if (svar === 'pa') Uhu.save({ look: med });
+}
+
+async function slutt(klart) {
+  igang = false; last = true;
+  spill.data.runder++;
+  let rekord = false;
+  if (modus === 'mer') {
+    if (par > spill.data.best) { spill.data.best = par; rekord = true; }
+  } else if (klart && liv > spill.data[modus]) {
+    rekord = spill.data[modus] > 0;
+    spill.data[modus] = liv;
+  }
+  spill.save();
+  if (klart) ui.confetti();
+  let tittel, tekst, score, enhet;
+  if (modus === 'mer') {
+    tittel = rekord ? 'Uhu, ny rekord!' : 'Livene er brukt opp';
+    score = par; enhet = 'par';
+    tekst = 'Du kom til brett ' + (brettNr + 1) + '. ' + (rekord ? 'Det er de fleste parene du har funnet.' : 'Rekorden din er ' + spill.data.best + ' par.');
+  } else if (klart) {
+    tittel = 'Alle parene funnet!';
+    score = liv; enhet = 'liv igjen';
+    tekst = 'Du fant ' + par + ' par på ' + MODUS[modus].n.toLowerCase() + '.' + (rekord ? ' Det er flest liv du har hatt igjen.' : '');
+  } else {
+    tittel = 'Livene er brukt opp';
+    score = par; enhet = 'par';
+    tekst = 'Du fant ' + par + ' av ' + (rader * kolonner / 2) + ' par. Prøv igjen!';
+  }
+  const valg = await spill.finish({ title: tittel, score, unit: enhet, record: rekord, text: tekst });
+  $('bord').textContent = '';
+  if (valg === 'again') start();
+}
+/* ---------- SPILLET SLUTTER HER ---------- */
+</script>
+</body>
+</html>
