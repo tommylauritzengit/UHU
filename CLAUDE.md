@@ -16,6 +16,7 @@ Uhu er en families spillplattform med ugler, for barn på iPad. Statisk nettside
 - Endringer i utseendet gjøres i `tokens.css`, ikke i hver komponent.
 - Hver endring spillerne merker, får en ny versjon og et innslag i `site/endringer.js` i samme commit, skrevet for barn og foreldre. Du avgjør selv om den er liten eller stor etter reglene i `docs/VERSJONER.md`, og sier hvilken versjon det ble. Commit-meldingen starter med navn og versjon, for eksempel `Uhu 2.4: …`.
 - Spill går etter klokka og ikke etter skjermen: all bevegelse og tidtaking går gjennom `Uhu.loop` (eller lydklokka i musikkspill). Tell aldri bilder. Skjermen viser 30 bilder i sekundet når iPhone eller iPad sparer strøm, og 120 på noen enheter.
+- Skript i en side legges aldri i en løs blokk (`{` … `}`). Bruk en funksjon: `(function(){ … })();`. Safari 16 og eldre finner ikke `const` fra en blokk inne i async-funksjoner, og da blir skjermen tom på eldre iPader (rettet i Uhu 2.15).
 - Lyd lages med `Uhu.audio()`, aldri med en egen `AudioContext`. Da spiller lyden selv om enheten står på stille. Se «Fart og lyd» i `docs/RAMMEVERK.md`.
 - Lagrede data skal overleve alle endringer. Et spills `id` endres aldri. Nye felt får standardverdi. Gull, rekorder og kjøp skal aldri gå tapt.
 - Bare kallenavn, ugleutseende og spillfremgang lagres. Ingen ekte navn, alder, e-post eller bilder.
