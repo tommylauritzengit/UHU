@@ -189,6 +189,14 @@
       ] }
     ],
 
+    nattflytting: [
+      { v: '1.0', date: '2026-12-20', title: 'Første prøve med to iPader', items: [
+        'Legg to iPader side om side. Uglebarna flyr fra det gamle treet på den ene til det nye reiret på den andre, over kanten.',
+        'Hver av dere passer sin skjerm: trykk der det mangler en grein, og trykk på kråkene så de flyr bort.',
+        'Tar en kråke et uglebarn, flakser det én grein tilbake. Send hjelperugla di over når den andre trenger det.',
+        'Dette er en prøve. Si fra om det er morsomt, og om uglebarna flyr fint over kanten.'
+      ] }
+    ],
     rommen: [
       { v: '1.0', date: '2026-12-19', title: 'Ugle på rømmen er her', items: [
         'Ugla di sitter i fengsel! Kom deg ut av cella, hent nøkkelen forbi uglehunden og røm ut døra.',

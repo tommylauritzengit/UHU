@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Nattflyttingen</title>
+<meta name="claude:search" content="Nattflyttingen er et samarbeidsspill i Uhu for to iPader som ligger side om side på bordet. Uglebarna skal flytte fra det gamle treet på iPaden til venstre til det nye reiret på iPaden til høyre før sola står opp. De flyr selv fra grein til grein, også over kanten fra den ene iPaden til den andre. Hver spiller passer sin skjerm: trykk der det mangler en grein, og trykk på kråkene så de flyr bort. Tar en kråke et uglebarn, flakser det én grein tilbake. Spillerne kan sende hjelperugla si over til den andre. Hver spiller velger vanskelighet for sin egen skjerm. Klippet papir, tykk strek, nattskog.">
+<link rel="stylesheet" href="../../kit/uhu.css">
+<style>
+#scene{overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.verden{position:absolute;left:0;top:0;width:1000px;height:680px;transform-origin:0 0}
+.verden svg.bak{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.ting{position:absolute;left:0;top:0;will-change:transform}
+.barn{width:72px;height:72px;pointer-events:none}
+.barn svg,.vakt svg,.hjelper svg{width:100%;height:100%;display:block}
+.barn.flakser svg{animation:u-vugg .25s ease-in-out infinite}
+.kraake{width:110px;height:110px;padding:10px;margin:0;border:0;background:none;cursor:pointer}
+.kraake svg{width:100%;height:100%;display:block}
+.kraake.venstre svg{scale:-1 1}
+.kraake.skremt{pointer-events:none}
+.kraake .vinge{animation:vingeslag .22s ease-in-out infinite alternate;transform-origin:60px 50px}
+@keyframes vingeslag{to{rotate:24deg}}
+.plass{width:170px;height:150px;padding:0;margin:0;border:0;background:none;cursor:pointer}
+.plass svg{width:100%;height:100%;display:block;overflow:visible}
+.plass .tom{display:none}
+.plass.mangler .tom{display:inline;animation:u-vugg 1.2s ease-in-out infinite}
+.plass.mangler .grein{display:none}
+.plass.knekker .grein{animation:knekk .5s ease-in forwards}
+@keyframes knekk{to{translate:0 220px;rotate:28deg}}
+.vakt{width:120px;height:120px;pointer-events:none}
+.hjelper{width:100px;height:100px;pointer-events:none}
+.reirbarn{position:absolute;width:40px;height:40px}
+.reirbarn svg{width:100%;height:100%;display:block}
+.tremerke{position:absolute;left:62px;top:300px;pointer-events:none;font-size:24px;min-height:44px}
+.tid{position:absolute;left:16px;right:16px;top:8px;height:20px;border:var(--u-strek) solid var(--u-blekk);border-radius:999px;background:var(--natt);overflow:hidden;z-index:5}
+.tid i{display:block;height:100%;width:100%;background:var(--eggeplomme);transform-origin:left center;transform:scaleX(0)}
+.hud{position:absolute;left:0;right:0;top:40px;display:flex;justify-content:center;align-items:center;gap:var(--u-luft-3);flex-wrap:wrap;padding:0 var(--u-luft-4);z-index:5;pointer-events:none}
+.hud>*{pointer-events:auto}
+.forside{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:var(--u-luft-4);padding:var(--u-luft-5) var(--u-luft-4);z-index:10}
+.forside .u-snakk,.forside .u-kort{width:min(640px,100%)}
+.forside .u-kort h2{margin:0 0 var(--u-luft-3)}
+.forside .u-kort .rad{margin-bottom:var(--u-luft-4)}
+.forside .u-boble{font-size:var(--u-t-s)}
+.rad{display:flex;flex-wrap:wrap;gap:var(--u-luft-3)}
+.rad .u-knapp{flex:1 1 140px}
+.rad .u-knapp[aria-pressed="true"]{background:var(--u-hoved)}
+.inne{display:flex;flex-direction:column;gap:var(--u-luft-2);margin:var(--u-luft-3) 0}
+.inne__ugle{display:flex;align-items:center;gap:var(--u-luft-3)}
+.inne__ugle .u-ramme{width:56px;height:56px}
+.knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center}
+</style>
+</head>
+<body>
+<main class="u-scene" id="scene">
+  <div class="verden" id="verden" hidden></div>
+  <div class="tid" id="tid" hidden><i></i></div>
+  <div class="hud" id="hud" hidden>
+    <span class="u-lapp u-lapp--mose" id="lager">Greiner: 4</span>
+    <button class="u-knapp u-knapp--bekk" id="hjelpKnapp" type="button">Send hjelp</button>
+  </div>
+
+  <div class="forside" id="forside">
+    <div class="u-snakk">
+      <span class="u-ramme u-ramme--stor u-ramme--natt" id="startUgle"></span>
+      <p class="u-boble">Uglebarna flytter i natt! Legg to iPader side om side. Uglebarna flyr selv over begge. Du passer din skjerm: lag greiner der de mangler, og jag bort kråkene.</p>
+    </div>
+    <div class="u-kort">
+      <h2>Hvor ligger iPaden din?</h2>
+      <div class="rad" id="plassValg">
+        <button class="u-knapp u-knapp--papir" data-plass="venstre" type="button" aria-pressed="false">Venstre</button>
+        <button class="u-knapp u-knapp--papir" data-plass="hoyre" type="button" aria-pressed="false">Høyre</button>
+      </div>
+      <h2>Hvor vanskelig for deg?</h2>
+      <div class="rad" id="nivaValg">
+        <button class="u-knapp u-knapp--papir" data-niva="lett" type="button" aria-pressed="false">Lett</button>
+        <button class="u-knapp u-knapp--papir" data-niva="middels" type="button" aria-pressed="false">Middels</button>
+        <button class="u-knapp u-knapp--papir" data-niva="vanskelig" type="button" aria-pressed="false">Vanskelig</button>
+      </div>
+    </div>
+    <div class="knapper">
+      <button class="u-knapp u-knapp--stor u-knapp--bra" id="hovedKnapp" type="button">Finn den andre iPaden</button>
+      <button class="u-knapp u-knapp--papir" id="toppKnapp" type="button">Toppliste</button>
+    </div>
+    <div class="u-kort u-kort--b" id="lobby" hidden>
+      <h2>Hvem er her?</h2>
+      <p id="lobbyTekst">Kobler til …</p>
+      <div class="inne" id="inneListe"></div>
+      <p class="u-smatt">Bare familien ser hvem som er her, og bare mens de er her. Ingenting lagres.</p>
+    </div>  </div>
+</main>
+
+<script src="../../config.js"></script>
+<script src="../../uhu.js"></script>
+<script src="../../kit/spill.js"></script>
+<script src="../../kit/sanntid.js"></script>
+<script>
+/* ---------- Likt i alle spill ---------- */
+const spill = Uhu.startGame({
+  id: 'nattflytting',                   // endres aldri etter at noen har spilt
+  title: 'Nattflyttingen',
+  defaults: { best: 0, runder: 0, plass: '', niva: 'lett' },
+  pub: d => ({ best: d.best })
+});
+
+/* ---------- SPILLET STARTER HER ----------
+   Hver iPad er én bit av skogen. Den til venstre har det gamle treet, den til høyre det nye reiret.
+   Hver enhet regner ut sin egen bit. Over sanntid sendes bare hendelser: et uglebarn flyr over kanten,
+   et uglebarn flakser tilbake, hjelperugla kommer, et uglebarn er fram, natta er over.
+   Overgangen skjer i kanten mellom iPadene, så den lille forsinkelsen gjemmes der. */
+const $ = id => document.getElementById(id);
+const W = 1000, H = 680, STEG = 1 / 60;
+const ANTALL = 8;                 // uglebarn per natt
+const NATT = 180;                 // sekunder (90 per skjerm, to skjermer)
+const SLIPP = 3.2;                // sekunder mellom hvert uglebarn som flyr ut av treet
+const NIVA = {
+  lett:      { kraake: [6.5, 9], fart: 160, slitt: 4, lager: 5, ny: 4.5, vent: 1.0 },
+  middels:   { kraake: [4.2, 6.2], fart: 210, slitt: 3, lager: 4, ny: 6, vent: .85 },
+  vanskelig: { kraake: [2.6, 4.2], fart: 270, slitt: 2, lager: 3, ny: 8, vent: .7 }
+};
+const BARNLOOK = ['rust', 'snow', 'grey', 'brown'].map(p => ({ plumage: p, eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' }));
+
+/* Plassene i hver bit av skogen: x og y er der uglebarnet står med føttene. */
+const KART = {
+  venstre: [{ x: 120, y: 420, type: 'tre' }, { x: 340, y: 360, type: 'grein' }, { x: 570, y: 450, type: 'grein' }, { x: 800, y: 350, type: 'grein' }],
+  hoyre: [{ x: 70, y: 390, type: 'kant' }, { x: 290, y: 460, type: 'grein' }, { x: 520, y: 360, type: 'grein' }, { x: 740, y: 450, type: 'grein' }, { x: 905, y: 330, type: 'reir' }]
+};
+
+const KRAKE = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+  '<path class="vinge" d="M38 52Q46 18 66 26Q60 44 58 54z" fill="var(--natt)" stroke="var(--u-blekk)" stroke-width="4" stroke-linejoin="round"/>' +
+  '<path d="M12 58Q30 40 62 48Q78 52 80 60Q70 74 40 72Q24 70 12 58z" fill="var(--u-blekk)" stroke="var(--u-blekk)" stroke-width="4" stroke-linejoin="round"/>' +
+  '<path d="M14 58L2 50 4 64z" fill="var(--u-blekk)" stroke="var(--u-blekk)" stroke-width="4" stroke-linejoin="round"/>' +
+  '<circle cx="80" cy="50" r="12" fill="var(--u-blekk)"/>' +
+  '<path d="M90 46L104 52 90 57z" fill="var(--eggeplomme)" stroke="var(--u-blekk)" stroke-width="4" stroke-linejoin="round"/>' +
+  '<circle cx="83" cy="47" r="3.5" fill="var(--mane)"/></svg>';
+const STREK = 'stroke="var(--u-blekk)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+
+/* ===== Tilstand ===== */
+let plass = '', niva = 'lett';
+let rom = null, minKey = '', partner = null, kampId = '', fase = 'forside';
+let lokke = null, t = 0, slutt = false, fram = 0, iTre = 0, nesteSlipp = 0, nesteKraake = 0, lager = 0, nyGrein = 0;
+let barn = [], kraaker = [], plasser = [], bom = [], hjelper = null, vakt = null, hjelpIgjen = 0, borteTid = 0, nesteId = 0;
+const verden = $('verden');
+
+/* ===== Forsiden og lobbyen ===== */
+$('startUgle').innerHTML = spill.owlSVG();
+spill.ready.then(() => {
+  $('startUgle').innerHTML = spill.owlSVG();
+  plass = spill.data.plass || ''; niva = NIVA[spill.data.niva] ? spill.data.niva : 'lett';
+  visValg();
+});
+document.querySelectorAll('#plassValg [data-plass]').forEach(b => b.onclick = () => { plass = b.dataset.plass; lagreValg(); });
+document.querySelectorAll('#nivaValg [data-niva]').forEach(b => b.onclick = () => { niva = b.dataset.niva; lagreValg(); });
+$('toppKnapp').onclick = () => spill.showTop({ field: 'best', title: 'Flest uglebarn fram', unit: 'uglebarn' });
+$('hovedKnapp').onclick = () => { Uhu.audio(); if (!rom) apneRom(); else if (partner) startKamp(); };
+
+function lagreValg() {
+  spill.data.plass = plass; spill.data.niva = niva; spill.save();
+  visValg();
+  if (rom) rom.vis(meta());
+}
+function visValg() {
+  document.querySelectorAll('#plassValg [data-plass]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.plass === plass)));
+  document.querySelectorAll('#nivaValg [data-niva]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.niva === niva)));
+  tegnLobby();
+}
+const meta = () => ({ nick: spill.nick, look: spill.look, plass });
+
+function apneRom() {
+  minKey = (spill.me && spill.me.id || 'ugle') + '.' + Math.random().toString(36).slice(2, 7);
+  rom = Uhu.sanntid({ rom: 'nattflytting', nokkel: minKey });
+  $('lobby').hidden = false;
+  rom.on('tilstand', tegnLobby);
+  rom.on('inne', () => { tegnLobby(); sjekkPartner(); });
+  rom.vis(meta());
+  /* Meldingene fra den andre iPaden. Alt sjekkes før det brukes. */
+  const fraPartner = d => d && fase === 'spill' && d.kamp === kampId && d.til === minKey;
+  rom.on('start', d => { if (d && d.til === minKey && fase === 'forside' && plass) { const p = finnPartner(); if (p && p.key === d.fra) { partner = p; kampId = String(d.kamp || ''); begynn(); } } });
+  rom.on('over', d => { if (fraPartner(d)) tarImot(d, 'over'); });
+  rom.on('tilbake', d => { if (fraPartner(d)) tarImot(d, 'tilbake'); });
+  rom.on('hjelp', d => { if (fraPartner(d)) hjelperKommer(d); });
+  rom.on('hjem', d => { if (fraPartner(d)) vaktKommerHjem(); });
+  rom.on('fram', d => { if (fraPartner(d) && plass === 'venstre') { fram = Math.max(0, Math.min(ANTALL, d.n | 0)); visTall(); } });
+  rom.on('slutt', d => { if (fraPartner(d)) ferdig(Math.max(0, Math.min(ANTALL, d.n | 0))); });
+  rom.on('avbryt', d => { if (fraPartner(d)) avbryt('Den andre iPaden gikk ut.'); });
+  tegnLobby();
+}
+
+function andre() { return rom ? rom.inne().filter(m => m.key !== minKey) : []; }
+function finnPartner() { return andre().find(m => (m.plass === 'venstre' || m.plass === 'hoyre') && m.plass !== plass) || null; }
+const plassNavn = p => (p === 'venstre' ? 'til venstre' : p === 'hoyre' ? 'til høyre' : 'har ikke valgt side');
+
+function tegnLobby() {
+  if (!rom) { $('hovedKnapp').textContent = 'Finn den andre iPaden'; $('hovedKnapp').disabled = false; return; }
+  const liste = $('inneListe'); liste.textContent = '';
+  const folk = andre();
+  folk.forEach(m => {
+    const r = Uhu.ui.el('div', 'inne__ugle');
+    const f = Uhu.ui.el('span', 'u-ramme u-ramme--natt'); f.innerHTML = Uhu.owlSVG(Uhu.cleanLook(m.look));
+    r.appendChild(f); r.appendChild(Uhu.ui.el('span', null, String(m.nick || 'En ugle').slice(0, 16) + ', ' + plassNavn(m.plass)));
+    liste.appendChild(r);
+  });
+  partner = plass ? finnPartner() : null;
+  let tekst;
+  if (rom.tilstand === 'kobler') tekst = 'Kobler til …';
+  else if (rom.tilstand === 'ute') tekst = 'Fikk ikke kontakt. Er iPaden koblet til familien?';
+  else if (!plass) tekst = 'Velg hvor iPaden din ligger.';
+  else if (partner) tekst = 'Klar! Trykk Start natta på den ene iPaden.';
+  else if (folk.some(m => m.plass === plass)) tekst = 'Dere har valgt samme side. Bytt på én av iPadene.';
+  else if (folk.length) tekst = 'Den andre må velge side.';
+  else tekst = 'Åpne Nattflyttingen på iPaden ved siden av, og trykk Finn den andre iPaden der også.';
+  $('lobbyTekst').textContent = tekst;
+  $('hovedKnapp').textContent = 'Start natta';
+  $('hovedKnapp').disabled = !partner;
+}
+
+function startKamp() {
+  partner = finnPartner(); if (!partner) return;
+  kampId = Math.random().toString(36).slice(2, 10);
+  rom.send('start', { kamp: kampId, til: partner.key, fra: minKey });
+  begynn();
+}
+function send(h, d) { if (rom && partner) { d = d || {}; d.kamp = kampId; d.til = partner.key; rom.send(h, d); } }
+
+/* Er den andre iPaden borte i mer enn 5 sekunder midt i natta, stopper den. */
+function sjekkPartner() {
+  if (fase !== 'spill' || !partner) return;
+  const her = rom.inne().some(m => m.key === partner.key);
+  borteTid = her ? 0 : (borteTid || t);
+}
+
+/* ===== Skogen ===== */
+function byggSkog() {
+  verden.textContent = '';
+  const k = KART[plass];
+  let bak = '';
+  /* Bakken */
+  bak += '<path d="M0 620Q160 585 320 612Q520 640 700 606Q860 580 1000 615V680H0z" fill="var(--mose)" ' + STREK + '/>';
+  /* Stjerner og månen (bare på venstre side) */
+  [[90, 70], [260, 140], [430, 60], [610, 120], [880, 80], [960, 190], [180, 230]].forEach(([x, y]) => { bak += '<path d="M' + x + ' ' + (y - 9) + 'L' + (x + 3) + ' ' + (y - 2) + 'L' + (x + 10) + ' ' + y + 'L' + (x + 3) + ' ' + (y + 2) + 'L' + x + ' ' + (y + 9) + 'L' + (x - 3) + ' ' + (y + 2) + 'L' + (x - 10) + ' ' + y + 'L' + (x - 3) + ' ' + (y - 2) + 'z" fill="var(--mane)"/>'; });
+  if (plass === 'venstre') bak += '<circle cx="720" cy="110" r="46" fill="var(--mane)" ' + STREK + '/><circle cx="704" cy="98" r="9" fill="var(--melk)"/>';
+  /* Stammene under hver grein */
+  k.forEach(p => { if (p.type === 'grein') bak += '<path d="M' + (p.x - 16) + ' ' + (p.y + 18) + 'L' + (p.x - 22) + ' 640L' + (p.x + 22) + ' 640L' + (p.x + 16) + ' ' + (p.y + 18) + 'z" fill="var(--sjokolade)" ' + STREK + '/>'; });
+  if (plass === 'venstre') {
+    /* Det gamle treet med hull */
+    bak += '<path d="M28 660L48 300Q50 250 100 240Q160 236 176 300L200 660z" fill="var(--sjokolade)" ' + STREK + '/>';
+    bak += '<circle cx="70" cy="170" r="78" fill="var(--mose)" ' + STREK + '/><circle cx="150" cy="200" r="60" fill="var(--mose)" ' + STREK + '/>';
+    bak += '<ellipse cx="118" cy="380" rx="34" ry="44" fill="var(--natt)" ' + STREK + '/>';
+    bak += '<path d="M60 424H190" ' + STREK + ' stroke-width="14"/><path d="M60 424H190" stroke="var(--kanel)" stroke-width="7" stroke-linecap="round"/>';
+  } else {
+    /* Greina som stikker inn fra kanten, og det nye treet med reiret */
+    bak += '<path d="M-20 384Q60 378 130 390L130 404Q60 396 -20 402z" fill="var(--kanel)" ' + STREK + '/>';
+    bak += '<path d="M880 660L890 360L940 360L960 660z" fill="var(--sjokolade)" ' + STREK + '/>';
+    bak += '<circle cx="960" cy="230" r="80" fill="var(--mose)" ' + STREK + '/>';
+    bak += '<path d="M838 322Q905 372 972 322L966 346Q905 392 844 346z" fill="var(--kanel)" ' + STREK + '/>';
+  }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'bak'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = bak;
+  verden.appendChild(svg);
+
+  plasser = k.map((p, i) => {
+    const o = { x: p.x, y: p.y, type: p.type, har: p.type !== 'grein' || i % 2 === 1, landet: 0, el: null };
+    if (p.type === 'grein') {
+      const b = document.createElement('button');
+      b.className = 'ting plass'; b.type = 'button'; b.setAttribute('aria-label', 'Grein');
+      b.innerHTML = '<svg viewBox="-85 -40 170 150" aria-hidden="true">' +
+        '<g class="grein"><path d="M-75 12Q0 4 75 12L75 30Q0 24 -75 30z" fill="var(--kanel)" ' + STREK + '/><path d="M-62 14Q-72 -6 -50 -10Q-44 4 -52 14z" fill="var(--mose)" ' + STREK + '/><path d="M58 14Q66 -4 48 -10Q42 4 50 14z" fill="var(--mose)" ' + STREK + '/></g>' +
+        '<g class="tom"><circle cx="0" cy="20" r="34" fill="none" stroke="var(--eggeplomme)" stroke-width="7" stroke-dasharray="14 10"/><path d="M0 4V36M-16 20H16" stroke="var(--eggeplomme)" stroke-width="7" stroke-linecap="round"/></g></svg>';
+      b.style.transform = 'translate(' + (p.x - 85) + 'px,' + (p.y - 40) + 'px)';
+      b.addEventListener('pointerdown', e => { e.preventDefault(); lagGrein(o); });
+      verden.appendChild(b); o.el = b;
+      vis(o);
+    }
+    return o;
+  });
+  if (plass === 'venstre') { const m = Uhu.ui.el('span', 'u-lapp u-lapp--gull tremerke'); m.id = 'treMerke'; verden.appendChild(m); }
+  /* Spillerens egen ugle sitter på bakken og passer på */
+  vakt = { el: Uhu.ui.el('div', 'ting vakt'), x: 500, y: 612, hjemme: true, fly: null };
+  vakt.el.innerHTML = spill.owlSVG();
+  verden.appendChild(vakt.el);
+  tilpass();
+}
+function vis(o) { if (o.el) o.el.classList.toggle('mangler', !o.har); }
+
+/* Skogen skaleres så den fyller høyden. På venstre iPad ligger den inntil høyre kant, og omvendt,
+   så uglebarna flyr rett over kanten mellom iPadene. */
+function tilpass() {
+  const s = $('scene'), w = s.clientWidth, h = s.clientHeight;
+  const sk = Math.min(w / W, h / H);
+  const x = plass === 'venstre' ? w - W * sk : 0;
+  verden.style.transform = 'translate(' + x + 'px,' + (h - H * sk) / 2 + 'px) scale(' + sk + ')';
+}
+window.addEventListener('resize', () => { if (fase === 'spill') tilpass(); });
+
+/* ===== En natt ===== */
+function begynn() {
+  fase = 'spill'; slutt = false; t = 0; fram = 0; borteTid = 0; bom = []; barn = []; kraaker = []; hjelper = null; hjelpIgjen = 0;
+  const n = NIVA[niva];
+  lager = n.lager; nyGrein = n.ny; nesteKraake = 3 + Math.random() * 2;
+  iTre = plass === 'venstre' ? ANTALL : 0; nesteSlipp = 1.2;
+  $('forside').hidden = true; $('verden').hidden = false; $('tid').hidden = false; $('hud').hidden = false;
+  byggSkog(); visTall();
+  spill.say(plass === 'venstre' ? 'Uglebarna flyr ut av treet. Pass på dem!' : 'Snart kommer uglebarna over kanten!', { ms: 3000 });
+  if (lokke) lokke.stop();
+  lokke = Uhu.loop({ step: steg, draw: tegn });
+}
+
+function visTall() {
+  spill.setScore(fram + ' av ' + ANTALL + ' fram');
+  $('lager').textContent = 'Greiner: ' + lager;
+  const m = $('treMerke'); if (m) { m.textContent = iTre + ' i treet'; m.hidden = !iTre; }
+  const k = $('hjelpKnapp');
+  k.disabled = hjelpIgjen > 0 || !vakt || !vakt.hjemme;
+  k.textContent = hjelpIgjen > 0 ? 'Hjelp om ' + Math.ceil(hjelpIgjen) : (plass === 'venstre' ? 'Send hjelp til høyre' : 'Send hjelp til venstre');
+}
+$('hjelpKnapp').onclick = sendHjelp;
+
+function nyttBarn(look) {
+  const el = Uhu.ui.el('div', 'ting barn'); el.innerHTML = Uhu.owlSVG(BARNLOOK[look % BARNLOOK.length]);
+  verden.appendChild(el);
+  const b = { id: ++nesteId, look, el, i: 0, x: 0, y: 0, vent: 0, fly: null, sporsmal: false };
+  barn.push(b); return b;
+}
+/* Et uglebarn flyr fra der det er til et punkt. mal er plassen det lander på, eller 'ut-h'/'ut-v' over kanten. */
+function flyTil(b, x, y, mal, dur, flakser) {
+  b.fly = { x0: b.x, y0: b.y, x1: x, y1: y, t: 0, dur, mal };
+  b.el.classList.toggle('flakser', !!flakser);
+}
+function nesteOppe(fra, retning) {
+  for (let j = fra; j >= 0 && j < plasser.length; j += retning) if (plasser[j].har) return j;
+  return -1;
+}
+
+function steg() {
+  if (slutt) return;
+  t += STEG;
+  const n = NIVA[niva];
+  if (hjelpIgjen > 0) hjelpIgjen = Math.max(0, hjelpIgjen - STEG);
+  /* Greiner vokser til lageret sakte */
+  if (lager < n.lager) { nyGrein -= STEG; if (nyGrein <= 0) { lager++; nyGrein = n.ny; } } else nyGrein = n.ny;
+
+  /* Treet slipper ut uglebarn */
+  if (plass === 'venstre' && iTre > 0) {
+    nesteSlipp -= STEG;
+    if (nesteSlipp <= 0) { const b = nyttBarn(ANTALL - iTre); iTre--; b.i = 0; b.x = plasser[0].x; b.y = plasser[0].y; b.vent = .5; nesteSlipp = SLIPP; }
+  }
+
+  /* Uglebarna */
+  barn.slice().forEach(b => {
+    if (b.fly) {
+      const f = b.fly; f.t += STEG;
+      const k = Math.min(1, f.t / f.dur);
+      b.x = f.x0 + (f.x1 - f.x0) * k;
+      b.y = f.y0 + (f.y1 - f.y0) * k - Math.sin(Math.PI * k) * 70;
+      if (k >= 1) lander(b);
+      return;
+    }
+    b.vent -= STEG;
+    if (b.vent > 0) return;
+    const p = plasser[b.i];
+    if (p.type === 'reir') return;
+    const neste = b.i + 1;
+    if (neste >= plasser.length) { forlat(b); flyTil(b, W + 90, b.y - 30, 'ut-h', .7); return; }
+    if (!plasser[neste].har) {
+      if (!b.sporsmal) { b.sporsmal = true; pip(); spill.say('Pip! Det mangler en grein!', { look: BARNLOOK[b.look % 4], ms: 1800 }); }
+      b.vent = .4; return;
+    }
+    b.sporsmal = false;
+    forlat(b); flyTil(b, plasser[neste].x, plasser[neste].y, neste, .8);
+  });
+
+  /* Kråkene */
+  nesteKraake -= STEG;
+  const paSkjermen = barn.filter(b => b.x > 0 && b.x < W);
+  if (nesteKraake <= 0) {
+    if (paSkjermen.length) nyKraake(paSkjermen[Math.floor(Math.random() * paSkjermen.length)]);
+    bom = bom.filter(x => t - x < 15);
+    const r = n.kraake;
+    /* Har denne skjermen bommet mye nylig, blir det roligere en stund. */
+    nesteKraake = (r[0] + Math.random() * (r[1] - r[0])) * (bom.length >= 2 ? 1.7 : 1);
+  }
+  kraaker.slice().forEach(k => {
+    if (k.skremt) {
+      k.x += k.vx * STEG; k.y += k.vy * STEG;
+      if (k.y < -150 || k.x < -150 || k.x > W + 150) { k.el.remove(); kraaker.splice(kraaker.indexOf(k), 1); }
+      return;
+    }
+    if (barn.indexOf(k.mal) < 0 || k.mal.x < 0 || k.mal.x > W) {
+      const nye = barn.filter(b => b.x > 0 && b.x < W);
+      if (nye.length) k.mal = nye[0]; else { skrem(k, false); return; }
+    }
+    const dx = k.mal.x - k.x, dy = (k.mal.y - 36) - k.y, d = Math.hypot(dx, dy) || 1;
+    k.x += dx / d * k.fart * STEG; k.y += dy / d * k.fart * STEG;
+    k.el.classList.toggle('venstre', dx < 0);
+    if (d < 50) { tatt(k.mal); skrem(k, false); }
+  });
+
+  /* Hjelperugla fra den andre iPaden jager kråker */
+  if (hjelper) {
+    hjelper.igjen -= STEG;
+    let mal = null, best = 1e9;
+    kraaker.forEach(k => { if (!k.skremt) { const d = Math.hypot(k.x - hjelper.x, k.y - hjelper.y); if (d < best) { best = d; mal = k; } } });
+    const tx = mal ? mal.x : 500, ty = mal ? mal.y : 200;
+    const dx = tx - hjelper.x, dy = ty - hjelper.y, d = Math.hypot(dx, dy) || 1, v = hjelper.igjen <= 0 ? 600 : 480;
+    if (hjelper.igjen <= 0) {
+      const ut = plass === 'venstre' ? W + 120 : -120;
+      hjelper.x += Math.sign(ut - hjelper.x) * v * STEG; hjelper.y -= 120 * STEG;
+      if (hjelper.x > W + 100 || hjelper.x < -100) { hjelper.el.remove(); hjelper = null; send('hjem'); }
+    } else if (d > 8) { hjelper.x += dx / d * Math.min(v * STEG, d); hjelper.y += dy / d * Math.min(v * STEG, d); }
+    if (mal && hjelper && best < 70) skrem(mal, true);
+  }
+
+  /* Egen ugle på vei ut eller hjem */
+  if (vakt && vakt.fly) {
+    const f = vakt.fly; f.t += STEG; const k = Math.min(1, f.t / f.dur);
+    vakt.x = f.x0 + (f.x1 - f.x0) * k; vakt.y = f.y0 + (f.y1 - f.y0) * k - Math.sin(Math.PI * k) * 120;
+    if (k >= 1) { vakt.fly = null; if (f.hjem) vakt.hjemme = true; else vakt.el.hidden = true; }
+  }
+
+  /* Er den andre iPaden borte? */
+  if (borteTid && t - borteTid > 5) { avbryt('Fikk ikke kontakt med den andre iPaden.'); return; }
+
+  /* Natta er over. iPaden med reiret bestemmer, så begge får samme svar. */
+  if (plass === 'hoyre' && (fram >= ANTALL || t >= NATT)) { send('slutt', { n: fram }); ferdig(fram); return; }
+  if (plass === 'venstre' && t >= NATT + 4) ferdig(fram);
+  if (Math.round(t * 60) % 15 === 0) visTall();
+}
+
+function forlat(b) {
+  const p = plasser[b.i];
+  if (p && p.type === 'grein' && p.landet >= NIVA[niva].slitt) {
+    /* Greina er slitt og knekker når uglebarnet har flydd fra den. */
+    p.har = false; p.landet = 0; knekk(); p.el.classList.add('knekker');
+    setTimeout(() => { p.el.classList.remove('knekker'); vis(p); }, 520);
+  }
+}
+
+function lander(b) {
+  const f = b.fly; b.fly = null; b.el.classList.remove('flakser');
+  if (f.mal === 'ut-h' || f.mal === 'ut-v') {
+    send(f.mal === 'ut-h' ? 'over' : 'tilbake', { id: b.id, look: b.look });
+    fjern(b); return;
+  }
+  b.i = f.mal; b.x = f.x1; b.y = f.y1; b.vent = NIVA[niva].vent;
+  const p = plasser[b.i];
+  if (p.type === 'reir') {
+    fram++; pip(); fjern(b); send('fram', { n: fram });
+    const r = Uhu.ui.el('div', 'reirbarn'); r.innerHTML = Uhu.owlSVG(BARNLOOK[b.look % 4]);
+    r.style.left = (845 + ((fram - 1) % 4) * 30) + 'px'; r.style.top = (292 - Math.floor((fram - 1) / 4) * 26) + 'px';
+    verden.appendChild(r);
+    if (fram === ANTALL) spill.say('Alle uglebarna er fram! Uhu!', { ms: 2400 });
+    visTall(); return;
+  }
+  if (!plasser[b.i].har) { tatt(b); return; }   /* greina knakk mens det fløy: flaks videre tilbake */
+  if (p.type === 'grein') p.landet++;
+}
+function fjern(b) { b.el.remove(); const i = barn.indexOf(b); if (i >= 0) barn.splice(i, 1); }
+
+/* Et uglebarn kommer fra den andre iPaden */
+function tarImot(d, hva) {
+  const look = Math.abs(d.look | 0) % 64;
+  const b = nyttBarn(look);
+  if (hva === 'over') { b.x = -90; b.y = plasser[0].y - 30; flyTil(b, plasser[0].x, plasser[0].y, 0, .55); }
+  else {
+    const j = nesteOppe(plasser.length - 1, -1);
+    b.x = W + 90; b.y = 380; flyTil(b, plasser[j].x, plasser[j].y, j, .8, true);
+  }
+}
+
+/* En kråke tok et uglebarn: det flakser én grein tilbake. */
+function tatt(b) {
+  if (barn.indexOf(b) < 0) return;
+  if (b.fly && (b.fly.mal === 'ut-h' || b.fly.mal === 'ut-v')) return;
+  bom.push(t); kra();
+  const fra = b.fly && typeof b.fly.mal === 'number' ? b.fly.mal - 1 : b.i - 1;
+  const j = nesteOppe(Math.max(fra, -1), -1);
+  if (j < 0 || fra < 0) {
+    if (plass === 'hoyre') { flyTil(b, -90, b.y - 20, 'ut-v', .6, true); return; }
+    flyTil(b, plasser[0].x, plasser[0].y, 0, .6, true); return;
+  }
+  flyTil(b, plasser[j].x, plasser[j].y, j, .6, true);
+}
+
+function nyKraake(mal) {
+  const el = document.createElement('button');
+  el.className = 'ting kraake'; el.type = 'button'; el.setAttribute('aria-label', 'Kråke'); el.innerHTML = KRAKE;
+  const side = Math.random();
+  const x = side < .5 ? 100 + Math.random() * 800 : (side < .75 ? -80 : W + 80), y = side < .5 ? -90 : 60 + Math.random() * 160;
+  const k = { el, x, y, mal, fart: NIVA[niva].fart, skremt: false, vx: 0, vy: 0 };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); Uhu.audio(); skrem(k, true); });
+  verden.appendChild(el); kraaker.push(k);
+}
+function skrem(k, lyd) {
+  if (k.skremt) return;
+  k.skremt = true; k.el.classList.add('skremt');
+  k.vx = (k.x < W / 2 ? -1 : 1) * 380; k.vy = -420;
+  k.el.classList.toggle('venstre', k.vx < 0);
+  if (lyd) vips();
+}
+
+function lagGrein(p) {
+  Uhu.audio();
+  if (fase !== 'spill' || p.har) return;
+  if (lager <= 0) { spill.say('Vent litt, flere greiner vokser fram.', { ms: 1600 }); return; }
+  lager--; p.har = true; p.landet = 0; vis(p); plopp(); visTall();
+}
+
+/* ===== Hjelperugla ===== */
+function sendHjelp() {
+  Uhu.audio();
+  if (fase !== 'spill' || hjelpIgjen > 0 || !vakt.hjemme) return;
+  hjelpIgjen = 25; vakt.hjemme = false;
+  vakt.fly = { x0: vakt.x, y0: vakt.y, x1: plass === 'venstre' ? W + 120 : -120, y1: 220, t: 0, dur: .9 };
+  send('hjelp', { look: spill.look, nick: spill.nick });
+  visTall();
+}
+function hjelperKommer(d) {
+  if (hjelper) return;
+  const el = Uhu.ui.el('div', 'ting hjelper'); el.innerHTML = Uhu.owlSVG(Uhu.cleanLook(d.look));
+  verden.appendChild(el);
+  hjelper = { el, x: plass === 'venstre' ? W + 100 : -100, y: 200, igjen: 8 };
+  spill.say(String(d.nick || 'En ugle').slice(0, 16) + ' kommer for å hjelpe!', { look: Uhu.cleanLook(d.look), ms: 2200 });
+}
+function vaktKommerHjem() {
+  if (!vakt || vakt.hjemme) return;
+  vakt.el.hidden = false;
+  vakt.x = plass === 'venstre' ? W + 120 : -120; vakt.y = 220;
+  vakt.fly = { x0: vakt.x, y0: vakt.y, x1: 500, y1: 612, t: 0, dur: 1, hjem: true };
+}
+
+/* ===== Tegning ===== */
+function tegn() {
+  barn.forEach(b => { b.el.style.transform = 'translate(' + (b.x - 36) + 'px,' + (b.y - 72) + 'px)'; });
+  kraaker.forEach(k => { k.el.style.transform = 'translate(' + (k.x - 55) + 'px,' + (k.y - 55) + 'px)'; });
+  if (hjelper) hjelper.el.style.transform = 'translate(' + (hjelper.x - 50) + 'px,' + (hjelper.y - 50) + 'px)';
+  if (vakt) vakt.el.style.transform = 'translate(' + (vakt.x - 60) + 'px,' + (vakt.y - 120) + 'px)';
+  $('tid').firstElementChild.style.transform = 'scaleX(' + Math.min(1, t / NATT) + ')';
+}
+
+/* ===== Slutt ===== */
+async function ferdig(n) {
+  if (slutt) return;
+  slutt = true; fase = 'resultat';
+  if (lokke) { lokke.stop(); lokke = null; }
+  fram = n; visTall();
+  const rekord = n > spill.data.best;
+  if (rekord) spill.data.best = n;
+  spill.data.runder++;
+  const stjerner = n >= ANTALL ? 3 : n >= 6 ? 2 : n >= 3 ? 1 : 0;
+  const valg = await spill.finish({
+    title: n >= ANTALL ? 'Alle kom fram!' : 'Sola står opp',
+    score: n, unit: 'uglebarn fram', record: rekord,
+    text: (n >= ANTALL ? 'Dere fikk alle uglebarna til det nye reiret. ' : 'Dere fikk ' + n + ' av ' + ANTALL + ' uglebarn fram. ') + (stjerner ? 'Det gir ' + ['', 'én stjerne', 'to stjerner', 'tre stjerner'][stjerner] + '.' : 'Prøv igjen, så klarer dere flere!')
+  });
+  if (valg === 'again') tilForsiden(); else if (valg === 'home') { if (rom) rom.lukk(); spill.exit(); }
+}
+function avbryt(tekst) {
+  if (fase !== 'spill') return;
+  slutt = true; fase = 'resultat';
+  if (lokke) { lokke.stop(); lokke = null; }
+  Uhu.ui.sheet({ title: 'Natta stoppet', body: tekst, tape: 'bekk', actions: [{ id: 'ok', label: 'Tilbake' }] }).then(tilForsiden);
+}
+function tilForsiden() {
+  fase = 'forside'; partner = null;
+  barn = []; kraaker = []; hjelper = null; verden.textContent = '';
+  $('verden').hidden = true; $('tid').hidden = true; $('hud').hidden = true; $('forside').hidden = false;
+  tegnLobby();
+}
+window.addEventListener('pagehide', () => { if (fase === 'spill') send('avbryt'); if (rom) rom.lukk(); });
+
+/* ===== Lyd ===== */
+function tone(f0, f1, lengde, styrke, type) {
+  const ac = Uhu.audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), tt = ac.currentTime;
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(f0, tt); o.frequency.exponentialRampToValueAtTime(f1, tt + lengde * .8);
+  g.gain.setValueAtTime(.0001, tt); g.gain.exponentialRampToValueAtTime(styrke, tt + .01); g.gain.exponentialRampToValueAtTime(.0001, tt + lengde);
+  o.connect(g); g.connect(ac.destination); o.start(tt); o.stop(tt + lengde + .02);
+}
+const plopp = () => tone(420, 760, .14, .2);
+const pip = () => { tone(1400, 1800, .08, .12); setTimeout(() => tone(1500, 1900, .08, .12), 110); };
+const vips = () => tone(900, 300, .18, .16, 'triangle');
+const kra = () => tone(320, 180, .22, .16, 'sawtooth');
+const knekk = () => tone(220, 90, .2, .18, 'square');
+/* ---------- SPILLET SLUTTER HER ---------- */
+</script>
+</body>
+</html>

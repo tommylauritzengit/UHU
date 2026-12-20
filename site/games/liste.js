@@ -22,6 +22,7 @@
     { id: 'blokkert', title: 'Blokkert', desc: 'Fyll hele rader med klosser. Spill alene, eller ta en kamp mot en annen ugle og send straffrader over.', status: 'live', file: 'games/blokkert/index.html', art: 'duel', tags: 'blokkert blokk klosser blokker kamp duell to mot hverandre rader straff' },
     { id: 'ugleflukt', title: 'Ugleflukt', desc: 'Fly gjennom skogen steg for steg. Pass deg for kråkene, og hopp på stokkene over bekken.', status: 'live', file: 'games/ugleflukt/index.html', art: 'flukt', tags: 'ugleflukt fly skog kråke kråker flaggermus bekk stokk steg hoppe krysse' },
     { id: 'rommen', title: 'Ugle på rømmen', desc: 'Du sitter i fengsel! Snik deg forbi politiet og uglehunden, hent nøkkelen og pengene, og røm.', status: 'live', file: 'games/rommen/index.html', art: 'rommen', tags: 'ugle på rømmen rømme rømming fengsel celle politi uglehund hund nøkkel penger labyrint tyv kongle nivå' },
+    { id: 'nattflytting', title: 'Nattflyttingen', desc: 'For to iPader side om side. Hjelp uglebarna å flytte fra det gamle treet til det nye reiret før sola står opp.', status: 'live', file: 'games/nattflytting/index.html', art: 'nattflytting', tags: 'nattflyttingen natt flytte flytting uglebarn reir grein greiner kråke kråker samarbeid sammen to ipader' },
     { id: 'memory', title: 'Memory med ugler', desc: 'Snu to kort og finn parene. Bommer du, mister du et liv. To par på rad gir et liv til.', status: 'live', file: 'games/memory/index.html', art: 'memory', tags: 'memory huske kort par ugler liv' }
   ];
 
@@ -81,6 +82,17 @@
         '<rect x="-10" y="140" width="340" height="70" fill="var(--mose)" ' + K + '/><path d="M40 176l5-12 5 12 5-12 5 12M250 170l5-12 5 12 5-12 5 12" fill="none" ' + K + '/>' +
         '<ellipse cx="160" cy="142" rx="50" ry="46" fill="var(--lyng)" transform="rotate(-7 160 142)" ' + K + '/>' +
         owl({ plumage: 'brown', eyes: 'selvsikker', beak: 'small', hat: 'cap', shirt: 'none' }, 114, 92, 92));
+    },
+    nattflytting: function () {
+      /* To iPader side om side: et uglebarn flyr over kanten mellom dem, fra treet til reiret. */
+      return svg('<rect width="320" height="200" fill="var(--natt)"/><circle cx="60" cy="44" r="20" fill="var(--mane)" ' + K + '/>' +
+        '<path d="M-10 170Q80 150 160 168Q240 186 330 162V210H-10z" fill="var(--mose)" ' + K + '/>' +
+        '<path d="M8 200L20 96Q24 80 40 80Q56 80 58 96L66 200z" fill="var(--sjokolade)" ' + K + '/><ellipse cx="40" cy="116" rx="10" ry="13" fill="var(--natt)" ' + K + '/>' +
+        '<path d="M262 200L268 112H290L298 200z" fill="var(--sjokolade)" ' + K + '/><path d="M246 106Q280 128 312 106L308 118Q280 140 250 118z" fill="var(--kanel)" ' + K + '/>' +
+        '<rect x="152" y="20" width="16" height="190" fill="var(--u-blekk)"/>' +
+        '<path d="M96 120Q140 70 200 96" fill="none" stroke="var(--eggeplomme)" stroke-width="6" stroke-dasharray="10 9" stroke-linecap="round"/>' +
+        owl({ plumage: 'rust', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' }, 128, 52, 64) +
+        owl({ plumage: 'snow', eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' }, 262, 72, 40));
     },
     rommen: function () {
       /* Fengselet: ugla med tyvemaske kryper ut gjennom sprinklene, og en politiugle med batong ser etter den i det gule. */
