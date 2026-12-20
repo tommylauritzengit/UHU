@@ -86,7 +86,7 @@
 <script src="../../uhu.js"></script>
 <script src="../../kit/spill.js"></script>
 <script>
-{
+(function(){ /* Funksjon, ikke blokk: Safari 16 og eldre finner ikke const i en blokk inne i async-funksjoner */
 /* ---------- Likt i alle spill ---------- */
 const num = v => Math.max(0, Math.floor(+v || 0));
 const starCount = d => Object.values((d && d.stars) || {}).reduce((a, v) => a + (Array.isArray(v) ? v.filter(Boolean).length : 0), 0);
@@ -760,7 +760,7 @@ spill.ready.then(async()=>{
  loadFam()});
 /* ---------- SPILLET SLUTTER HER ---------- */
 
-}
+})();
 </script>
 </body>
 </html>

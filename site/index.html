@@ -229,7 +229,7 @@
 <script src="games/liste.js"></script>
 <script src="endringer.js"></script>
 <script>
-{
+(function(){ /* Funksjon, ikke blokk: Safari 16 og eldre finner ikke const i en blokk inne i async-funksjoner */
 const $=id=>document.getElementById(id);
 const U=window.Uhu, el=U.ui.el, ramme=U.ui.owlFrame, klatt=U.ui.blob;
 /* Spillene står i games/liste.js. Byggeklossene og utseendet kommer fra kit/. */
@@ -348,7 +348,7 @@ async function route(){if(!U.family()){show('scrFam');$('famStart').hidden=false
  show('scrHub');renderMe();renderGames();renderOwls();nyttKnapp();await U.refresh();if(!U.me())return route();renderMe();syncNote()}
 
 route();
-}
+})();
 </script>
 </body>
 </html>

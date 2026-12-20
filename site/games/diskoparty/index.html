@@ -138,7 +138,7 @@ const spill = Uhu.startGame({
 });
 
 /* ---------- SPILLET STARTER HER ---------- */
-{
+(function(){ /* Funksjon, ikke blokk: Safari 16 og eldre finner ikke const fra blokken inne i async-funksjoner */
 const $ = id => document.getElementById(id);
 const css = getComputedStyle(document.documentElement);
 const farge = n => css.getPropertyValue(n).trim();
@@ -557,7 +557,7 @@ async function pause() {
 }
 $('pauseKnapp').onclick = pause;
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-}
+})();
 /* ---------- SPILLET SLUTTER HER ---------- */
 </script>
 </body>
