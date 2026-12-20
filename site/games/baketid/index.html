@@ -196,7 +196,7 @@ const spill = Uhu.startGame({
 });
 
 /* ---------- SPILLET STARTER HER ---------- */
-{
+(function(){ /* Funksjon, ikke blokk: Safari 16 og eldre finner ikke const fra blokken inne i async-funksjoner */
 const $ = id => document.getElementById(id);
 const ui = Uhu.ui;
 const scene = $('scene'), brett = $('brett');
@@ -1059,7 +1059,7 @@ tegnUgla(); visVelg();
 addEventListener('resize', mal);
 if (window.ResizeObserver) new ResizeObserver(mal).observe($('arbeid'));
 spill.ready.then(() => { tegnUgla(); if (!bake) visVelg(); });
-}
+})();
 /* ---------- SPILLET SLUTTER HER ---------- */
 </script>
 </body>

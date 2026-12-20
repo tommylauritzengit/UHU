@@ -103,7 +103,7 @@ const spill = Uhu.startGame({
 });
 
 /* ---------- SPILLET STARTER HER ---------- */
-{
+(function(){ /* Funksjon, ikke blokk: Safari 16 og eldre finner ikke const fra blokken inne i async-funksjoner */
 const $ = id => document.getElementById(id);
 const ui = Uhu.ui;
 const scene = $('scene'), verden = $('verden');
@@ -574,7 +574,7 @@ spill.ready.then(() => {
   tegnUgla(); visStart();
 });
 requestAnimationFrame(bilde);
-}
+})();
 /* ---------- SPILLET SLUTTER HER ---------- */
 </script>
 </body>

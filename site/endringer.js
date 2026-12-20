@@ -21,6 +21,10 @@
 
   Uhu.CHANGES = {
     uhu: [
+      { v: '2.15', date: '2026-12-20', title: 'Virker på eldre iPader', items: [
+        'Uhu starter nå også på eldre iPader, som de med iPadOS 15 og 16. Før ble skjermen bare stående med stjernehimmelen.',
+        'Får Uhu ikke startet, kommer det en hvit boks med en feilmelding. Ta et bilde av den og vis det til en voksen.'
+      ] },
       { v: '2.14', date: '2026-12-19', title: 'Briller og hjernelue', items: [
         'Ugleverkstedet har fått briller som kan vinnes.',
         'Dem vinner du i Memory med ugler, når du finner alle parene på et brett med 24 kort.',
