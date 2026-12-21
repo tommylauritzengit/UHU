@@ -190,6 +190,12 @@
     ],
 
     nattflytting: [
+      { v: '1.1', date: '2026-12-21', title: 'Mindre tid og flere kråker', items: [
+        'Natta er kortere. Nå har dere 1 minutt og 20 sekunder før sola står opp.',
+        'Tar en kråke et uglebarn, flakser det to greiner tilbake, ikke én.',
+        'Vanskelig er mye vanskeligere: flere og raskere kråker, ofte to samtidig, og færre greiner.',
+        'Middels har også fått litt flere og raskere kråker.'
+      ] },
       { v: '1.0', date: '2026-12-20', title: 'Første prøve med to iPader', items: [
         'Legg to iPader side om side. Uglebarna flyr fra det gamle treet på den ene til det nye reiret på den andre, over kanten.',
         'Hver av dere passer sin skjerm: trykk der det mangler en grein, og trykk på kråkene så de flyr bort.',

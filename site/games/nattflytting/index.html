@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Nattflyttingen</title>
-<meta name="claude:search" content="Nattflyttingen er et samarbeidsspill i Uhu for to iPader som ligger side om side på bordet. Uglebarna skal flytte fra det gamle treet på iPaden til venstre til det nye reiret på iPaden til høyre før sola står opp. De flyr selv fra grein til grein, også over kanten fra den ene iPaden til den andre. Hver spiller passer sin skjerm: trykk der det mangler en grein, og trykk på kråkene så de flyr bort. Tar en kråke et uglebarn, flakser det én grein tilbake. Spillerne kan sende hjelperugla si over til den andre. Hver spiller velger vanskelighet for sin egen skjerm. Klippet papir, tykk strek, nattskog.">
+<meta name="claude:search" content="Nattflyttingen er et samarbeidsspill i Uhu for to iPader som ligger side om side på bordet. Uglebarna skal flytte fra det gamle treet på iPaden til venstre til det nye reiret på iPaden til høyre før sola står opp. De flyr selv fra grein til grein, også over kanten fra den ene iPaden til den andre. Hver spiller passer sin skjerm: trykk der det mangler en grein, og trykk på kråkene så de flyr bort. Tar en kråke et uglebarn, flakser det to greiner tilbake. Spillerne kan sende hjelperugla si over til den andre. Hver spiller velger vanskelighet for sin egen skjerm. Klippet papir, tykk strek, nattskog.">
 <link rel="stylesheet" href="../../kit/uhu.css">
 <style>
 #scene{overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -112,12 +112,14 @@ const spill = Uhu.startGame({
 const $ = id => document.getElementById(id);
 const W = 1000, H = 680, STEG = 1 / 60;
 const ANTALL = 8;                 // uglebarn per natt
-const NATT = 180;                 // sekunder (90 per skjerm, to skjermer)
-const SLIPP = 3.2;                // sekunder mellom hvert uglebarn som flyr ut av treet
+const NATT = 80;                  // sekunder (40 per skjerm, to skjermer). Var 180 i 1.0
+const TILBAKE = 2;                // så mange plasser et uglebarn flakser tilbake når en kråke tar det. Var 1 i 1.0
+const SLIPP = 2.6;                // sekunder mellom hvert uglebarn som flyr ut av treet
 const NIVA = {
-  lett:      { kraake: [6.5, 9], fart: 160, slitt: 4, lager: 5, ny: 4.5, vent: 1.0 },
-  middels:   { kraake: [4.2, 6.2], fart: 210, slitt: 3, lager: 4, ny: 6, vent: .85 },
-  vanskelig: { kraake: [2.6, 4.2], fart: 270, slitt: 2, lager: 3, ny: 8, vent: .7 }
+  /* to: sjansen for at det kommer to kråker samtidig. letter: om skjermen blir roligere etter mange bom. */
+  lett:      { kraake: [5.5, 8], fart: 170, slitt: 4, lager: 5, ny: 4.5, vent: 1.0, to: 0, letter: true },
+  middels:   { kraake: [3.2, 4.8], fart: 240, slitt: 3, lager: 3, ny: 7, vent: .85, to: .15, letter: true },
+  vanskelig: { kraake: [1.4, 2.4], fart: 360, slitt: 2, lager: 2, ny: 9, vent: .7, to: .5, letter: false }
 };
 const BARNLOOK = ['rust', 'snow', 'grey', 'brown'].map(p => ({ plumage: p, eyes: 'round', beak: 'small', hat: 'none', shirt: 'none' }));
 
@@ -374,11 +376,14 @@ function steg() {
   nesteKraake -= STEG;
   const paSkjermen = barn.filter(b => b.x > 0 && b.x < W);
   if (nesteKraake <= 0) {
-    if (paSkjermen.length) nyKraake(paSkjermen[Math.floor(Math.random() * paSkjermen.length)]);
+    if (paSkjermen.length) {
+      nyKraake(paSkjermen[Math.floor(Math.random() * paSkjermen.length)]);
+      if (Math.random() < n.to) nyKraake(paSkjermen[Math.floor(Math.random() * paSkjermen.length)]);
+    }
     bom = bom.filter(x => t - x < 15);
     const r = n.kraake;
     /* Har denne skjermen bommet mye nylig, blir det roligere en stund. */
-    nesteKraake = (r[0] + Math.random() * (r[1] - r[0])) * (bom.length >= 2 ? 1.7 : 1);
+    nesteKraake = (r[0] + Math.random() * (r[1] - r[0])) * (n.letter && bom.length >= 2 ? 1.7 : 1);
   }
   kraaker.slice().forEach(k => {
     if (k.skremt) {
@@ -439,7 +444,7 @@ function forlat(b) {
 function lander(b) {
   const f = b.fly; b.fly = null; b.el.classList.remove('flakser');
   if (f.mal === 'ut-h' || f.mal === 'ut-v') {
-    send(f.mal === 'ut-h' ? 'over' : 'tilbake', { id: b.id, look: b.look });
+    send(f.mal === 'ut-h' ? 'over' : 'tilbake', { id: b.id, look: b.look, steg: b.steg || 1 });
     fjern(b); return;
   }
   b.i = f.mal; b.x = f.x1; b.y = f.y1; b.vent = NIVA[niva].vent;
@@ -463,20 +468,22 @@ function tarImot(d, hva) {
   const b = nyttBarn(look);
   if (hva === 'over') { b.x = -90; b.y = plasser[0].y - 30; flyTil(b, plasser[0].x, plasser[0].y, 0, .55); }
   else {
-    const j = nesteOppe(plasser.length - 1, -1);
+    /* steg: hvor mange plasser det har igjen å flakse tilbake når det kommer over kanten */
+    const steg = Math.max(1, Math.min(TILBAKE, d.steg | 0));
+    const j = Math.max(0, nesteOppe(plasser.length - steg, -1));
     b.x = W + 90; b.y = 380; flyTil(b, plasser[j].x, plasser[j].y, j, .8, true);
   }
 }
 
-/* En kråke tok et uglebarn: det flakser én grein tilbake. */
+/* En kråke tok et uglebarn: det flakser TILBAKE plasser tilbake (forbi plasser uten grein). */
 function tatt(b) {
   if (barn.indexOf(b) < 0) return;
   if (b.fly && (b.fly.mal === 'ut-h' || b.fly.mal === 'ut-v')) return;
   bom.push(t); kra();
-  const fra = b.fly && typeof b.fly.mal === 'number' ? b.fly.mal - 1 : b.i - 1;
+  const fra = (b.fly && typeof b.fly.mal === 'number' ? b.fly.mal : b.i) - TILBAKE;
   const j = nesteOppe(Math.max(fra, -1), -1);
   if (j < 0 || fra < 0) {
-    if (plass === 'hoyre') { flyTil(b, -90, b.y - 20, 'ut-v', .6, true); return; }
+    if (plass === 'hoyre') { b.steg = Math.max(1, -fra); flyTil(b, -90, b.y - 20, 'ut-v', .6, true); return; }
     flyTil(b, plasser[0].x, plasser[0].y, 0, .6, true); return;
   }
   flyTil(b, plasser[j].x, plasser[j].y, j, .6, true);
