@@ -190,6 +190,13 @@
     ],
 
     nattflytting: [
+      { v: '2.0', date: '2026-12-21', title: 'Nå må dere hjelpe hverandre', items: [
+        'Venstre sender uglebarna selv med Fly!-knappen. Vent til høyre sier at veien er klar.',
+        'Hos høyre står det en port. Den åpner seg bare mens venstre holder inne spaken. Mens du holder spaken, kan du ikke gjøre noe annet.',
+        'Kråkene som angriper høyre, letter fra et reir hos venstre. Bare venstre ser dem lette, så rop «Kråke mot deg!»',
+        'Bare høyre får nye greiner. Venstre må be om dem, og høyre gir dem med knappen Gi grein til venstre.',
+        'Natta varer 1 minutt og 40 sekunder.'
+      ] },
       { v: '1.1', date: '2026-12-21', title: 'Mindre tid og flere kråker', items: [
         'Natta er kortere. Nå har dere 1 minutt og 20 sekunder før sola står opp.',
         'Tar en kråke et uglebarn, flakser det to greiner tilbake, ikke én.',

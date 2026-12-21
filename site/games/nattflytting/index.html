@@ -47,6 +47,18 @@
 .inne{display:flex;flex-direction:column;gap:var(--u-luft-2);margin:var(--u-luft-3) 0}
 .inne__ugle{display:flex;align-items:center;gap:var(--u-luft-3)}
 .inne__ugle .u-ramme{width:56px;height:56px}
+.styr{position:absolute;left:0;right:0;bottom:max(var(--u-luft-3),env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:var(--u-luft-3);padding:0 var(--u-luft-4);z-index:5;pointer-events:none}
+.styr>*{pointer-events:auto}
+.styr .u-knapp{min-width:150px;touch-action:none;-webkit-touch-callout:none}
+#spakKnapp[aria-pressed="true"]{background:var(--eggeplomme);translate:0 4px}
+.port{width:80px;height:230px;pointer-events:none}
+.port svg{width:100%;height:100%;display:block;overflow:visible}
+.port .stenger{transition:translate .25s ease-out}
+.port.apen .stenger{translate:0 -190px}
+.rede{width:110px;height:110px;pointer-events:none}
+.rede svg{width:100%;height:100%;display:block}
+.rede.letter svg{animation:u-vugg .2s ease-in-out infinite}
+.rolle{margin:0 0 var(--u-luft-4)}
 .knapper{display:flex;flex-wrap:wrap;gap:var(--u-luft-3);justify-content:center}
 </style>
 </head>
@@ -56,13 +68,18 @@
   <div class="tid" id="tid" hidden><i></i></div>
   <div class="hud" id="hud" hidden>
     <span class="u-lapp u-lapp--mose" id="lager">Greiner: 4</span>
+    <button class="u-knapp u-knapp--papir" id="greinKnapp" type="button" hidden>Gi grein til venstre</button>
     <button class="u-knapp u-knapp--bekk" id="hjelpKnapp" type="button">Send hjelp</button>
+  </div>
+  <div class="styr" id="styr" hidden>
+    <button class="u-knapp u-knapp--stor u-knapp--bra" id="flyKnapp" type="button">Fly!</button>
+    <button class="u-knapp u-knapp--stor u-knapp--papir" id="spakKnapp" type="button" aria-pressed="false">Hold for porten</button>
   </div>
 
   <div class="forside" id="forside">
     <div class="u-snakk">
       <span class="u-ramme u-ramme--stor u-ramme--natt" id="startUgle"></span>
-      <p class="u-boble">Uglebarna flytter i natt! Legg to iPader side om side. Uglebarna flyr selv over begge. Du passer din skjerm: lag greiner der de mangler, og jag bort kråkene.</p>
+      <p class="u-boble">Uglebarna flytter i natt! Legg to iPader side om side. Dere må hjelpe hverandre: venstre sender uglebarna og holder spaken til porten hos høyre. Høyre har greinene og må gi noen til venstre.</p>
     </div>
     <div class="u-kort">
       <h2>Hvor ligger iPaden din?</h2>
@@ -70,6 +87,7 @@
         <button class="u-knapp u-knapp--papir" data-plass="venstre" type="button" aria-pressed="false">Venstre</button>
         <button class="u-knapp u-knapp--papir" data-plass="hoyre" type="button" aria-pressed="false">Høyre</button>
       </div>
+      <p class="rolle u-smatt" id="rolle">Velg side først.</p>
       <h2>Hvor vanskelig for deg?</h2>
       <div class="rad" id="nivaValg">
         <button class="u-knapp u-knapp--papir" data-niva="lett" type="button" aria-pressed="false">Lett</button>
@@ -112,9 +130,10 @@ const spill = Uhu.startGame({
 const $ = id => document.getElementById(id);
 const W = 1000, H = 680, STEG = 1 / 60;
 const ANTALL = 8;                 // uglebarn per natt
-const NATT = 80;                  // sekunder (40 per skjerm, to skjermer). Var 180 i 1.0
+const NATT = 100;                 // sekunder. Var 180 i 1.0 og 80 i 1.1
 const TILBAKE = 2;                // så mange plasser et uglebarn flakser tilbake når en kråke tar det. Var 1 i 1.0
-const SLIPP = 2.6;                // sekunder mellom hvert uglebarn som flyr ut av treet
+const FLYPAUSE = .8;              // minste tid mellom to trykk på Fly!
+const LETT_TIL = 1.1;             // sekunder fra kråka letter fra reiret på venstre til den er ute av skjermen
 const NIVA = {
   /* to: sjansen for at det kommer to kråker samtidig. letter: om skjermen blir roligere etter mange bom. */
   lett:      { kraake: [5.5, 8], fart: 170, slitt: 4, lager: 5, ny: 4.5, vent: 1.0, to: 0, letter: true },
@@ -126,7 +145,7 @@ const BARNLOOK = ['rust', 'snow', 'grey', 'brown'].map(p => ({ plumage: p, eyes:
 /* Plassene i hver bit av skogen: x og y er der uglebarnet står med føttene. */
 const KART = {
   venstre: [{ x: 120, y: 420, type: 'tre' }, { x: 340, y: 360, type: 'grein' }, { x: 570, y: 450, type: 'grein' }, { x: 800, y: 350, type: 'grein' }],
-  hoyre: [{ x: 70, y: 390, type: 'kant' }, { x: 290, y: 460, type: 'grein' }, { x: 520, y: 360, type: 'grein' }, { x: 740, y: 450, type: 'grein' }, { x: 905, y: 330, type: 'reir' }]
+  hoyre: [{ x: 70, y: 390, type: 'kant' }, { x: 290, y: 460, type: 'grein' }, { x: 555, y: 360, type: 'grein', port: true }, { x: 740, y: 450, type: 'grein' }, { x: 905, y: 330, type: 'reir' }]
 };
 
 const KRAKE = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
@@ -142,6 +161,7 @@ const STREK = 'stroke="var(--u-blekk)" stroke-width="5" stroke-linejoin="round" 
 let plass = '', niva = 'lett';
 let rom = null, minKey = '', partner = null, kampId = '', fase = 'forside';
 let lokke = null, t = 0, slutt = false, fram = 0, iTre = 0, nesteSlipp = 0, nesteKraake = 0, lager = 0, nyGrein = 0;
+let flyPause = 0, spakNede = false, portApen = false, nesteRede = 0, redeKraake = null, motNiva = 'lett', portEl = null, redeEl = null;
 let barn = [], kraaker = [], plasser = [], bom = [], hjelper = null, vakt = null, hjelpIgjen = 0, borteTid = 0, nesteId = 0;
 const verden = $('verden');
 
@@ -162,12 +182,17 @@ function lagreValg() {
   visValg();
   if (rom) rom.vis(meta());
 }
+const ROLLE = {
+  venstre: 'Du har det gamle treet. Du trykker Fly! når høyre sier at veien er klar, holder spaken så porten hos høyre åpner seg, og ser kråkene lette fra reiret ditt. Rop når en flyr mot høyre!',
+  hoyre: 'Du har det nye reiret og alle greinene. Si fra når venstre kan sende et uglebarn, rop «Hold porten!» og gi greiner til venstre når hen ber om det.'
+};
 function visValg() {
+  $('rolle').textContent = ROLLE[plass] || 'Velg side først.';
   document.querySelectorAll('#plassValg [data-plass]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.plass === plass)));
   document.querySelectorAll('#nivaValg [data-niva]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.niva === niva)));
   tegnLobby();
 }
-const meta = () => ({ nick: spill.nick, look: spill.look, plass });
+const meta = () => ({ nick: spill.nick, look: spill.look, plass, niva });
 
 function apneRom() {
   minKey = (spill.me && spill.me.id || 'ugle') + '.' + Math.random().toString(36).slice(2, 7);
@@ -185,6 +210,9 @@ function apneRom() {
   rom.on('hjem', d => { if (fraPartner(d)) vaktKommerHjem(); });
   rom.on('fram', d => { if (fraPartner(d) && plass === 'venstre') { fram = Math.max(0, Math.min(ANTALL, d.n | 0)); visTall(); } });
   rom.on('slutt', d => { if (fraPartner(d)) ferdig(Math.max(0, Math.min(ANTALL, d.n | 0))); });
+  rom.on('spak', d => { if (fraPartner(d) && plass === 'hoyre') { portApen = !!d.opp; if (portEl) portEl.classList.toggle('apen', portApen); } });
+  rom.on('grein', d => { if (fraPartner(d) && plass === 'venstre') { lager++; plopp(); visTall(); spill.say('Du fikk en grein fra høyre!', { ms: 1400 }); } });
+  rom.on('kraake', d => { if (fraPartner(d) && plass === 'hoyre') { const y = Math.max(40, Math.min(300, +d.y || 150)); kraakeInn(y); } });
   rom.on('avbryt', d => { if (fraPartner(d)) avbryt('Den andre iPaden gikk ut.'); });
   tegnLobby();
 }
@@ -257,6 +285,13 @@ function byggSkog() {
     bak += '<circle cx="960" cy="230" r="80" fill="var(--mose)" ' + STREK + '/>';
     bak += '<path d="M838 322Q905 372 972 322L966 346Q905 392 844 346z" fill="var(--kanel)" ' + STREK + '/>';
   }
+  if (plass === 'venstre') {
+    /* Grein fra kanten med kråkereiret */
+    bak += '<path d="M1020 196Q930 190 820 204L820 218Q930 206 1020 212z" fill="var(--sjokolade)" ' + STREK + '/>';
+  } else {
+    /* Stolpene til porten */
+    bak += '<path d="M372 640V250M438 640V250" ' + STREK + ' stroke-width="18"/><path d="M372 640V250M438 640V250" stroke="var(--sjokolade)" stroke-width="10"/>';
+  }
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'bak'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = bak;
   verden.appendChild(svg);
@@ -277,6 +312,20 @@ function byggSkog() {
     return o;
   });
   if (plass === 'venstre') { const m = Uhu.ui.el('span', 'u-lapp u-lapp--gull tremerke'); m.id = 'treMerke'; verden.appendChild(m); }
+  portEl = null; redeEl = null;
+  if (plass === 'hoyre') {
+    portEl = Uhu.ui.el('div', 'ting port');
+    portEl.innerHTML = '<svg viewBox="0 0 80 230" aria-hidden="true"><g class="stenger">' +
+      [8, 28, 48, 68].map(x => '<rect x="' + (x - 6) + '" y="10" width="12" height="210" rx="5" fill="var(--eggeplomme)" ' + STREK + '/>').join('') +
+      '<rect x="0" y="4" width="80" height="18" rx="6" fill="var(--eggeplomme)" ' + STREK + '/><rect x="0" y="110" width="80" height="16" rx="6" fill="var(--eggeplomme)" ' + STREK + '/></g></svg>';
+    portEl.style.transform = 'translate(365px,250px)';
+    verden.appendChild(portEl);
+  } else {
+    redeEl = Uhu.ui.el('div', 'ting rede');
+    redeEl.innerHTML = '<svg viewBox="0 0 110 110" aria-hidden="true"><path d="M8 70Q55 100 102 70L96 88Q55 112 14 88z" fill="var(--kanel)" ' + STREK + '/><path d="M18 74L40 66M50 78L72 66M80 76L98 70" ' + STREK + ' stroke-width="4"/></svg>';
+    redeEl.style.transform = 'translate(830px,124px)';
+    verden.appendChild(redeEl);
+  }
   /* Spillerens egen ugle sitter på bakken og passer på */
   vakt = { el: Uhu.ui.el('div', 'ting vakt'), x: 500, y: 612, hjemme: true, fly: null };
   vakt.el.innerHTML = spill.owlSVG();
@@ -300,10 +349,17 @@ function begynn() {
   fase = 'spill'; slutt = false; t = 0; fram = 0; borteTid = 0; bom = []; barn = []; kraaker = []; hjelper = null; hjelpIgjen = 0;
   const n = NIVA[niva];
   lager = n.lager; nyGrein = n.ny; nesteKraake = 3 + Math.random() * 2;
-  iTre = plass === 'venstre' ? ANTALL : 0; nesteSlipp = 1.2;
+  iTre = plass === 'venstre' ? ANTALL : 0; flyPause = 0; spakNede = false; portApen = false; redeKraake = null;
+  /* Kråkene fra reiret på venstre angriper høyre, så de følger vanskeligheten høyre har valgt. */
+  motNiva = NIVA[partner && partner.niva] ? partner.niva : 'lett';
+  nesteRede = 4;
+  /* Bare høyre får nye greiner. Venstre starter med én og må be høyre om flere. */
+  if (plass === 'venstre') lager = 1;
   $('forside').hidden = true; $('verden').hidden = false; $('tid').hidden = false; $('hud').hidden = false;
+  $('styr').hidden = plass !== 'venstre'; $('greinKnapp').hidden = plass !== 'hoyre';
+  $('spakKnapp').setAttribute('aria-pressed', 'false');
   byggSkog(); visTall();
-  spill.say(plass === 'venstre' ? 'Uglebarna flyr ut av treet. Pass på dem!' : 'Snart kommer uglebarna over kanten!', { ms: 3000 });
+  spill.say(plass === 'venstre' ? 'Trykk Fly! når høyre sier at veien er klar.' : 'Gjør greinene klare og si fra til venstre!', { ms: 3000 });
   if (lokke) lokke.stop();
   lokke = Uhu.loop({ step: steg, draw: tegn });
 }
@@ -312,11 +368,34 @@ function visTall() {
   spill.setScore(fram + ' av ' + ANTALL + ' fram');
   $('lager').textContent = 'Greiner: ' + lager;
   const m = $('treMerke'); if (m) { m.textContent = iTre + ' i treet'; m.hidden = !iTre; }
+  const fk = $('flyKnapp'); fk.textContent = iTre ? 'Fly! (' + iTre + ' igjen)' : 'Alle er ute';
+  fk.disabled = !iTre || flyPause > 0 || spakNede;
+  $('greinKnapp').disabled = lager <= 0;
   const k = $('hjelpKnapp');
   k.disabled = hjelpIgjen > 0 || !vakt || !vakt.hjemme;
   k.textContent = hjelpIgjen > 0 ? 'Hjelp om ' + Math.ceil(hjelpIgjen) : (plass === 'venstre' ? 'Send hjelp til høyre' : 'Send hjelp til venstre');
 }
 $('hjelpKnapp').onclick = sendHjelp;
+$('flyKnapp').onclick = () => {
+  Uhu.audio();
+  if (fase !== 'spill' || !iTre || flyPause > 0 || spakNede) return;
+  const b = nyttBarn(ANTALL - iTre); iTre--; b.i = 0; b.x = plasser[0].x; b.y = plasser[0].y; b.vent = .2;
+  flyPause = FLYPAUSE; visTall();
+};
+$('greinKnapp').onclick = () => {
+  Uhu.audio();
+  if (fase !== 'spill' || lager <= 0) return;
+  lager--; send('grein'); plopp(); visTall();
+};
+/* Spaken holdes inne. Mens den holdes, kan venstre ikke gjøre noe annet. */
+function spak(ned) {
+  if (fase !== 'spill' || spakNede === ned) return;
+  spakNede = ned; $('spakKnapp').setAttribute('aria-pressed', String(ned));
+  send('spak', { opp: ned ? 1 : 0 }); if (ned) knirk(); visTall();
+}
+$('spakKnapp').addEventListener('pointerdown', e => { e.preventDefault(); Uhu.audio(); try { e.target.setPointerCapture(e.pointerId); } catch (_) {} spak(true); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(h => $('spakKnapp').addEventListener(h, () => spak(false)));
+$('spakKnapp').addEventListener('contextmenu', e => e.preventDefault());
 
 function nyttBarn(look) {
   const el = Uhu.ui.el('div', 'ting barn'); el.innerHTML = Uhu.owlSVG(BARNLOOK[look % BARNLOOK.length]);
@@ -340,12 +419,31 @@ function steg() {
   const n = NIVA[niva];
   if (hjelpIgjen > 0) hjelpIgjen = Math.max(0, hjelpIgjen - STEG);
   /* Greiner vokser til lageret sakte */
-  if (lager < n.lager) { nyGrein -= STEG; if (nyGrein <= 0) { lager++; nyGrein = n.ny; } } else nyGrein = n.ny;
+  if (plass === 'hoyre') { if (lager < n.lager) { nyGrein -= STEG; if (nyGrein <= 0) { lager++; nyGrein = n.ny; } } else nyGrein = n.ny; }
+  if (flyPause > 0) { flyPause = Math.max(0, flyPause - STEG); if (!flyPause) visTall(); }
 
-  /* Treet slipper ut uglebarn */
-  if (plass === 'venstre' && iTre > 0) {
-    nesteSlipp -= STEG;
-    if (nesteSlipp <= 0) { const b = nyttBarn(ANTALL - iTre); iTre--; b.i = 0; b.x = plasser[0].x; b.y = plasser[0].y; b.vent = .5; nesteSlipp = SLIPP; }
+  /* Kråkereiret på venstre: kråker letter og flyr over til høyre. Bare venstre ser det. */
+  if (plass === 'venstre') {
+    const m = NIVA[motNiva];
+    if (!redeKraake) {
+      nesteRede -= STEG;
+      if (nesteRede <= 0) {
+        const el = Uhu.ui.el('div', 'ting kraake'); el.innerHTML = KRAKE; el.style.pointerEvents = 'none';
+        verden.appendChild(el);
+        redeKraake = { el, x: 885, y: 150, sitt: .9, t: 0 };
+        redeEl.classList.add('letter'); kra();
+        nesteRede = (m.kraake[0] + Math.random() * (m.kraake[1] - m.kraake[0])) * 1.15;
+        if (Math.random() < m.to) nesteRede = 1.2;
+      }
+    } else {
+      const k = redeKraake;
+      if (k.sitt > 0) { k.sitt -= STEG; if (k.sitt <= 0) redeEl.classList.remove('letter'); }
+      else {
+        k.t += STEG;
+        k.x += (W + 120 - 885) / LETT_TIL * STEG; k.y = 150 - Math.sin(Math.min(1, k.t / LETT_TIL) * Math.PI) * 60 + k.t * 40;
+        if (k.x > W + 90) { send('kraake', { y: Math.round(k.y) }); k.el.remove(); redeKraake = null; }
+      }
+    }
   }
 
   /* Uglebarna */
@@ -364,6 +462,10 @@ function steg() {
     if (p.type === 'reir') return;
     const neste = b.i + 1;
     if (neste >= plasser.length) { forlat(b); flyTil(b, W + 90, b.y - 30, 'ut-h', .7); return; }
+    if (plasser[neste].port && !portApen) {
+      if (!b.sporsmal) { b.sporsmal = true; pip(); spill.say('Porten er stengt! Venstre må holde spaken.', { look: BARNLOOK[b.look % 4], ms: 1800 }); }
+      b.vent = .2; return;
+    }
     if (!plasser[neste].har) {
       if (!b.sporsmal) { b.sporsmal = true; pip(); spill.say('Pip! Det mangler en grein!', { look: BARNLOOK[b.look % 4], ms: 1800 }); }
       b.vent = .4; return;
@@ -376,7 +478,7 @@ function steg() {
   nesteKraake -= STEG;
   const paSkjermen = barn.filter(b => b.x > 0 && b.x < W);
   if (nesteKraake <= 0) {
-    if (paSkjermen.length) {
+    if (paSkjermen.length && plass === 'venstre') {
       nyKraake(paSkjermen[Math.floor(Math.random() * paSkjermen.length)]);
       if (Math.random() < n.to) nyKraake(paSkjermen[Math.floor(Math.random() * paSkjermen.length)]);
     }
@@ -489,14 +591,24 @@ function tatt(b) {
   flyTil(b, plasser[j].x, plasser[j].y, j, .6, true);
 }
 
-function nyKraake(mal) {
+/* En kråke fra reiret på venstre kommer inn fra kanten */
+function kraakeInn(y) {
+  const paSkjermen = barn.filter(b => b.x > 0 && b.x < W);
+  const mal = paSkjermen.length ? paSkjermen[Math.floor(Math.random() * paSkjermen.length)] : null;
+  const k = nyKraake(mal, -70, y);
+  if (!mal) skrem(k, false);
+  kra();
+}
+function nyKraake(mal, x0, y0) {
   const el = document.createElement('button');
   el.className = 'ting kraake'; el.type = 'button'; el.setAttribute('aria-label', 'Kråke'); el.innerHTML = KRAKE;
   const side = Math.random();
-  const x = side < .5 ? 100 + Math.random() * 800 : (side < .75 ? -80 : W + 80), y = side < .5 ? -90 : 60 + Math.random() * 160;
+  let x = side < .5 ? 100 + Math.random() * 800 : (side < .75 ? -80 : W + 80), y = side < .5 ? -90 : 60 + Math.random() * 160;
+  if (x0 !== undefined) { x = x0; y = y0; }
   const k = { el, x, y, mal, fart: NIVA[niva].fart, skremt: false, vx: 0, vy: 0 };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); Uhu.audio(); skrem(k, true); });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); Uhu.audio(); if (!spakNede) skrem(k, true); });
   verden.appendChild(el); kraaker.push(k);
+  return k;
 }
 function skrem(k, lyd) {
   if (k.skremt) return;
@@ -508,8 +620,8 @@ function skrem(k, lyd) {
 
 function lagGrein(p) {
   Uhu.audio();
-  if (fase !== 'spill' || p.har) return;
-  if (lager <= 0) { spill.say('Vent litt, flere greiner vokser fram.', { ms: 1600 }); return; }
+  if (fase !== 'spill' || p.har || spakNede) return;
+  if (lager <= 0) { spill.say(plass === 'venstre' ? 'Ingen greiner! Be høyre om én.' : 'Vent litt, flere greiner vokser fram.', { ms: 1600 }); return; }
   lager--; p.har = true; p.landet = 0; vis(p); plopp(); visTall();
 }
 
@@ -540,6 +652,7 @@ function vaktKommerHjem() {
 function tegn() {
   barn.forEach(b => { b.el.style.transform = 'translate(' + (b.x - 36) + 'px,' + (b.y - 72) + 'px)'; });
   kraaker.forEach(k => { k.el.style.transform = 'translate(' + (k.x - 55) + 'px,' + (k.y - 55) + 'px)'; });
+  if (redeKraake) redeKraake.el.style.transform = 'translate(' + (redeKraake.x - 55) + 'px,' + (redeKraake.y - 55) + 'px)';
   if (hjelper) hjelper.el.style.transform = 'translate(' + (hjelper.x - 50) + 'px,' + (hjelper.y - 50) + 'px)';
   if (vakt) vakt.el.style.transform = 'translate(' + (vakt.x - 60) + 'px,' + (vakt.y - 120) + 'px)';
   $('tid').firstElementChild.style.transform = 'scaleX(' + Math.min(1, t / NATT) + ')';
@@ -571,7 +684,8 @@ function avbryt(tekst) {
 function tilForsiden() {
   fase = 'forside'; partner = null;
   barn = []; kraaker = []; hjelper = null; verden.textContent = '';
-  $('verden').hidden = true; $('tid').hidden = true; $('hud').hidden = true; $('forside').hidden = false;
+  $('verden').hidden = true; $('tid').hidden = true; $('hud').hidden = true; $('styr').hidden = true; $('forside').hidden = false;
+  spakNede = false; redeKraake = null;
   tegnLobby();
 }
 window.addEventListener('pagehide', () => { if (fase === 'spill') send('avbryt'); if (rom) rom.lukk(); });
@@ -589,6 +703,7 @@ const plopp = () => tone(420, 760, .14, .2);
 const pip = () => { tone(1400, 1800, .08, .12); setTimeout(() => tone(1500, 1900, .08, .12), 110); };
 const vips = () => tone(900, 300, .18, .16, 'triangle');
 const kra = () => tone(320, 180, .22, .16, 'sawtooth');
+const knirk = () => tone(180, 240, .2, .14, 'square');
 const knekk = () => tone(220, 90, .2, .18, 'square');
 })();
 /* ---------- SPILLET SLUTTER HER ---------- */
